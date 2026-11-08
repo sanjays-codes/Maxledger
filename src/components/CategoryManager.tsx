@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen, Search } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 
@@ -24,6 +24,7 @@ export default function CategoryManager({
   const [name, setName] = useState("");
   const [type, setType] = useState<"income" | "expense">("income");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const colors = ["#91A86B", "#6D9CC8", "#A18BC4", "#C69A62", "#C77F78", "#6EAAA0", "#B4A56B", "#8995A5"];
 
   const incomeCount = categories.filter(c => c.type === "income").length;
@@ -178,7 +179,12 @@ export default function CategoryManager({
   }
 
   function renderGroup(categoryType: "income" | "expense") {
-    const items = categories.filter(c => c.type === categoryType);
+    const query = search.trim().toLowerCase();
+    const items = categories.filter(
+      c =>
+        c.type === categoryType &&
+        (!query || c.name.toLowerCase().includes(query))
+    );
     const isIncome = categoryType === "income";
 
     return (
@@ -287,6 +293,20 @@ export default function CategoryManager({
           {editingId ? "Save changes" : "Add category"}
         </button>
       </form>
+
+      <div className="transaction-search">
+        <Search size={18} />
+        <input
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          placeholder="Search categories"
+        />
+        {search && (
+          <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
 
       <div className="category-groups">
         {renderGroup("income")}
