@@ -18,7 +18,7 @@ import {
 import { loadData, saveData } from "./services/storage";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
-  DashboardPreferences
+  DashboardPreferences, CashDistribution as DistributionRecord
 } from "./types";
 
 import PendingPayments from "./components/PendingPayments";
@@ -27,11 +27,14 @@ import BudgetManager, { type Budget } from "./components/BudgetManager";
 import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import BackupManager from "./components/BackupManager";
+import BackupReminder from "./components/BackupReminder";
 import CashDistribution from "./components/CashDistribution";
 
 import { exportTransactionsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
-import { importBackup } from "./services/restore";
+import { readBackup, describeBackup } from "./services/restore";
+import { revertDelete, describeRemoval } from "./services/undo";
+import { showToast, dismissToast } from "./services/toast";
 import { printFinancialReport } from "./services/report";
 import {
   exportTransactionsExcel,
@@ -115,6 +118,16 @@ export default function App() {
   const syncRunRef = useRef(0);
   const savingRef = useRef(false);
 
+  // The latest data, readable from event handlers without waiting for a render.
+  const dataRef = useRef<AppData>(data);
+  dataRef.current = data;
+
+  // While an "Undo" toast is showing, changes are saved on this device only.
+  // A delete that gets undone therefore never reaches the cloud or other
+  // devices; once the toast is gone the delete is final and syncs normally.
+  const holdCloudRef = useRef(false);
+  const undoEntryRef = useRef<object | null>(null);
+
   useEffect(() => {
     let active = true;
 
@@ -148,7 +161,7 @@ export default function App() {
     const run = ++syncRunRef.current;
     setSyncState("syncing");
 
-    saveData(data)
+    saveData(data, { localOnly: holdCloudRef.current })
       .then(status => {
         if (run !== syncRunRef.current) return;
 
@@ -174,6 +187,25 @@ export default function App() {
         );
       });
   }, [data, loaded, retryTick]);
+
+  // Leaving the app makes a pending delete final, so it is not left unsynced.
+  useEffect(() => {
+    const finalizePendingDelete = () => {
+      if (undoEntryRef.current) dismissToast();
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") finalizePendingDelete();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", finalizePendingDelete);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", finalizePendingDelete);
+    };
+  }, []);
 
   useEffect(() => {
     const goOnline = () => setRetryTick(tick => tick + 1);
@@ -440,26 +472,67 @@ export default function App() {
     }, 600);
   }
 
-  async function deleteTransaction(id: string) {
-    const target = data.transactions.find(item => item.id === id);
+  /** The delete is final: stop holding back the cloud save and sync it. */
+  function finishUndo(entry: object) {
+    if (undoEntryRef.current !== entry) return;
 
-    const confirmed = await confirmAction(
-      target?.paymentId
-        ? "Delete this payment entry? The matching receipt on the pending payment is removed too."
-        : "Delete this transaction permanently?",
-      { title: "Delete transaction", confirmLabel: "Delete", danger: true }
-    );
+    undoEntryRef.current = null;
+    holdCloudRef.current = false;
+    setRetryTick(tick => tick + 1);
+  }
 
-    if (!confirmed) return;
+  function undoDelete(entry: object, before: AppData, after: AppData) {
+    if (undoEntryRef.current !== entry) return;
 
-    setData(current => {
-      const removed = current.transactions.find(item => item.id === id);
+    undoEntryRef.current = null;
+    holdCloudRef.current = false;
 
-      return {
+    setData(current => revertDelete(before, after, current));
+    showToast("Restored", 1800);
+  }
+
+  /** Shows "<label> · Undo" for 5 seconds. */
+  function offerUndo(label: string, before: AppData, after: AppData) {
+    const entry = {};
+
+    // Showing this toast closes the previous one, which makes that earlier
+    // delete final (only the latest delete can be undone).
+    showToast(label, {
+      duration: 5000,
+      actions: [
+        { label: "Undo", onClick: () => undoDelete(entry, before, after) }
+      ],
+      // Runs after the Undo button's own handler, so an undo is never
+      // mistaken for a timeout.
+      onClose: () => {
+        window.setTimeout(() => finishUndo(entry), 0);
+      }
+    });
+
+    undoEntryRef.current = entry;
+    holdCloudRef.current = true;
+  }
+
+  function applyUndoable(next: AppData, label: string) {
+    const before = dataRef.current;
+
+    dataRef.current = next;
+    setData(next);
+    offerUndo(label, before, next);
+  }
+
+  function deleteTransaction(id: string) {
+    const current = dataRef.current;
+    const removed = current.transactions.find(item => item.id === id);
+
+    if (!removed) return;
+
+    applyUndoable(
+      {
         ...current,
         transactions: current.transactions.filter(item => item.id !== id),
         pendingPayments:
-          removed?.paymentId && removed.receiptId
+          removed.paymentId && removed.receiptId
             ? current.pendingPayments.map(payment =>
                 payment.id === removed.paymentId
                   ? {
@@ -473,13 +546,45 @@ export default function App() {
               )
             : current.pendingPayments,
         deletedTransactionIds: [
-          ...new Set([
-            ...(current.deletedTransactionIds || []),
-            id
-          ])
+          ...new Set([...(current.deletedTransactionIds || []), id])
         ]
-      };
-    });
+      },
+      removed.paymentId ? "Payment entry deleted" : "Transaction deleted"
+    );
+  }
+
+  function handleDistributionsChange(items: DistributionRecord[]) {
+    const before = dataRef.current;
+
+    const after: AppData = {
+      ...before,
+      cashDistributions: items,
+      deletedTransactionIds: withDeleted(
+        before,
+        before.cashDistributions,
+        items
+      )
+    };
+
+    const removal = describeRemoval(before, after);
+
+    if (removal === "event" || removal === "payment") {
+      applyUndoable(
+        after,
+        removal === "event" ? "Event deleted" : "Payment record deleted"
+      );
+      return;
+    }
+
+    setData(current => ({
+      ...current,
+      cashDistributions: items,
+      deletedTransactionIds: withDeleted(
+        current,
+        current.cashDistributions,
+        items
+      )
+    }));
   }
 
   async function handleRestore(event: ChangeEvent<HTMLInputElement>) {
@@ -487,28 +592,31 @@ export default function App() {
     if (!file) return;
 
     try {
-      const restoredData = await importBackup(file);
+      // Every record is checked here; a damaged file stops with a clear message.
+      const backup = await readBackup(file);
 
-      if (
-        await confirmAction(
-          "Your current data will be replaced by the contents of this backup file.",
-          { title: "Restore backup", confirmLabel: "Restore", danger: true }
-        )
-      ) {
-        setData({
-          ...restoredData,
-          budgets: restoredData.budgets || [],
-          teamMembers: restoredData.teamMembers || [],
-          cashDistributions: restoredData.cashDistributions || [],
-          deletedTransactionIds:
-            restoredData.deletedTransactionIds || []
-        });
+      const confirmed = await confirmAction(
+        describeBackup(backup, dataRef.current),
+        { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
+      );
+
+      if (confirmed) {
+        // A restore replaces everything, so a pending undo no longer applies.
+        dismissToast();
+
+        setData(backup.data);
 
         setActiveTab("home");
         setSearch("");
         setFilter("all");
 
-        window.alert("Backup restored successfully.");
+        window.alert(
+          backup.skipped > 0
+            ? `Backup restored. ${backup.skipped} damaged record${
+                backup.skipped === 1 ? " was" : "s were"
+              } skipped.`
+            : "Backup restored successfully."
+        );
       }
     } catch (error) {
       window.alert(
@@ -709,7 +817,10 @@ export default function App() {
 
       {activeTab === "home" && (
         <>
-        
+          <BackupReminder
+            data={data}
+            onBackup={() => exportBackup(data)}
+          />
 
           <CustomDashboard
             balance={balance}
@@ -1108,17 +1219,7 @@ export default function App() {
           <CashDistribution
             distributions={data.cashDistributions || []}
             teamMembers={data.teamMembers || []}
-                        onDistributionsChange={items =>
-              setData(current => ({
-                ...current,
-                cashDistributions: items,
-                deletedTransactionIds: withDeleted(
-                  current,
-                  current.cashDistributions,
-                  items
-                )
-              }))
-            }
+                        onDistributionsChange={handleDistributionsChange}
                         onTeamMembersChange={items =>
               setData(current => ({
                 ...current,
