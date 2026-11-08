@@ -1,4 +1,7 @@
 import { saveFileToDevice } from "./files";
+import { createWriter, type PdfDocument } from "./pdfDocuments";
+import { createJsPdfSurface, type JsPdfLike } from "./pdfSurface";
+import type { ReportTheme } from "./reportTemplate";
 import { showToast } from "./toast";
 
 const PAGE_WIDTH_PX = 794; // A4 at 96 dpi
@@ -112,5 +115,68 @@ export async function savePdfFromHtml(
     showToast("Unable to create the PDF. Please try again.");
   } finally {
     iframe.remove();
+  }
+}
+
+/**
+ * Saves a real text PDF (selectable, searchable, small) drawn with jsPDF.
+ *
+ * The built-in PDF font cannot draw non-Latin scripts. If the document holds
+ * such text, or drawing fails for any reason, this falls back to the older
+ * image-based PDF built from `fallbackHtml`, so the user always gets a PDF
+ * that shows every character.
+ */
+export async function savePdfDocument(
+  fileName: string,
+  theme: ReportTheme,
+  draw: PdfDocument,
+  fallbackHtml: () => string
+): Promise<void> {
+  const name = fileName.toLowerCase().endsWith(".pdf")
+    ? fileName
+    : `${fileName}.pdf`;
+
+  let base64: string | null = null;
+
+  try {
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({
+      unit: "mm",
+      format: "a4",
+      orientation: "portrait",
+      compress: true
+    });
+
+    doc.setProperties({
+      title: name.replace(/\.pdf$/i, ""),
+      creator: "MaxLedger"
+    });
+
+    const writer = createWriter(
+      createJsPdfSurface(doc as unknown as JsPdfLike),
+      theme
+    );
+
+    draw(writer);
+
+    if (!writer.unsupported) {
+      writer.finish();
+      const dataUri = doc.output("datauristring");
+      base64 = dataUri.slice(dataUri.indexOf("base64,") + 7);
+    }
+  } catch (error) {
+    console.error("Text PDF failed, using image PDF instead:", error);
+  }
+
+  if (base64 === null) {
+    await savePdfFromHtml(name, fallbackHtml());
+    return;
+  }
+
+  try {
+    await saveFileToDevice(name, { base64 }, "application/pdf");
+  } catch (error) {
+    console.error("PDF save failed:", error);
+    showToast("Unable to create the PDF. Please try again.");
   }
 }
