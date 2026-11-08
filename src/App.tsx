@@ -15,6 +15,9 @@ import {
   Cloud, CloudOff, RefreshCw, AlertTriangle
 } from "lucide-react";
 
+import EmptyState from "./components/EmptyState";
+import Skeleton from "./components/Skeleton";
+
 import { loadData, saveData } from "./services/storage";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
@@ -296,6 +299,17 @@ export default function App() {
   const visibleExpenses = visibleTransactions
     .filter(item => item.type === "expense")
     .reduce((sum, item) => sum + item.amount, 0);
+
+  function clearTransactionFilters() {
+    setSearch("");
+    setFilter("all");
+    setCategoryFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setAmountMin("");
+    setAmountMax("");
+    setSortOrder("newest");
+  }
 
   function applyDatePreset(preset: RangePreset) {
     const range = rangeForPreset(preset);
@@ -772,8 +786,8 @@ export default function App() {
 
   if (!loaded) {
     return (
-      <main className="app-shell">
-        <h2>Loading...</h2>
+      <main className="app-shell" aria-busy="true">
+        <Skeleton rows={6} label="Loading your ledger" />
       </main>
     );
   }
@@ -1119,14 +1133,27 @@ export default function App() {
 
           <section className="transactions">
             {visibleTransactions.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-icon">
-                  <Clock />
-                </div>
-
-                <h3>No transactions found</h3>
-                <p>{hasActiveFilters ? "Nothing matches these filters. Try clearing some." : "Try another search or add a transaction."}</p>
-              </div>
+              data.transactions.length === 0 ? (
+                <EmptyState
+                  icon={<Wallet />}
+                  title="No transactions yet"
+                  hint="Add your first income or expense to get started."
+                  actionLabel="Add transaction"
+                  onAction={openAddForm}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Search />}
+                  title="No matching transactions"
+                  hint={
+                    hasActiveFilters
+                      ? "Nothing matches these filters. Try clearing some."
+                      : "Try another search."
+                  }
+                  actionLabel={hasActiveFilters ? "Clear filters" : undefined}
+                  onAction={hasActiveFilters ? clearTransactionFilters : undefined}
+                />
+              )
             ) : (
               visibleTransactions.map(item => (
                 <article className="transaction-row" key={item.id}>
