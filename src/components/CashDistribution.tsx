@@ -1,5 +1,7 @@
 import "../styles/cash-distribution-premium.css";
 import { useMemo, useState, type FormEvent } from "react";
+import { CalendarDays, FileText, Users } from "lucide-react";
+import EmptyState from "./EmptyState";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
 import { saveFileToDevice } from "../services/files";
 import { savePdfFromHtml } from "../services/pdf";
@@ -1600,7 +1602,12 @@ export default function CashDistribution({
             ))}
 
           {teamMembers.length === 0 && (
-            <div className="cash-empty">No team members yet.</div>
+            <EmptyState
+              compact
+              icon={<Users size={18} />}
+              title="No team members yet"
+              hint="Add the people you share event money with."
+            />
           )}
         </div>
       </section>
@@ -1667,10 +1674,28 @@ export default function CashDistribution({
         </div>
 
         {filteredEvents.length === 0 ? (
-          <div className="cash-empty">
-            <h3>No events found</h3>
-            <p>Try changing your filters or create a new event.</p>
-          </div>
+          distributions.length === 0 ? (
+            <EmptyState
+              icon={<CalendarDays />}
+              title="No events yet"
+              hint="Create an event to split and track team payments."
+              actionLabel="Create event"
+              onAction={startNew}
+            />
+          ) : (
+            <EmptyState
+              icon={<CalendarDays />}
+              title="No events match"
+              hint="Try changing your filters."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setEventSearch("");
+                setFilterDate("");
+                setPaymentFilter("all");
+                setTeamFilter("all");
+              }}
+            />
+          )
         ) : (
           <div className="cash-event-list">
             {sortedEvents.map((event) => {
@@ -1874,10 +1899,14 @@ export default function CashDistribution({
               </div>
 
               {filteredMemberReports.length === 0 ? (
-                <div className="cash-report-empty">
-                  <strong>No report data found</strong>
-                  Try another search or add team members to your roster.
-                </div>
+                <EmptyState
+                  compact
+                  icon={<FileText size={18} />}
+                  title="No report data found"
+                  hint="Try another search or add team members to your roster."
+                  actionLabel={reportSearch ? "Clear search" : undefined}
+                  onAction={reportSearch ? () => setReportSearch("") : undefined}
+                />
               ) : (
                 <div className="cash-report-table-wrap">
                   <table className="cash-report-table">
