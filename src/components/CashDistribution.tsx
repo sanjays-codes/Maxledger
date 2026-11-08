@@ -11,6 +11,7 @@ import type {
   DistributionPayment,
   TeamMember,
 } from "../types";
+import { confirmAction } from "../services/confirm";
 
 interface Props {
   distributions: CashDistribution[];
@@ -433,13 +434,14 @@ export default function CashDistribution({
     setTeamMemberEditName("");
   }
 
-  function deleteTeamMember(id: string) {
+  async function deleteTeamMember(id: string) {
     const member = teamMembers.find((item) => item.id === id);
     if (!member) return;
 
-    if (!confirm(
-      `Delete ${member.name} from the team list? Existing event history will remain.`
-    )) return;
+    if (!(await confirmAction(
+      `Delete ${member.name} from the team list? Existing event history will remain.`,
+      { title: "Delete team member", confirmLabel: "Delete", danger: true }
+    ))) return;
 
     onTeamMembersChange(
       teamMembers.filter((item) => item.id !== id)
@@ -610,13 +612,14 @@ export default function CashDistribution({
     setExpandedEventId(copy.id);
   }
 
-  function deleteEvent(id: string) {
+  async function deleteEvent(id: string) {
     const event = distributions.find((item) => item.id === id);
     if (!event) return;
 
-    if (!confirm(
-      `Delete "${event.eventName}" and its payment records?`
-    )) return;
+    if (!(await confirmAction(
+      `Delete "${event.eventName}" and its payment records?`,
+      { title: "Delete event", confirmLabel: "Delete", danger: true }
+    ))) return;
 
     onDistributionsChange(
       distributions.filter((item) => item.id !== id)
@@ -705,12 +708,15 @@ export default function CashDistribution({
     setPaymentNote("");
   }
 
-  function deletePayment(
+  async function deletePayment(
     eventId: string,
     memberId: string,
     paymentId: string
   ) {
-    if (!confirm("Delete this payment record?")) return;
+    if (!(await confirmAction(
+      "Delete this payment record?",
+      { title: "Delete payment", confirmLabel: "Delete", danger: true }
+    ))) return;
 
     onDistributionsChange(distributions.map((event) =>
       event.id !== eventId
@@ -734,7 +740,7 @@ export default function CashDistribution({
 
   // Pay All records pending amounts as paid in MaxLedger.
   // It does not transfer money.
-  function payAllPendingMembers(event: CashDistribution) {
+  async function payAllPendingMembers(event: CashDistribution) {
     const pendingMembers = event.members.filter(
       (member) => memberPending(member) > 0.009
     );
@@ -749,9 +755,10 @@ export default function CashDistribution({
       0
     );
 
-    if (!confirm(
-      `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`
-    )) return;
+    if (!(await confirmAction(
+      `Record ${money(totalPending)} as paid for all ${pendingMembers.length} pending team members?`,
+      { title: "Record all payments", confirmLabel: "Record payments" }
+    ))) return;
 
     const now = Date.now();
 
