@@ -11,12 +11,14 @@ import {
 import {
   Wallet, Clock, Plus, Eye, EyeOff,
   LayoutDashboard, ArrowDownLeft, ArrowUpRight, Pencil, Trash2,
-  Search, X, Tags, BarChart3, Download, Users
+  Search, X, Tags, BarChart3, Download, Users,
+  Cloud, CloudOff, RefreshCw, AlertTriangle
 } from "lucide-react";
 
 import { loadData, saveData } from "./services/storage";
 import type {
-  AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType
+  AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
+  DashboardPreferences
 } from "./types";
 
 import PendingPayments from "./components/PendingPayments";
@@ -38,6 +40,7 @@ import {
   exportBudgetsExcel,
   exportFullDataExcel
 } from "./services/excel";
+import { confirmAction } from "./services/confirm";
 
 const EMPTY_DATA: AppData = {
   transactions: [],
@@ -74,6 +77,17 @@ type Tab =
   | "distribution"
   | "backups";
 
+type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
+
+const SYNC_LABELS: Record<SyncState, string> = {
+  idle: "",
+  syncing: "Syncing…",
+  synced: "Saved to cloud",
+  local: "Saved on device",
+  offline: "Offline · saved on device",
+  error: "Sync failed · tap to retry"
+};
+
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [loaded, setLoaded] = useState(false);
@@ -94,6 +108,12 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState("");
 
   const backupInputRef = useRef<HTMLInputElement>(null);
+
+  const [formError, setFormError] = useState("");
+  const [syncState, setSyncState] = useState<SyncState>("idle");
+  const [retryTick, setRetryTick] = useState(0);
+  const syncRunRef = useRef(0);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -125,18 +145,48 @@ export default function App() {
   useEffect(() => {
     if (!loaded) return;
 
+    const run = ++syncRunRef.current;
+    setSyncState("syncing");
+
     saveData(data)
-      .then(() => {
+      .then(status => {
+        if (run !== syncRunRef.current) return;
+
         setStorageError("");
+        setSyncState(status === "synced" ? "synced" : "local");
       })
       .catch(error => {
+        if (run !== syncRunRef.current) return;
+
+        // Offline is expected, not an error. The data is safe on the device
+        // and syncs automatically when the connection returns.
+        if (!navigator.onLine) {
+          setStorageError("");
+          setSyncState("offline");
+          return;
+        }
+
+        setSyncState("error");
         setStorageError(
           error instanceof Error
             ? error.message
             : "Unable to save your data. Your local data may still be available."
         );
       });
-  }, [data, loaded]);
+  }, [data, loaded, retryTick]);
+
+  useEffect(() => {
+    const goOnline = () => setRetryTick(tick => tick + 1);
+    const goOffline = () => setSyncState("offline");
+
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   const income = data.transactions
     .filter(item => item.type === "income")
@@ -213,6 +263,7 @@ export default function App() {
       category => category.type === "income"
     );
 
+    setFormError("");
     setEditingId(null);
     setFormType("income");
     setSelectedCategory(firstCategory?.name || "");
@@ -220,6 +271,7 @@ export default function App() {
   }
 
   function openEditForm(item: Transaction) {
+    setFormError("");
     setEditingId(item.id);
     setFormType(item.type);
     setSelectedCategory(item.category);
@@ -227,6 +279,7 @@ export default function App() {
   }
 
   function closeForm() {
+    setFormError("");
     setEditingId(null);
     setShowForm(false);
   }
@@ -241,35 +294,105 @@ export default function App() {
     setSelectedCategory(firstCategory?.name || "");
   }
 
+  function isValidDateString(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+    const [year, month, day] = value.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+      parsed.getUTCFullYear() === year &&
+      parsed.getUTCMonth() === month - 1 &&
+      parsed.getUTCDate() === day
+    );
+  }
+
   function saveTransaction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (savingRef.current) return;
+
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") || "").trim();
-    const category = String(form.get("category") || "").trim();
-    const amount = Number(form.get("amount"));
-    const type = form.get("type") as TransactionType;
-    const date = String(form.get("date") || "");
-    const eventAttendedDate =
-      type === "income"
-        ? String(form.get("eventAttendedDate") || "") || undefined
-        : undefined;
-    const paymentDate =
-      type === "income"
-        ? String(form.get("paymentDate") || "") || undefined
-        : undefined;
 
-    if (
-      !title ||
-      !category ||
-      !date ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
+    if (!title) {
+      setFormError("Enter a name for this transaction.");
       return;
     }
 
     const now = Date.now();
+
+    // Payment-linked income stays in sync with its pending payment:
+    // only the name can change.
+    if (editingId && editingTransaction?.paymentId) {
+      savingRef.current = true;
+
+      setData(current => ({
+        ...current,
+        transactions: current.transactions.map(item =>
+          item.id === editingId
+            ? { ...item, title, updatedAt: now }
+            : item
+        )
+      }));
+
+      closeForm();
+      window.setTimeout(() => {
+        savingRef.current = false;
+      }, 600);
+      return;
+    }
+
+    const category = String(form.get("category") || "").trim();
+    const type = form.get("type") === "expense" ? "expense" : "income";
+    const rawAmount = Number(form.get("amount"));
+    const amount = Math.round(rawAmount * 100) / 100;
+    const date = String(form.get("date") || "");
+
+    const categoryExists =
+      data.categories.some(
+        item => item.name === category && item.type === type
+      ) || category === editingTransaction?.category;
+
+    if (!category || !categoryExists) {
+      setFormError("Choose a category for this transaction.");
+      return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setFormError("Enter an amount greater than ₹0.");
+      return;
+    }
+
+    if (amount > 999_999_999_999) {
+      setFormError("That amount is too large. Check the digits and try again.");
+      return;
+    }
+
+    if (!isValidDateString(date)) {
+      setFormError("Enter a valid date.");
+      return;
+    }
+
+    const optionalDate = (name: string): string | undefined => {
+      if (type !== "income") return undefined;
+
+      const value = String(form.get(name) || "");
+      return value || undefined;
+    };
+
+    const eventAttendedDate = optionalDate("eventAttendedDate");
+    const paymentDate = optionalDate("paymentDate");
+
+    if (
+      (eventAttendedDate && !isValidDateString(eventAttendedDate)) ||
+      (paymentDate && !isValidDateString(paymentDate))
+    ) {
+      setFormError("One of the optional dates is not valid.");
+      return;
+    }
+
+    savingRef.current = true;
 
     if (editingId) {
       setData(current => ({
@@ -311,10 +434,23 @@ export default function App() {
     }
 
     closeForm();
+
+    window.setTimeout(() => {
+      savingRef.current = false;
+    }, 600);
   }
 
-  function deleteTransaction(id: string) {
-    if (!window.confirm("Delete this transaction permanently?")) return;
+  async function deleteTransaction(id: string) {
+    const target = data.transactions.find(item => item.id === id);
+
+    const confirmed = await confirmAction(
+      target?.paymentId
+        ? "Delete this payment entry? The matching receipt on the pending payment is removed too."
+        : "Delete this transaction permanently?",
+      { title: "Delete transaction", confirmLabel: "Delete", danger: true }
+    );
+
+    if (!confirmed) return;
 
     setData(current => {
       const removed = current.transactions.find(item => item.id === id);
@@ -354,8 +490,9 @@ export default function App() {
       const restoredData = await importBackup(file);
 
       if (
-        window.confirm(
-          "Restore this backup? Your current data will be replaced."
+        await confirmAction(
+          "Your current data will be replaced by the contents of this backup file.",
+          { title: "Restore backup", confirmLabel: "Restore", danger: true }
         )
       ) {
         setData({
@@ -391,14 +528,16 @@ export default function App() {
     }));
   }
 
-    function handleCategoriesChange(
+  function handleCategoriesChange(
     categories: AppData["categories"],
-    transactions: Transaction[]
+    transactions: Transaction[],
+    budgets: Budget[]
   ) {
     setData(current => ({
       ...current,
       categories,
       transactions,
+      budgets,
       deletedTransactionIds: withDeleted(
         current,
         current.categories,
@@ -407,12 +546,16 @@ export default function App() {
     }));
   }
 
-    function handleBudgetsChange(budgets: Budget[]) {
+  function handleBudgetsChange(budgets: Budget[]) {
     setData(current => ({
       ...current,
       budgets,
       deletedTransactionIds: withDeleted(current, current.budgets, budgets)
     }));
+  }
+
+  function handleDashboardPreferences(preferences: DashboardPreferences) {
+    setData(current => ({ ...current, dashboardPreferences: preferences }));
   }
 
   function handleReceive(
@@ -424,43 +567,61 @@ export default function App() {
         item => item.id === paymentId
       );
 
-      if (!payment) return current;
+      // Cancelled payments never accept money, whatever the UI shows.
+      if (!payment || payment.status === "cancelled") return current;
 
-      const alreadyReceived = payment.receipts.reduce(
-        (sum, item) => sum + item.amount,
-        0
-      );
-
-      const remaining = payment.expectedAmount - alreadyReceived;
-
-      if (
-        !Number.isFinite(receipt.amount) ||
-        receipt.amount <= 0 ||
-        receipt.amount > remaining
-      ) {
+      // The same receipt can never be applied twice.
+      if (payment.receipts.some(item => item.id === receipt.id)) {
         return current;
       }
 
-      const updatedPayment = {
-        ...payment,
-        receipts: [...payment.receipts, receipt],
-        updatedAt: Date.now()
-      };
+      const round2 = (value: number) => Math.round(value * 100) / 100;
+
+      const amount = round2(receipt.amount);
+
+      const alreadyReceived = round2(
+        payment.receipts.reduce((sum, item) => sum + item.amount, 0)
+      );
+
+      const remaining = round2(payment.expectedAmount - alreadyReceived);
+
+      if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
+        return current;
+      }
 
       const now = Date.now();
+
+      // A fast double tap creates a second receipt with a new id. Treat an
+      // identical income entry created moments ago as the same tap.
+      const looksLikeDoubleTap = current.transactions.some(
+        item =>
+          item.paymentId === paymentId &&
+          item.amount === amount &&
+          now - item.createdAt < 3000
+      );
+
+      if (looksLikeDoubleTap) return current;
+
+      const safeReceipt: PaymentReceipt = { ...receipt, amount };
+
+      const updatedPayment = {
+        ...payment,
+        receipts: [...payment.receipts, safeReceipt],
+        updatedAt: now
+      };
 
       const incomeTransaction: Transaction = {
         id: crypto.randomUUID(),
         title: `Payment received - ${payment.customerName}`,
         category: "Pending payment",
-        amount: receipt.amount,
+        amount,
         type: "income",
-        date: receipt.receivedDate,
+        date: safeReceipt.receivedDate,
         eventAttendedDate: payment.eventAttendedDate || undefined,
-        paymentDate: receipt.receivedDate,
-        notes: receipt.notes,
+        paymentDate: safeReceipt.receivedDate,
+        notes: safeReceipt.notes,
         paymentId: payment.id,
-        receiptId: receipt.id,
+        receiptId: safeReceipt.id,
         createdAt: now,
         updatedAt: now
       };
@@ -470,10 +631,7 @@ export default function App() {
         pendingPayments: current.pendingPayments.map(item =>
           item.id === paymentId ? updatedPayment : item
         ),
-        transactions: [
-          incomeTransaction,
-          ...current.transactions
-        ]
+        transactions: [incomeTransaction, ...current.transactions]
       };
     });
   }
@@ -481,6 +639,8 @@ export default function App() {
   const editingTransaction = data.transactions.find(
     item => item.id === editingId
   );
+
+  const linkedLock = Boolean(editingTransaction?.paymentId);
 
   if (!loaded) {
     return (
@@ -504,13 +664,35 @@ export default function App() {
           </div>
         </div>
 
-        <button
-          className="icon-button"
-          onClick={() => setBalanceVisible(value => !value)}
-          aria-label="Toggle balance visibility"
-        >
-          {balanceVisible ? <Eye /> : <EyeOff />}
-        </button>
+        <div className="topbar-actions">
+          {syncState !== "idle" && (
+            <button
+              type="button"
+              className={`sync-pill sync-${syncState}`}
+              onClick={() => setRetryTick(tick => tick + 1)}
+              disabled={syncState === "syncing" || syncState === "synced"}
+              aria-label={SYNC_LABELS[syncState]}
+              title={SYNC_LABELS[syncState]}
+            >
+              {syncState === "synced" && <Cloud />}
+              {syncState === "syncing" && <RefreshCw />}
+              {(syncState === "offline" || syncState === "local") && (
+                <CloudOff />
+              )}
+              {syncState === "error" && <AlertTriangle />}
+              <span>{SYNC_LABELS[syncState]}</span>
+            </button>
+          )}
+
+          <button
+            className="icon-button"
+            onClick={() => setBalanceVisible(value => !value)}
+            aria-label={balanceVisible ? "Hide balance" : "Show balance"}
+            aria-pressed={!balanceVisible}
+          >
+            {balanceVisible ? <Eye /> : <EyeOff />}
+          </button>
+        </div>
       </header>
 
       {storageError && (
@@ -536,6 +718,8 @@ export default function App() {
             transactions={data.transactions}
             pendingPayments={data.pendingPayments}
             money={money}
+            preferences={data.dashboardPreferences}
+            onPreferencesChange={handleDashboardPreferences}
           />
 
           <section className="section-heading">
@@ -550,7 +734,11 @@ export default function App() {
           </section>
 
           {showForm && (
-            <form className="transaction-form" onSubmit={saveTransaction}>
+            <form
+              className="transaction-form"
+              onSubmit={saveTransaction}
+              onChange={() => formError && setFormError("")}
+            >
               <div className="form-heading">
                 <h3>{editingId ? "Edit transaction" : "New transaction"}</h3>
 
@@ -563,6 +751,16 @@ export default function App() {
                   <X size={18} />
                 </button>
               </div>
+
+              {linkedLock && (
+                <p className="form-note">
+                  This income came from a pending payment, so its amount,
+                  date, type and category are locked to keep the payment
+                  balance correct. You can still rename it. To change the
+                  amount, delete this entry (its receipt is removed too)
+                  and record the payment again.
+                </p>
+              )}
 
               <label>Transaction name</label>
               <input
@@ -577,6 +775,7 @@ export default function App() {
               <select
                 name="type"
                 value={formType}
+                disabled={linkedLock}
                 onChange={event =>
                   changeFormType(event.target.value as TransactionType)
                 }
@@ -589,6 +788,7 @@ export default function App() {
               <select
                 name="category"
                 value={selectedCategory}
+                disabled={linkedLock}
                 onChange={event => setSelectedCategory(event.target.value)}
                 required
               >
@@ -616,6 +816,7 @@ export default function App() {
                 step="0.01"
                 placeholder="Enter amount"
                 defaultValue={editingTransaction?.amount ?? ""}
+                disabled={linkedLock}
                 required
               />
 
@@ -623,6 +824,7 @@ export default function App() {
               <input
                 name="date"
                 type="date"
+                disabled={linkedLock}
                 defaultValue={
                   editingTransaction?.date ||
                   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -638,6 +840,7 @@ export default function App() {
                   <input
                     name="eventAttendedDate"
                     type="date"
+                    disabled={linkedLock}
                     defaultValue={editingTransaction?.eventAttendedDate || ""}
                   />
 
@@ -645,9 +848,16 @@ export default function App() {
                   <input
                     name="paymentDate"
                     type="date"
+                    disabled={linkedLock}
                     defaultValue={editingTransaction?.paymentDate || ""}
                   />
                 </>
+              )}
+
+              {formError && (
+                <p className="form-error" role="alert">
+                  {formError}
+                </p>
               )}
 
               <button className="submit-button" type="submit">
@@ -844,6 +1054,7 @@ export default function App() {
           <CategoryManager
             categories={data.categories}
             transactions={data.transactions}
+            budgets={data.budgets as Budget[]}
             onChange={handleCategoriesChange}
           />
         </section>
