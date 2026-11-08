@@ -611,14 +611,10 @@ export default function CashDistribution({
     setExpandedEventId(copy.id);
   }
 
-  async function deleteEvent(id: string) {
+  // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
+  function deleteEvent(id: string) {
     const event = distributions.find((item) => item.id === id);
     if (!event) return;
-
-    if (!(await confirmAction(
-      `Delete "${event.eventName}" and its payment records?`,
-      { title: "Delete event", confirmLabel: "Delete", danger: true }
-    ))) return;
 
     onDistributionsChange(
       distributions.filter((item) => item.id !== id)
@@ -707,16 +703,12 @@ export default function CashDistribution({
     setPaymentNote("");
   }
 
-  async function deletePayment(
+  // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
+  function deletePayment(
     eventId: string,
     memberId: string,
     paymentId: string
   ) {
-    if (!(await confirmAction(
-      "Delete this payment record?",
-      { title: "Delete payment", confirmLabel: "Delete", danger: true }
-    ))) return;
-
     onDistributionsChange(distributions.map((event) =>
       event.id !== eventId
         ? event
