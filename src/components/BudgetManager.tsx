@@ -3,8 +3,12 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays, Search, X } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
+import FilterChips from "./FilterChips";
+import { monthKey } from "../services/dateRanges";
 
 export type { Budget } from "../types";
+
+type BudgetStatusFilter = "all" | "ok" | "near" | "over";
 
 interface Props {
   budgets: Budget[];
@@ -37,12 +41,10 @@ export default function BudgetManager({
   const [category, setCategory] = useState("Overall");
   const [amount, setAmount] = useState("");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<BudgetStatusFilter>("all");
 
-  const monthlyBudgets = budgets.filter(
-    item =>
-      (item.month || getCurrentMonth()) === selectedMonth &&
-      (!search.trim() ||
-        item.category.toLowerCase().includes(search.trim().toLowerCase()))
+  const monthBudgets = budgets.filter(
+    item => (item.month || getCurrentMonth()) === selectedMonth
   );
 
   const spending = useMemo(() => {
@@ -124,6 +126,34 @@ export default function BudgetManager({
     return name === "Overall" ? totalSpent : spending[name] || 0;
   }
 
+  function getBudgetStatus(item: Budget): Exclude<BudgetStatusFilter, "all"> {
+    const spent = getSpent(item.category);
+    if (spent > item.amount) return "over";
+    if (item.amount > 0 && (spent / item.amount) * 100 >= 80) return "near";
+    return "ok";
+  }
+
+  const statusCounts = { all: monthBudgets.length, ok: 0, near: 0, over: 0 };
+  monthBudgets.forEach(item => {
+    statusCounts[getBudgetStatus(item)] += 1;
+  });
+
+  const query = search.trim().toLowerCase();
+  const monthlyBudgets = monthBudgets.filter(
+    item =>
+      (statusFilter === "all" || getBudgetStatus(item) === statusFilter) &&
+      (!query || item.category.toLowerCase().includes(query))
+  );
+
+  const thisMonth = monthKey(0);
+  const lastMonth = monthKey(-1);
+  const monthChip =
+    selectedMonth === thisMonth
+      ? "this"
+      : selectedMonth === lastMonth
+        ? "last"
+        : null;
+
   const monthLabel = new Date(
     Number(selectedMonth.slice(0, 4)),
     Number(selectedMonth.slice(5, 7)) - 1
@@ -153,6 +183,16 @@ export default function BudgetManager({
           />
         </div>
       </div>
+
+      <FilterChips
+        label="Quick month"
+        chips={[
+          { id: "last", label: "Last month" },
+          { id: "this", label: "This month" }
+        ]}
+        value={monthChip}
+        onChange={id => setSelectedMonth(id === "this" ? thisMonth : lastMonth)}
+      />
 
       <div className="pending-summary">
         <div>
@@ -222,14 +262,34 @@ export default function BudgetManager({
         )}
       </div>
 
+      <FilterChips
+        label="Budget status"
+        chips={[
+          { id: "all", label: "All", count: statusCounts.all },
+          { id: "ok", label: "On track", count: statusCounts.ok },
+          { id: "near", label: "Near limit", count: statusCounts.near },
+          { id: "over", label: "Over budget", count: statusCounts.over }
+        ]}
+        value={statusFilter}
+        onChange={setStatusFilter}
+      />
+
       <div className="budget-list">
         <h3>Budgets for {monthLabel}</h3>
 
         {monthlyBudgets.length === 0 ? (
           <div className="empty-state">
             <Wallet />
-            <h3>No budgets for this month</h3>
-            <p>Create a budget above to start tracking.</p>
+            <h3>
+              {monthBudgets.length === 0
+                ? "No budgets for this month"
+                : "No budgets match these filters"}
+            </h3>
+            <p>
+              {monthBudgets.length === 0
+                ? "Create a budget above to start tracking."
+                : "Try another status or clear the search."}
+            </p>
           </div>
         ) : (
           monthlyBudgets.map(item => {
