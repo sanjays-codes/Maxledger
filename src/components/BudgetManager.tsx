@@ -5,6 +5,7 @@ import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import { monthKey } from "../services/dateRanges";
+import { showToast } from "../services/toast";
 
 export type { Budget } from "../types";
 
@@ -75,7 +76,7 @@ export default function BudgetManager({
     const value = Number(amount);
 
     if (!Number.isFinite(value) || value <= 0) {
-      window.alert("Enter a valid budget amount.");
+      showToast("Enter a valid budget amount.");
       return;
     }
 
