@@ -13,7 +13,9 @@ import {
   CartesianGrid,
   LabelList
 } from "recharts";
+import { BarChart3, CalendarDays, Wallet } from "lucide-react";
 import type { Transaction } from "../types";
+import EmptyState from "./EmptyState";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 
@@ -352,9 +354,11 @@ export default function Analytics({
       </section>
 
       {invalidRange ? (
-        <p className="analytics-empty">
-          Please select a valid date range.
-        </p>
+        <EmptyState
+          icon={<CalendarDays />}
+          title="Check your date range"
+          hint="The start date must be on or before the end date."
+        />
       ) : (
         <>
           <div className="analytics-month">
@@ -459,9 +463,12 @@ export default function Analytics({
             {trendData.every(
               item => item.income === 0 && item.expenses === 0
             ) ? (
-              <p className="analytics-empty">
-                Add transactions to see your monthly trends.
-              </p>
+              <EmptyState
+                compact
+                icon={<BarChart3 size={18} />}
+                title="No trends yet"
+                hint="Add transactions to see your monthly trends."
+              />
             ) : (
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height={260}>
@@ -541,9 +548,12 @@ export default function Analytics({
             </div>
 
             {categoryData.length === 0 ? (
-              <p className="analytics-empty">
-                No expenses recorded for this period.
-              </p>
+              <EmptyState
+                compact
+                icon={<Wallet size={18} />}
+                title="No expenses in this period"
+                hint="Pick another period or add an expense."
+              />
             ) : (
               <>
                 <div className="analytics-chart">
