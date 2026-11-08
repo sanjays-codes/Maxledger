@@ -91,7 +91,7 @@ button:disabled {
 .welcome > p,
 .section-heading > div > p {
   margin: 4px 0 0;
-  color: #77847c;
+  color: #8c9a91;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -1046,7 +1046,7 @@ button:disabled {
   min-width: 57px;
   padding: 4px 2px;
   border: 0;
-  color: #78867d;
+  color: #8c9a91;
   background: transparent;
   font-size: 9px;
 }
@@ -2234,7 +2234,7 @@ select:focus-visible {
 
 .cash-page input::placeholder,
 .cash-page textarea::placeholder {
-  color: #617168;
+  color: #8c9a91;
 }
 
 .cash-page textarea {
@@ -3279,7 +3279,7 @@ select:focus-visible {
 
 .cash-page input::placeholder,
 .cash-page textarea::placeholder {
-  color: #777b6d;
+  color: #8c9a91;
 }
 
 .cash-page input[type="date"],
