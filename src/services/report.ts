@@ -1,6 +1,7 @@
 import type { AppData } from "../types";
 import { escapeHtml, moneyFixed as money } from "./format";
 import { savePdfFromHtml } from "./pdf";
+import { calculateTotals } from "./totals";
 import {
   footer,
   htmlDocument,
@@ -9,27 +10,9 @@ import {
   tableOrEmpty,
   titleBlock,
 } from "./reportTemplate";
+import { showToast } from "./toast";
 
 type Transactions = AppData["transactions"];
-
-function calculateTotals(transactions: Transactions) {
-  const income = transactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  const expenses = transactions
-    .filter(item => item.type === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  return {
-    income,
-    expenses,
-    savings: income - expenses,
-    savingsRate: income > 0
-      ? ((income - expenses) / income) * 100
-      : 0
-  };
-}
 
 function getCategoryRows(transactions: Transactions): string {
   const categoryTotals: Record<string, number> = {};
@@ -190,7 +173,7 @@ async function saveReport(title: string, html: string): Promise<void> {
     await savePdfFromHtml(`${safe || "MaxLedger-Report"}-${stamp}.pdf`, html);
   } catch (error) {
     console.error("PDF export failed:", error);
-    window.alert("Unable to create the PDF. Please try again.");
+    showToast("Unable to create the PDF. Please try again.");
   }
 }
 
