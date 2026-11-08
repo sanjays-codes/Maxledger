@@ -13,6 +13,7 @@ import {
   Clock3, Database, HardDrive, CheckCircle2,
   FileSpreadsheet, LogOut
 } from "lucide-react";
+import { confirmAction } from "../services/confirm";
 
 type BackupItem = {
   id: string;
@@ -65,13 +66,12 @@ export default function BackupManager({
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
-    if (
-      !window.confirm(
-        "Sign out of MaxLedger? Your data stays saved in the cloud and on this device."
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmAction(
+      "Your data stays saved in the cloud and on this device.",
+      { title: "Sign out of MaxLedger?", confirmLabel: "Sign out" }
+    );
+
+    if (!confirmed) return;
 
     setSigningOut(true);
 
@@ -144,9 +144,12 @@ export default function BackupManager({
       return;
     }
 
-    if (!window.confirm(
-      "Restore this backup? Your current data will be saved as a safety backup first."
-    )) return;
+    const confirmed = await confirmAction(
+      "Your current data is saved as a safety backup first, then replaced by this backup.",
+      { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
+    );
+
+    if (!confirmed) return;
 
     setBusy(true);
     setMessage("");
