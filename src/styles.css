@@ -9,14 +9,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   font-weight: 400;
-  --bg: #090d0b;
-  --surface: #111713;
-  --surface-2: #151e18;
-  --border: #26332b;
-  --muted: #89978e;
-  --green: #35d18a;
-  --green-dark: #183b2b;
-  --red: #ff8b82;
 }
 
 * {
@@ -1164,15 +1156,6 @@ button:disabled {
 :root {
   color: #f3f0e6;
   background: #0b0d0b;
-  --bg: #0b0d0b;
-  --surface: #141713;
-  --surface-2: #1b2018;
-  --border: rgba(211, 218, 190, .11);
-  --muted: #9b9d8e;
-  --green: #a7b879;
-  --green-dark: #29321e;
-  --red: #e58c82;
-  --beige: #e7dfc9;
 }
 
 html, body {
@@ -1645,14 +1628,6 @@ select:focus-visible {
 :root {
   color: #F8FAFC;
   background: #111827;
-  --bg: #111827;
-  --surface: #1B2638;
-  --surface-2: #243247;
-  --border: rgba(191, 211, 239, .14);
-  --muted: #9AAAC0;
-  --green: #3B82F6;
-  --green-dark: #1E3A5F;
-  --red: #F28B82;
 }
 
 html, body {
