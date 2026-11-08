@@ -1,0 +1,116 @@
+import { saveFileToDevice } from "./files";
+import { showToast } from "./toast";
+
+const PAGE_WIDTH_PX = 794; // A4 at 96 dpi
+const A4_RATIO = 297 / 210;
+
+function waitForIframe(iframe: HTMLIFrameElement): Promise<void> {
+  return new Promise(resolve => {
+    const done = () => resolve();
+    iframe.addEventListener("load", done, { once: true });
+    setTimeout(done, 3000);
+  });
+}
+
+/**
+ * Renders an HTML string to a real A4 PDF file and saves it straight to the
+ * device (Downloads) with Open / Share buttons. No print dialog.
+ */
+export async function savePdfFromHtml(
+  fileName: string,
+  html: string
+): Promise<void> {
+  const name = fileName.toLowerCase().endsWith(".pdf")
+    ? fileName
+    : `${fileName}.pdf`;
+
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import("html2canvas"),
+    import("jspdf")
+  ]);
+
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.cssText =
+    `position:fixed;left:-10000px;top:0;width:${PAGE_WIDTH_PX}px;` +
+    "height:1200px;border:0;visibility:hidden;";
+  document.body.appendChild(iframe);
+
+  try {
+    const loaded = waitForIframe(iframe);
+    iframe.srcdoc = html;
+    await loaded;
+
+    const doc = iframe.contentDocument;
+    if (!doc || !doc.body) throw new Error("Could not render report.");
+
+    try {
+      await doc.fonts?.ready;
+    } catch {
+      // Fonts API not available; continue.
+    }
+
+    const target = doc.documentElement;
+    const height = Math.max(target.scrollHeight, doc.body.scrollHeight);
+    iframe.style.height = `${height}px`;
+
+    const canvas = await html2canvas(doc.body, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      windowWidth: PAGE_WIDTH_PX,
+      width: PAGE_WIDTH_PX,
+      height
+    });
+
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    const pageWidthMm = pdf.internal.pageSize.getWidth();
+    const pageHeightMm = pdf.internal.pageSize.getHeight();
+    const sliceHeightPx = Math.floor(canvas.width * A4_RATIO);
+
+    let offset = 0;
+    let first = true;
+
+    while (offset < canvas.height) {
+      const sliceHeight = Math.min(sliceHeightPx, canvas.height - offset);
+      const slice = document.createElement("canvas");
+      slice.width = canvas.width;
+      slice.height = sliceHeight;
+
+      const ctx = slice.getContext("2d");
+      if (!ctx) throw new Error("Canvas not supported.");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, slice.width, slice.height);
+      ctx.drawImage(
+        canvas, 0, offset, canvas.width, sliceHeight,
+        0, 0, canvas.width, sliceHeight
+      );
+
+      if (!first) pdf.addPage();
+      first = false;
+
+      pdf.addImage(
+        slice.toDataURL("image/jpeg", 0.92),
+        "JPEG",
+        0,
+        0,
+        pageWidthMm,
+        (sliceHeight / canvas.width) * pageWidthMm > pageHeightMm
+          ? pageHeightMm
+          : (sliceHeight / canvas.width) * pageWidthMm
+      );
+
+      offset += sliceHeight;
+    }
+
+    const dataUri = pdf.output("datauristring");
+    const base64 = dataUri.slice(dataUri.indexOf("base64,") + 7);
+
+    await saveFileToDevice(name, { base64 }, "application/pdf");
+  } catch (error) {
+    console.error("PDF generation failed:", error);
+    showToast("Unable to create the PDF. Please try again.");
+  } finally {
+    iframe.remove();
+  }
+}
