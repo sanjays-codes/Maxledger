@@ -44,6 +44,8 @@ export function confirmAction(
     const text = document.createElement("p");
     text.id = "ml-confirm-message";
     text.textContent = message;
+    // Keep line breaks so a message can list several lines (backup preview).
+    text.style.whiteSpace = "pre-line";
 
     const actions = document.createElement("div");
     actions.className = "ml-confirm-actions";
