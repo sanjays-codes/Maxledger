@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderO
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
+import EmptyState from "./EmptyState";
 
 interface Props {
   categories: Category[];
@@ -227,10 +228,23 @@ export default function CategoryManager({
             ))}
           </div>
         ) : (
-          <div className="category-empty">
-            <FolderOpen size={19} />
-            <span>No {categoryType} categories yet.</span>
-          </div>
+          query ? (
+            <EmptyState
+              compact
+              icon={<Search size={18} />}
+              title={`No ${categoryType} categories match`}
+              hint="Try a different name."
+              actionLabel="Clear search"
+              onAction={() => setSearch("")}
+            />
+          ) : (
+            <EmptyState
+              compact
+              icon={<FolderOpen size={18} />}
+              title={`No ${categoryType} categories yet`}
+              hint="Add one using the form above."
+            />
+          )
         )}
       </section>
     );
