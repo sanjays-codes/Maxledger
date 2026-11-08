@@ -1,7 +1,6 @@
-
 import type { AppData } from "../types";
-import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
+import { saveFileToDevice } from "./files";
+import { showToast } from "./toast";
 
 export async function exportBackup(data: AppData): Promise<void> {
   try {
@@ -16,21 +15,14 @@ export async function exportBackup(data: AppData): Promise<void> {
       .toISOString()
       .slice(0, 10)}.json`;
 
-    const file = await Filesystem.writeFile({
-      path: filename,
-      data: JSON.stringify(backup, null, 2),
-      directory: Directory.Cache,
-      encoding: Encoding.UTF8
-    });
-
-    await Share.share({
-      title: "MaxLedger Full Backup",
-      text: "Your complete MaxLedger data backup",
-      files: [file.uri],
-      dialogTitle: "Save or share backup"
-    });
+    // Saves straight to Downloads with Open / Share buttons (same as CSV/Excel).
+    await saveFileToDevice(
+      filename,
+      { text: JSON.stringify(backup, null, 2) },
+      "application/json"
+    );
   } catch (error) {
     console.error("Backup export failed:", error);
-    alert("Unable to create backup. Please try again.");
+    showToast("Unable to create backup. Please try again.");
   }
 }
