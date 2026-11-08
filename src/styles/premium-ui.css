@@ -672,7 +672,7 @@ textarea:focus-visible {
   border: 1px solid transparent;
   border-radius: 13px;
 
-  color: #78877d;
+  color: #8c9a91;
   background: transparent;
 
   font-size: 9px;
@@ -1333,7 +1333,7 @@ textarea:focus-visible {
   flex-direction: column;
   align-items: center;
   padding: 24px 10px;
-  color: #718077;
+  color: #8c9a91;
   text-align: center;
 }
 
