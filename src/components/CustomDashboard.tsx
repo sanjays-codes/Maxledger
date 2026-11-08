@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Settings2,
   GripVertical,
@@ -15,7 +15,11 @@ import {
   Clock3,
   CircleDollarSign
 } from "lucide-react";
-import type { Transaction, PendingPayment } from "../types";
+import type {
+  Transaction,
+  PendingPayment,
+  DashboardPreferences
+} from "../types";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -27,6 +31,8 @@ interface Props {
   transactions: Transaction[];
   pendingPayments: PendingPayment[];
   money: (amount: number) => string;
+  preferences?: DashboardPreferences;
+  onPreferencesChange: (next: DashboardPreferences) => void;
 }
 
 interface Preferences {
@@ -49,7 +55,47 @@ const DEFAULTS: Preferences = {
   }
 };
 
+// Settings now live in the main data (so they sync and are backed up).
+// This key is only read once to carry over settings saved by older versions.
 const STORAGE_KEY = "maxledger_dashboard_preferences_v1";
+
+const WIDGET_IDS: WidgetId[] = ["balance", "recent", "pending"];
+
+function normalizePreferences(raw: unknown): Preferences {
+  const parsed = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+
+  const savedOrder = Array.isArray(parsed.order)
+    ? parsed.order.filter((id): id is WidgetId =>
+        WIDGET_IDS.includes(id as WidgetId)
+      )
+    : [];
+
+  const visibleRaw = (parsed.visible || {}) as Record<string, unknown>;
+  const sizesRaw = (parsed.sizes || {}) as Record<string, unknown>;
+
+  const visible = { ...DEFAULTS.visible };
+  const sizes = { ...DEFAULTS.sizes };
+
+  for (const id of WIDGET_IDS) {
+    if (typeof visibleRaw[id] === "boolean") {
+      visible[id] = visibleRaw[id] as boolean;
+    }
+
+    if (sizesRaw[id] === "compact" || sizesRaw[id] === "expanded") {
+      sizes[id] = sizesRaw[id] as WidgetSize;
+    }
+  }
+
+  return {
+    // Remove duplicates and make sure no widget can ever go missing.
+    order: Array.from(new Set([...savedOrder, ...WIDGET_IDS])),
+    visible,
+    sizes
+  };
+}
 
 const LABELS: Record<WidgetId, string> = {
   balance: "Balance overview",
@@ -63,48 +109,39 @@ export default function CustomDashboard({
   expenses,
   transactions,
   pendingPayments,
-  money
+  money,
+  preferences: savedPreferences,
+  onPreferencesChange
 }: Props) {
-  const [preferences, setPreferences] = useState<Preferences>(DEFAULTS);
+  const preferences = useMemo(
+    () => normalizePreferences(savedPreferences),
+    [savedPreferences]
+  );
+
   const [editing, setEditing] = useState(false);
   const [dragged, setDragged] = useState<WidgetId | null>(null);
 
+  // One-time carry-over of settings saved by older versions on this device.
   useEffect(() => {
+    if (savedPreferences) return;
+
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const legacy = localStorage.getItem(STORAGE_KEY);
 
-      if (saved) {
-        const parsed = JSON.parse(saved) as Preferences;
-        const validIds: WidgetId[] = ["balance", "recent", "pending"];
-
-        const savedOrder = Array.isArray(parsed.order)
-          ? parsed.order.filter(
-              (id): id is WidgetId => validIds.includes(id)
-            )
-          : DEFAULTS.order;
-
-        setPreferences({
-          order: [
-            ...savedOrder,
-            ...validIds.filter(id => !savedOrder.includes(id))
-          ],
-          visible: { ...DEFAULTS.visible, ...parsed.visible },
-          sizes: { ...DEFAULTS.sizes, ...parsed.sizes }
+      if (legacy) {
+        onPreferencesChange({
+          ...normalizePreferences(JSON.parse(legacy)),
+          updatedAt: Date.now()
         });
       }
     } catch {
-      setPreferences(DEFAULTS);
+      // Unreadable old settings are ignored; defaults are used.
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function update(next: Preferences) {
-    setPreferences(next);
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Keep preferences active for this session.
-    }
+    onPreferencesChange({ ...next, updatedAt: Date.now() });
   }
 
   function toggleVisibility(id: WidgetId) {
