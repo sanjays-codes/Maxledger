@@ -7,8 +7,10 @@ import WelcomeScreen from "./components/WelcomeScreen";
 import { Preferences } from "@capacitor/preferences";
 import { auth, onAuthStateChanged } from "./services/firebase";
 import { showToast } from "./services/toast";
+import "./styles/tokens.css";
 import "./styles.css";
 import "./styles/premium-ui.css";
+import "./styles/ux-upgrade.css";
 // Show themed toasts instead of the plain system alert pop-ups.
 window.alert = (message?: unknown) => {
   showToast(String(message ?? ""));
