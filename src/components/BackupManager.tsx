@@ -14,6 +14,8 @@ import {
   FileSpreadsheet, LogOut
 } from "lucide-react";
 import { confirmAction } from "../services/confirm";
+import { describeBackup, validateAppData } from "../services/restore";
+import { recordBackup } from "../services/backupReminder";
 
 type BackupItem = {
   id: string;
@@ -99,6 +101,22 @@ export default function BackupManager({
     try {
       const items = await getCloudBackups(userId);
       setBackups(items as BackupItem[]);
+
+      // A manual backup made on another device (or before a reinstall) still
+      // counts for the 30-day backup reminder.
+      const newestManual = (items as BackupItem[]).find(
+        item => item.kind === "manual"
+      );
+
+      if (newestManual) {
+        const date = newestManual.createdAt?.toDate
+          ? newestManual.createdAt.toDate()
+          : null;
+
+        if (date && !Number.isNaN(date.getTime())) {
+          void recordBackup(date.getTime());
+        }
+      }
       setMessage("");
     } catch (error) {
       console.error(error);
@@ -125,6 +143,7 @@ export default function BackupManager({
 
     try {
       await createCloudBackup(userId, currentData);
+      void recordBackup();
       setMessage("Your manual backup is safely stored in the cloud.");
       setMessageError(false);
       await refreshBackups();
@@ -144,8 +163,32 @@ export default function BackupManager({
       return;
     }
 
+    // Check the snapshot and show what is inside before replacing anything.
+    let preview: string;
+
+    try {
+      const validated = validateAppData(backup.data);
+      const savedAt = backup.createdAt?.toDate?.();
+
+      preview = describeBackup(
+        savedAt instanceof Date && !Number.isNaN(savedAt.getTime())
+          ? { ...validated, exportedAt: savedAt.toISOString() }
+          : validated,
+        currentData
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage(
+        error instanceof Error
+          ? `This backup can't be restored. ${error.message}`
+          : "This backup can't be restored."
+      );
+      setMessageError(true);
+      return;
+    }
+
     const confirmed = await confirmAction(
-      "Your current data is saved as a safety backup first, then replaced by this backup.",
+      `${preview}\n\nYour current data is saved as a safety backup first.`,
       { title: "Restore this backup?", confirmLabel: "Restore", danger: true }
     );
 
@@ -167,7 +210,11 @@ export default function BackupManager({
       await refreshBackups();
     } catch (error) {
       console.error(error);
-      setMessage("Restore failed. Please try again.");
+      setMessage(
+        error instanceof Error && error.message
+          ? `Restore failed. ${error.message}`
+          : "Restore failed. Please try again."
+      );
       setMessageError(true);
     } finally {
       setBusy(false);
