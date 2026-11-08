@@ -14,6 +14,7 @@ import {
   FileSpreadsheet, LogOut
 } from "lucide-react";
 import { confirmAction } from "../services/confirm";
+import Skeleton from "./Skeleton";
 import { describeBackup, validateAppData } from "../services/restore";
 import { recordBackup } from "../services/backupReminder";
 
@@ -299,11 +300,7 @@ export default function BackupManager({
       </div>
 
       {loading ? (
-        <div className="backup-empty">
-          <span className="backup-spinner" />
-          <strong>Loading backup history</strong>
-          <p>Checking your secure cloud storage…</p>
-        </div>
+        <Skeleton rows={3} label="Loading backup history" />
       ) : backups.length === 0 ? (
         <div className="backup-empty">
           <div className="backup-empty-icon"><Cloud size={22} /></div>
