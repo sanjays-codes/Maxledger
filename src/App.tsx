@@ -907,8 +907,8 @@ export default function App() {
                 </p>
               )}
 
-              <label>Transaction name</label>
-              <input
+              <label htmlFor="tx-transaction-name">Transaction name</label>
+              <input id="tx-transaction-name"
                 name="title"
                 placeholder="e.g. Event payment"
                 defaultValue={editingTransaction?.title || ""}
@@ -916,8 +916,8 @@ export default function App() {
                 required
               />
 
-              <label>Type</label>
-              <select
+              <label htmlFor="tx-type">Type</label>
+              <select id="tx-type"
                 name="type"
                 value={formType}
                 disabled={linkedLock}
@@ -929,8 +929,8 @@ export default function App() {
                 <option value="expense">Expense</option>
               </select>
 
-              <label>Category</label>
-              <select
+              <label htmlFor="tx-category">Category</label>
+              <select id="tx-category"
                 name="category"
                 value={selectedCategory}
                 disabled={linkedLock}
@@ -953,8 +953,8 @@ export default function App() {
                 ))}
               </select>
 
-              <label>Amount (₹)</label>
-              <input
+              <label htmlFor="tx-amount">Amount (₹)</label>
+              <input id="tx-amount"
                 name="amount"
                 type="number"
                 min="0.01"
@@ -965,8 +965,8 @@ export default function App() {
                 required
               />
 
-              <label>Date</label>
-              <input
+              <label htmlFor="tx-date">Date</label>
+              <input id="tx-date"
                 name="date"
                 type="date"
                 disabled={linkedLock}
@@ -981,16 +981,16 @@ export default function App() {
 
               {formType === "income" && (
                 <>
-                  <label>Event attended date (optional)</label>
-                  <input
+                  <label htmlFor="tx-event-attended-date-optional">Event attended date (optional)</label>
+                  <input id="tx-event-attended-date-optional"
                     name="eventAttendedDate"
                     type="date"
                     disabled={linkedLock}
                     defaultValue={editingTransaction?.eventAttendedDate || ""}
                   />
 
-                  <label>Payment date (optional)</label>
-                  <input
+                  <label htmlFor="tx-payment-date-optional">Payment date (optional)</label>
+                  <input id="tx-payment-date-optional"
                     name="paymentDate"
                     type="date"
                     disabled={linkedLock}
@@ -1013,7 +1013,7 @@ export default function App() {
 
           <div className="transaction-search">
             <Search size={18} />
-            <input
+            <input aria-label="Search transactions"
               value={search}
               onChange={event => setSearch(event.target.value)}
               placeholder="Search transactions"
@@ -1027,7 +1027,7 @@ export default function App() {
           />
 
           <div className="transaction-advanced-filters">
-  <select
+  <select aria-label="Filter by category"
     value={categoryFilter}
     onChange={e => setCategoryFilter(e.target.value)}
   >
@@ -1079,7 +1079,7 @@ export default function App() {
     onChange={e => setAmountMax(e.target.value)}
   />
 
-  <select
+  <select aria-label="Sort transactions"
     value={sortOrder}
     onChange={e => setSortOrder(e.target.value as "newest" | "oldest")}
   >
@@ -1333,10 +1333,11 @@ export default function App() {
         <strong>Sanjay S</strong>
       </footer>
 
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" aria-label="Main">
         <button
           type="button"
           className={`nav-item ${activeTab === "home" ? "active" : ""}`}
+          aria-current={activeTab === "home" ? "page" : undefined}
           onClick={() => setActiveTab("home")}
         >
           <LayoutDashboard />
@@ -1346,6 +1347,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "pending" ? "active" : ""}`}
+          aria-current={activeTab === "pending" ? "page" : undefined}
           onClick={() => setActiveTab("pending")}
         >
           <Clock />
@@ -1355,6 +1357,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "categories" ? "active" : ""}`}
+          aria-current={activeTab === "categories" ? "page" : undefined}
           onClick={() => setActiveTab("categories")}
         >
           <Tags />
@@ -1364,6 +1367,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "budgets" ? "active" : ""}`}
+          aria-current={activeTab === "budgets" ? "page" : undefined}
           onClick={() => setActiveTab("budgets")}
         >
           <Wallet />
@@ -1373,6 +1377,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "analytics" ? "active" : ""}`}
+          aria-current={activeTab === "analytics" ? "page" : undefined}
           onClick={() => setActiveTab("analytics")}
         >
           <BarChart3 />
@@ -1382,6 +1387,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "distribution" ? "active" : ""}`}
+          aria-current={activeTab === "distribution" ? "page" : undefined}
           onClick={() => setActiveTab("distribution")}
         >
           <Users />
@@ -1391,6 +1397,7 @@ export default function App() {
         <button
           type="button"
           className={`nav-item ${activeTab === "backups" ? "active" : ""}`}
+          aria-current={activeTab === "backups" ? "page" : undefined}
           onClick={() => setActiveTab("backups")}
         >
           <Download />
