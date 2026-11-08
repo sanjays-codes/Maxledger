@@ -14,7 +14,7 @@ import { escapeHtml } from "./format";
 
 export type ReportTheme = "ledger" | "navy" | "receipt";
 
-const THEMES: Record<ReportTheme, Record<string, string>> = {
+export const THEMES: Record<ReportTheme, Record<string, string>> = {
   ledger: {
     "--page-bg": "#ffffff",
     "--ink": "#17251d",
