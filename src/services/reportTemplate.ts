@@ -18,38 +18,38 @@ const THEMES: Record<ReportTheme, Record<string, string>> = {
   ledger: {
     "--page-bg": "#ffffff",
     "--ink": "#17251d",
-    "--muted": "#64746a",
+    "--muted": "#627268",
     "--line": "#dce5df",
     "--row-line": "#e5ebe7",
     "--th-bg": "#edf4ef",
     "--th-ink": "#17251d",
-    "--accent": "#13834f",
+    "--accent": "#127e4c",
     "--stat-bg": "#ffffff",
-    "--footer": "#78867d",
+    "--footer": "#657169",
   },
   navy: {
     "--page-bg": "#f4f6fb",
     "--ink": "#172033",
-    "--muted": "#667085",
+    "--muted": "#636d81",
     "--line": "#e1e6f0",
     "--row-line": "#e8ebf2",
     "--th-bg": "#edf1f8",
     "--th-ink": "#34415c",
     "--accent": "#243f75",
     "--stat-bg": "#ffffff",
-    "--footer": "#7b8497",
+    "--footer": "#656c7c",
   },
   receipt: {
     "--page-bg": "#f3f6f5",
     "--ink": "#17231f",
-    "--muted": "#718078",
+    "--muted": "#66736c",
     "--line": "#dce7e1",
     "--row-line": "#e7eee9",
     "--th-bg": "#effaf4",
     "--th-ink": "#087a55",
     "--accent": "#087a55",
     "--stat-bg": "#ffffff",
-    "--footer": "#849189",
+    "--footer": "#67716b",
   },
 };
 
@@ -66,8 +66,8 @@ const BASE_CSS = `
   h2 { margin: 26px 0 12px; font-size: 16px; }
   p { margin: 0 0 8px; }
   .muted { color: var(--muted); font-size: 12px; }
-  .income { color: #13834f; }
-  .expense { color: #c04444; }
+  .income { color: #0f7a46; }
+  .expense { color: #b53b3b; }
 
   table {
     width: 100%;
@@ -196,7 +196,7 @@ const BASE_CSS = `
     background: #effaf4;
     text-align: center;
   }
-  .amount-block span { display: block; color: #60756a; font-size: 12px; }
+  .amount-block span { display: block; color: #566a60; font-size: 12px; }
   .amount-block strong { display: block; margin-top: 7px; color: var(--accent); font-size: 32px; }
 
   table.details { margin: 0; font-size: 13px; }
