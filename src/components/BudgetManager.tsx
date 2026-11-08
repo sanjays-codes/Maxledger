@@ -2,6 +2,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
+import { confirmAction } from "../services/confirm";
 
 export type { Budget } from "../types";
 
@@ -82,7 +83,7 @@ export default function BudgetManager({
       onChange(
         budgets.map(item =>
           item.id === existing.id
-            ? { ...item, amount: value, month: selectedMonth }
+            ? { ...item, amount: value, month: selectedMonth, updatedAt: Date.now() }
             : item
         )
       );
@@ -93,7 +94,9 @@ export default function BudgetManager({
           id: crypto.randomUUID(),
           category,
           amount: value,
-          month: selectedMonth
+          month: selectedMonth,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
         }
       ]);
     }
@@ -101,8 +104,14 @@ export default function BudgetManager({
     setAmount("");
   }
 
-  function removeBudget(id: string) {
-    if (window.confirm("Remove this budget?")) {
+  async function removeBudget(id: string) {
+    const confirmed = await confirmAction("Remove this budget?", {
+      title: "Remove budget",
+      confirmLabel: "Remove",
+      danger: true
+    });
+
+    if (confirmed) {
       onChange(budgets.filter(item => item.id !== id));
     }
   }
