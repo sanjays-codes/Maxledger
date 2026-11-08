@@ -1,0 +1,37 @@
+/*
+  MaxLedger design tokens — the single source of truth for colours,
+  shape, motion and sizing. Import this BEFORE every other stylesheet.
+  Do not redefine these variables in any other file.
+*/
+:root {
+  /* Surfaces */
+  --bg: #070b09;
+  --surface: #101713;
+  --surface-2: #151f19;
+  --border: rgba(151, 177, 160, 0.14);
+
+  /* Text */
+  --text: #edf5ef;
+  --muted: #91a197;
+
+  /* Brand and status */
+  --green: #42df98;
+  --green-dark: rgba(50, 207, 132, 0.12);
+  --red: #ff8982;
+  --amber: #f5b94a;
+  --blue: #6aa7ff;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card: 0 18px 50px rgba(0, 0, 0, 0.24);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+
+  /* Touch */
+  --tap-min: 44px;
+}
