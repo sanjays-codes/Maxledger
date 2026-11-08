@@ -277,8 +277,18 @@ export async function loadData(): Promise<AppData> {
   }
 }
 
+export interface SaveOptions {
+  /**
+   * Save on this device only and skip the cloud. Used during the few seconds
+   * an "Undo" is on screen, so a delete that is undone never reaches the
+   * cloud (and other devices) at all.
+   */
+  localOnly?: boolean;
+}
+
 export async function saveData(
-  data: AppData
+  data: AppData,
+  options: SaveOptions = {}
 ): Promise<"synced" | "local-only"> {
   const safeData = migrateData(data);
 
@@ -286,7 +296,7 @@ export async function saveData(
 
   const user = auth.currentUser;
 
-  if (!user) return "local-only";
+  if (!user || options.localOnly) return "local-only";
 
   const sequence = ++saveSequence;
 
