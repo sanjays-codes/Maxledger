@@ -1,5 +1,5 @@
 import "../styles/cash-distribution-premium.css";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
@@ -88,6 +88,18 @@ export default function CashDistribution({
   const [paymentDate, setPaymentDate] = useState(today());
   const [paymentNote, setPaymentNote] = useState("");
   const [paymentOpen, setPaymentOpen] = useState(false);
+
+  // Escape closes the payment dialog (keyboard and screen-reader users).
+  useEffect(() => {
+    if (!paymentOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPaymentOpen(false);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [paymentOpen]);
 
   const [reportTab, setReportTab] = useState<ReportTab>("events");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
@@ -1354,8 +1366,8 @@ export default function CashDistribution({
           <form onSubmit={saveEvent}>
             <div className="cash-form-grid">
               <div className="cash-field cash-field-full">
-                <label>Event Name</label>
-                <input
+                <label htmlFor="cash-event-name">Event Name</label>
+                <input id="cash-event-name"
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
                   required
@@ -1364,8 +1376,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label>Event Date</label>
-                <input
+                <label htmlFor="cash-event-date">Event Date</label>
+                <input id="cash-event-date"
                   type="date"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
@@ -1374,8 +1386,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label>Location</label>
-                <input
+                <label htmlFor="cash-location">Location</label>
+                <input id="cash-location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Event location"
@@ -1383,8 +1395,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label>In Time</label>
-                <input
+                <label htmlFor="cash-in-time">In Time</label>
+                <input id="cash-in-time"
                   type="time"
                   value={inTime}
                   onChange={(e) => setInTime(e.target.value)}
@@ -1392,8 +1404,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label>Out Time</label>
-                <input
+                <label htmlFor="cash-out-time">Out Time</label>
+                <input id="cash-out-time"
                   type="time"
                   value={outTime}
                   onChange={(e) => setOutTime(e.target.value)}
@@ -1401,8 +1413,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field cash-field-full">
-                <label>Notes</label>
-                <textarea
+                <label htmlFor="cash-notes">Notes</label>
+                <textarea id="cash-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
@@ -1411,8 +1423,8 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
-                <label>Allocation Method</label>
-                <select
+                <label htmlFor="cash-allocation-method">Allocation Method</label>
+                <select id="cash-allocation-method"
                   value={split}
                   onChange={(e) => setSplit(e.target.value as SplitMode)}
                 >
@@ -1427,7 +1439,7 @@ export default function CashDistribution({
                     ? "Total Amount (₹)"
                     : "Optional Total (₹)"}
                 </label>
-                <input
+                <input aria-label="Total amount to split"
                   type="number"
                   min="0"
                   step="0.01"
@@ -1443,8 +1455,8 @@ export default function CashDistribution({
 
               <div className="cash-form-grid">
                 <div className="cash-field">
-                  <label>Search Members</label>
-                  <input
+                  <label htmlFor="cash-search-members">Search Members</label>
+                  <input id="cash-search-members"
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Search team"
@@ -1454,7 +1466,7 @@ export default function CashDistribution({
                 <div className="cash-field">
                   <label>Add Team Member</label>
                   <div className="cash-actions">
-                    <input
+                    <input aria-label="New team member name"
                       value={newMemberName}
                       onChange={(e) => setNewMemberName(e.target.value)}
                       placeholder="Member name"
@@ -1491,7 +1503,7 @@ export default function CashDistribution({
 
                       {selected.includes(member.id) &&
                         split === "custom" && (
-                          <input
+                          <input aria-label={`Allocation for ${member.name}`}
                             type="number"
                             min="0"
                             step="0.01"
@@ -1536,8 +1548,8 @@ export default function CashDistribution({
         <h3>Team Management</h3>
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label>Search Team Members</label>
-          <input
+          <label htmlFor="cash-search-team-members">Search Team Members</label>
+          <input id="cash-search-team-members"
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
             placeholder="Search members"
@@ -1555,7 +1567,7 @@ export default function CashDistribution({
               <div className="cash-team-row" key={member.id}>
                 {editingTeamMemberId === member.id ? (
                   <>
-                    <input
+                    <input aria-label="Team member name"
                       value={teamMemberEditName}
                       onChange={(e) =>
                         setTeamMemberEditName(e.target.value)
@@ -1624,21 +1636,21 @@ export default function CashDistribution({
         </div>
 
         <div className="cash-filter-grid">
-          <input
+          <input aria-label="Search events by name, location or member"
             className="cash-input"
             placeholder="Search event, location, member..."
             value={eventSearch}
             onChange={(e) => setEventSearch(e.target.value)}
           />
 
-          <input
+          <input aria-label="Filter by event date"
             className="cash-input"
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
           />
 
-          <select
+          <select aria-label="Filter by payment status"
             className="cash-input"
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
@@ -1648,7 +1660,7 @@ export default function CashDistribution({
             <option value="unpaid">Pending payments</option>
             <option value="partial">Partially paid</option>
           </select>
-           <select
+           <select aria-label="Sort events"
             className="cash-input"
             value={eventSort}
             onChange={(e) => setEventSort(e.target.value)}
@@ -1659,7 +1671,7 @@ export default function CashDistribution({
             <option value="paid">Highest paid amount</option>
            </select>
 
-          <select
+          <select aria-label="Filter by team member"
             className="cash-input"
             value={teamFilter}
             onChange={(e) => setTeamFilter(e.target.value)}
@@ -1890,7 +1902,7 @@ export default function CashDistribution({
                   <h3>Team payment performance</h3>
                   <p>Allocation, payment progress and outstanding amount by member.</p>
                 </div>
-                <input
+                <input aria-label="Search team member in report"
                   className="cash-input cash-report-search"
                   placeholder="⌕  Search team member..."
                   value={reportSearch}
@@ -1979,7 +1991,7 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-report-period-controls">
-                <select
+                <select aria-label="Report period"
                   className="cash-input"
                   value={periodMode}
                   onChange={(e) => setPeriodMode(e.target.value as PeriodMode)}
@@ -2140,28 +2152,32 @@ export default function CashDistribution({
         >
           <div
             className="cash-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cash-payment-title"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="cash-modal-head">
               <div>
-                <h2>Record Payment</h2>
+                <h2 id="cash-payment-title">Record Payment</h2>
                 <p>Enter the payment details below.</p>
               </div>
 
               <button
                 className="cash-modal-close"
                 type="button"
+                aria-label="Close"
                 onClick={() => setPaymentOpen(false)}
               >
-                ×
+                <span aria-hidden="true">×</span>
               </button>
             </div>
 
             <form onSubmit={savePayment}>
               <div className="cash-form-grid">
                 <div className="cash-field full">
-                  <label>Event</label>
-                  <select
+                  <label htmlFor="cash-event">Event</label>
+                  <select id="cash-event"
                     className="cash-input"
                     value={paymentEventId || ""}
                     onChange={(e) => {
@@ -2180,8 +2196,8 @@ export default function CashDistribution({
                 </div>
 
                 <div className="cash-field full">
-                  <label>Team Member</label>
-                  <select
+                  <label htmlFor="cash-team-member">Team Member</label>
+                  <select id="cash-team-member"
                     className="cash-input"
                     value={paymentMemberId || ""}
                     onChange={(e) => setPaymentMemberId(e.target.value || null)}
@@ -2199,8 +2215,8 @@ export default function CashDistribution({
                 </div>
 
                 <div className="cash-field">
-                  <label>Amount (₹)</label>
-                  <input
+                  <label htmlFor="cash-amount">Amount (₹)</label>
+                  <input id="cash-amount"
                     className="cash-input"
                     type="number"
                     min="0.01"
@@ -2212,8 +2228,8 @@ export default function CashDistribution({
                 </div>
 
                 <div className="cash-field">
-                  <label>Payment Date</label>
-                  <input
+                  <label htmlFor="cash-payment-date">Payment Date</label>
+                  <input id="cash-payment-date"
                     className="cash-input"
                     type="date"
                     value={paymentDate}
@@ -2223,8 +2239,8 @@ export default function CashDistribution({
                 </div>
 
                 <div className="cash-field full">
-                  <label>Payment Note / Reference</label>
-                  <input
+                  <label htmlFor="cash-payment-note-reference">Payment Note / Reference</label>
+                  <input id="cash-payment-note-reference"
                     className="cash-input"
                     placeholder="Optional note"
                     value={paymentNote}
