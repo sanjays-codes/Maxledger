@@ -9,6 +9,7 @@ import type {
 
 import { saveFileToDevice } from "./files";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
+import { showToast } from "./toast";
 
 /* ------------------------------------------------------------------ */
 /* Saving / sharing                                                    */
@@ -69,7 +70,7 @@ export async function saveWorkbook(
     if (/cancel/i.test(message)) return;
 
     console.error("Excel export failed:", error);
-    alert("Unable to export Excel file. Please try again.");
+    showToast("Unable to export Excel file. Please try again.");
   }
 }
 
@@ -589,7 +590,7 @@ export function exportTransactionsExcel(
   transactions: Transaction[]
 ): Promise<void> {
   if (!transactions.length) {
-    alert("No transactions available to export.");
+    showToast("No transactions available to export.");
     return Promise.resolve();
   }
 
@@ -612,7 +613,7 @@ export function exportPendingPaymentsExcel(
   payments: PendingPayment[]
 ): Promise<void> {
   if (!payments.length) {
-    alert("No pending payments available to export.");
+    showToast("No pending payments available to export.");
     return Promise.resolve();
   }
 
@@ -624,7 +625,7 @@ export function exportBudgetsExcel(
   transactions: Transaction[]
 ): Promise<void> {
   if (!budgets.length) {
-    alert("No budgets available to export.");
+    showToast("No budgets available to export.");
     return Promise.resolve();
   }
 
@@ -638,7 +639,7 @@ export function exportCashDistributionExcel(
   label: string
 ): Promise<void> {
   if (!events.length) {
-    alert("No cash distribution events to export for this selection.");
+    showToast("No cash distribution events to export for this selection.");
     return Promise.resolve();
   }
 
