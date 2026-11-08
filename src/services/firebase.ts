@@ -20,6 +20,7 @@ import {
   getDoc,
   setDoc,
   serverTimestamp,
+  runTransaction,
   collection,
   addDoc,
   getDocs,
@@ -127,6 +128,43 @@ export async function getCloudData(userId: string) {
   const snapshot = await getDoc(userRef);
 
   return snapshot.exists() ? snapshot.data() : null;
+}
+
+/**
+ * Reads the cloud copy and merges it with the local copy inside one
+ * transaction, so a save from another device made a moment ago is
+ * merged in instead of being overwritten.
+ */
+export async function saveCloudDataMerged<T>(
+  userId: string,
+  local: T,
+  merge: (local: T, cloud: unknown) => T
+): Promise<{ bytes: number; merged: T }> {
+  const userRef = doc(db, "users", userId);
+
+  return runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(userRef);
+
+    const merged = snapshot.exists()
+      ? merge(local, snapshot.data().data)
+      : local;
+
+    const cleaned = removeUndefined(merged);
+    const bytes = new Blob([JSON.stringify(cleaned)]).size;
+
+    if (bytes > FIRESTORE_DOC_LIMIT_BYTES) {
+      throw new Error(
+        `Your ledger (${Math.round(bytes / 1024)} KB) is over the 1 MB cloud limit. Export a backup and archive old entries.`
+      );
+    }
+
+    transaction.set(userRef, {
+      data: cleaned,
+      updatedAt: serverTimestamp()
+    });
+
+    return { bytes, merged };
+  });
 }
 
 export async function saveCloudData(
