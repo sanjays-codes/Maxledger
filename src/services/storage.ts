@@ -1,6 +1,6 @@
 
 import { Preferences } from "@capacitor/preferences";
-import type { AppData, Category } from "../types";
+import type { AppData, Category, DashboardPreferences } from "../types";
 import { showToast } from "./toast";
 
 import {
@@ -115,6 +115,16 @@ function mergeRecords<T extends {
   return Array.from(records.values());
 }
 
+function newerPreferences(
+  a?: DashboardPreferences,
+  b?: DashboardPreferences
+): DashboardPreferences | undefined {
+  if (!a) return b;
+  if (!b) return a;
+
+  return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+}
+
 function mergeData(local: AppData, cloud: AppData): AppData {
   // A restore on one device must win outright; merging would bring
   // deleted items back from the other device.
@@ -156,7 +166,13 @@ function mergeData(local: AppData, cloud: AppData): AppData {
         cloud.cashDistributions || []
       )
     ),
-    deletedTransactionIds: Array.from(deletedIds)
+    deletedTransactionIds: Array.from(deletedIds),
+    // Keep the restore marker so it is not wiped by the next ordinary save.
+    restoreEpoch: localEpoch || undefined,
+    dashboardPreferences: newerPreferences(
+      local.dashboardPreferences,
+      cloud.dashboardPreferences
+    )
   });
 }
 
