@@ -3,6 +3,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { Plus, Wallet, CheckCircle, X, Search } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
+import FilterChips from "./FilterChips";
+import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
 
 interface Props {
   payments: PendingPayment[];
@@ -21,6 +23,7 @@ export default function PendingPayments({
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
 
   const receivedTotal = (payment: PendingPayment) =>
@@ -146,16 +149,64 @@ export default function PendingPayments({
     ));
   }
 
-  const filteredPayments = payments.filter(payment => {
-    const status = getStatus(payment);
-    const query = search.trim().toLowerCase();
-    const matchesSearch =
-      !query ||
-      payment.customerName.toLowerCase().includes(query) ||
-      (payment.notes || "").toLowerCase().includes(query) ||
-      String(payment.expectedAmount).includes(query);
-    return (filter === "all" || status === filter) && matchesSearch;
-  });
+  // A payment belongs to the month of its expected receiving date. If that is
+  // not set it falls back to the event date, then to the day it was added.
+  const referenceDate = (payment: PendingPayment) =>
+    payment.expectedDate ||
+    payment.eventAttendedDate ||
+    toIsoDate(new Date(payment.createdAt));
+
+  const range = rangeForPreset(datePreset);
+
+  const inDateRange = (payment: PendingPayment) => {
+    if (datePreset === "all") return true;
+    const date = referenceDate(payment);
+    return date >= range.from && date <= range.to;
+  };
+
+  const query = search.trim().toLowerCase();
+
+  const matchesSearch = (payment: PendingPayment) =>
+    !query ||
+    payment.customerName.toLowerCase().includes(query) ||
+    (payment.notes || "").toLowerCase().includes(query) ||
+    String(payment.expectedAmount).includes(query);
+
+  // Status counts follow the date range and search, so each chip shows what it would give you.
+  const baseList = payments.filter(
+    payment => inDateRange(payment) && matchesSearch(payment)
+  );
+
+  const statusOrder = [
+    "all",
+    "pending",
+    "partially_paid",
+    "overdue",
+    "paid",
+    "cancelled"
+  ] as const;
+
+  const statusLabels: Record<(typeof statusOrder)[number], string> = {
+    all: "All",
+    pending: "Pending",
+    partially_paid: "Partially paid",
+    overdue: "Overdue",
+    paid: "Paid",
+    cancelled: "Cancelled"
+  };
+
+  const statusChips = statusOrder.map(id => ({
+    id,
+    label: statusLabels[id],
+    count:
+      id === "all"
+        ? baseList.length
+        : baseList.filter(payment => getStatus(payment) === id).length
+  }));
+
+  const filteredPayments = baseList.filter(
+    payment => filter === "all" || getStatus(payment) === filter
+  );
 
   return (
     <section className="pending-module">
@@ -234,15 +285,20 @@ export default function PendingPayments({
         )}
       </div>
 
-      <div className="filter-tabs">
-        {["all", "pending", "partially_paid", "paid", "overdue"].map(status => (
-          <button key={status}
-            className={filter === status ? "filter-active" : ""}
-            onClick={() => setFilter(status)}>
-            {status === "all" ? "All" : status.replace("_", " ")}
-          </button>
-        ))}
-      </div>
+      <p className="filter-caption">Month (by expected date)</p>
+      <FilterChips
+        label="Month"
+        chips={RANGE_PRESETS.filter(preset => preset.id !== "last-30")}
+        value={datePreset}
+        onChange={setDatePreset}
+      />
+
+      <FilterChips
+        label="Payment status"
+        chips={statusChips}
+        value={filter as (typeof statusOrder)[number]}
+        onChange={setFilter}
+      />
 
       <div className="pending-list">
         {filteredPayments.length === 0 ? (
