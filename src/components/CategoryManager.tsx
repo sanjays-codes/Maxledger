@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen, Search } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
+import { showToast } from "../services/toast";
 
 interface Props {
   categories: Category[];
@@ -42,7 +43,7 @@ export default function CategoryManager({
     const cleanName = name.trim().replace(/\s+/g, " ");
 
     if (!cleanName) {
-      window.alert("Enter a category name.");
+      showToast("Enter a category name.");
       return;
     }
 
@@ -53,7 +54,7 @@ export default function CategoryManager({
     );
 
     if (duplicate) {
-      window.alert("This category already exists.");
+      showToast("This category already exists.");
       return;
     }
 
@@ -74,7 +75,7 @@ export default function CategoryManager({
         oldCategory.type === "expense" &&
         budgets.some(b => b.category === oldCategory.name)
       ) {
-        window.alert(
+        showToast(
           `"${oldCategory.name}" has budgets. Remove them in Budgets before turning it into an income category.`
         );
         return;
@@ -149,14 +150,14 @@ export default function CategoryManager({
         : 0;
 
     if (transactionCount > 0) {
-      window.alert(
+      showToast(
         `"${category.name}" is used by ${transactionCount} transaction${transactionCount === 1 ? "" : "s"}. Change those transactions to another category first.`
       );
       return;
     }
 
     if (budgetCount > 0) {
-      window.alert(
+      showToast(
         `"${category.name}" has ${budgetCount} budget${budgetCount === 1 ? "" : "s"}. Remove ${budgetCount === 1 ? "it" : "them"} in Budgets first.`
       );
       return;
