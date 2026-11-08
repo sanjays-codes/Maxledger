@@ -38,6 +38,7 @@ import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { printFinancialReport } from "./services/report";
+import { calculateTotals } from "./services/totals";
 import {
   exportTransactionsExcel,
   exportFinancialReportExcel,
@@ -222,15 +223,7 @@ export default function App() {
     };
   }, []);
 
-  const income = data.transactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  const expenses = data.transactions
-    .filter(item => item.type === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  const balance = income - expenses;
+  const { income, expenses, savings: balance } = calculateTotals(data.transactions);
 
   const availableCategories = data.categories.filter(
     category => category.type === formType
@@ -637,7 +630,7 @@ export default function App() {
         setSearch("");
         setFilter("all");
 
-        window.alert(
+        showToast(
           backup.skipped > 0
             ? `Backup restored. ${backup.skipped} damaged record${
                 backup.skipped === 1 ? " was" : "s were"
@@ -646,7 +639,7 @@ export default function App() {
         );
       }
     } catch (error) {
-      window.alert(
+      showToast(
         error instanceof Error
           ? error.message
           : "Unable to restore this backup."
