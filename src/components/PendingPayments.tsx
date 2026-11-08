@@ -4,6 +4,7 @@ import { Plus, Wallet, CheckCircle, X, Search } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
+import EmptyState from "./EmptyState";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
 
 interface Props {
@@ -302,11 +303,27 @@ export default function PendingPayments({
 
       <div className="pending-list">
         {filteredPayments.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon"><Wallet /></div>
-            <h3>No payments found</h3>
-            <p>Add a pending payment to track money owed to you.</p>
-          </div>
+          payments.length === 0 ? (
+            <EmptyState
+              icon={<Wallet />}
+              title="No pending payments"
+              hint="Add a payment to track money owed to you."
+              actionLabel="Add payment"
+              onAction={() => setShowForm(true)}
+            />
+          ) : (
+            <EmptyState
+              icon={<Search />}
+              title="No matching payments"
+              hint="Nothing fits the current search or filters."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setSearch("");
+                setFilter("all");
+                setDatePreset("all");
+              }}
+            />
+          )
         ) : filteredPayments.map(payment => {
           const status = getStatus(payment);
 
