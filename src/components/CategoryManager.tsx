@@ -311,7 +311,7 @@ export default function CategoryManager({
 
       <div className="transaction-search">
         <Search size={18} />
-        <input
+        <input aria-label="Search categories"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search categories"
