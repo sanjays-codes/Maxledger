@@ -28,6 +28,8 @@ import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import BackupManager from "./components/BackupManager";
 import BackupReminder from "./components/BackupReminder";
+import FilterChips from "./components/FilterChips";
+import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
 import CashDistribution from "./components/CashDistribution";
 
 import { exportTransactionsCSV } from "./services/export";
@@ -282,6 +284,31 @@ export default function App() {
   amountMax,
   sortOrder
 ]);
+
+  const activePreset = presetForRange(dateFrom, dateTo);
+
+  const hasActiveFilters =
+    search.trim() !== "" ||
+    filter !== "all" ||
+    categoryFilter !== "all" ||
+    dateFrom !== "" ||
+    dateTo !== "" ||
+    amountMin !== "" ||
+    amountMax !== "";
+
+  const visibleIncome = visibleTransactions
+    .filter(item => item.type === "income")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  const visibleExpenses = visibleTransactions
+    .filter(item => item.type === "expense")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  function applyDatePreset(preset: RangePreset) {
+    const range = rangeForPreset(preset);
+    setDateFrom(range.from);
+    setDateTo(range.to);
+  }
 
   const money = (amount: number) =>
     balanceVisible
@@ -985,6 +1012,13 @@ export default function App() {
               placeholder="Search transactions"
             />
           </div>
+          <FilterChips
+            label="Quick date range"
+            chips={RANGE_PRESETS}
+            value={activePreset}
+            onChange={applyDatePreset}
+          />
+
           <div className="transaction-advanced-filters">
   <select
     value={categoryFilter}
@@ -1079,6 +1113,17 @@ export default function App() {
             ))}
           </div>
 
+          {hasActiveFilters && (
+            <p className="filter-summary" aria-live="polite">
+              <span>
+                <strong>{visibleTransactions.length}</strong>{" "}
+                {visibleTransactions.length === 1 ? "transaction" : "transactions"}
+              </span>
+              <span>Income <strong>{money(visibleIncome)}</strong></span>
+              <span>Expenses <strong>{money(visibleExpenses)}</strong></span>
+            </p>
+          )}
+
           <section className="transactions">
             {visibleTransactions.length === 0 ? (
               <div className="empty-state">
@@ -1087,7 +1132,7 @@ export default function App() {
                 </div>
 
                 <h3>No transactions found</h3>
-                <p>Try another search or add a transaction.</p>
+                <p>{hasActiveFilters ? "Nothing matches these filters. Try clearing some." : "Try another search or add a transaction."}</p>
               </div>
             ) : (
               visibleTransactions.map(item => (
