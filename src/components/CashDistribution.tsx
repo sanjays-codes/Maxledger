@@ -4,7 +4,12 @@ import { CalendarDays, FileText, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
 import { saveFileToDevice } from "../services/files";
-import { savePdfFromHtml } from "../services/pdf";
+import { savePdfDocument } from "../services/pdf";
+import {
+  drawCashDistributionReport,
+  drawEventReceipt,
+  drawPaymentReceipt,
+} from "../services/pdfDocuments";
 import {
   buildCashDistributionReportHtml,
   buildEventReceiptHtml,
@@ -832,10 +837,13 @@ export default function CashDistribution({
       return;
     }
 
-    const html = buildCashDistributionReportHtml(source, label);
-
     try {
-      await savePdfFromHtml(`MaxLedger-Cash-Distribution-${today()}.pdf`, html);
+      await savePdfDocument(
+        `MaxLedger-Cash-Distribution-${today()}.pdf`,
+        "navy",
+        (writer) => drawCashDistributionReport(writer, source, label),
+        () => buildCashDistributionReportHtml(source, label)
+      );
     } catch (error) {
       console.error("PDF export failed:", error);
       showToast("Unable to create the PDF report. Please try again.");
@@ -849,10 +857,14 @@ export default function CashDistribution({
     payment: DistributionPayment
   ) {
     const receiptReference = paymentReceiptReference(payment);
-    const html = buildPaymentReceiptHtml(event, member, payment);
 
     try {
-      await savePdfFromHtml(`Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
+      await savePdfDocument(
+        `Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
+        "receipt",
+        (writer) => drawPaymentReceipt(writer, event, member, payment),
+        () => buildPaymentReceiptHtml(event, member, payment)
+      );
     } catch (error) {
       console.error("Payment receipt export failed:", error);
       showToast("Unable to create the payment receipt. Please try again.");
@@ -862,10 +874,14 @@ export default function CashDistribution({
   // Generate a complete receipt for an entire event.
   async function exportEventReceipt(event: CashDistribution) {
     const receiptReference = eventReceiptReference(event);
-    const html = buildEventReceiptHtml(event);
 
     try {
-      await savePdfFromHtml(`Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
+      await savePdfDocument(
+        `Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`,
+        "receipt",
+        (writer) => drawEventReceipt(writer, event),
+        () => buildEventReceiptHtml(event)
+      );
     } catch (error) {
       console.error("Event receipt export failed:", error);
       showToast("Unable to create the event receipt. Please try again.");
