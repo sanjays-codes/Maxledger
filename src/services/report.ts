@@ -1,6 +1,7 @@
 import type { AppData } from "../types";
 import { escapeHtml, moneyFixed as money } from "./format";
-import { savePdfFromHtml } from "./pdf";
+import { savePdfDocument } from "./pdf";
+import { drawLedgerReport } from "./pdfDocuments";
 import { calculateTotals } from "./totals";
 import {
   footer,
@@ -166,11 +167,26 @@ export function buildReportHtml({
   return htmlDocument({ title, theme: "ledger", body });
 }
 
-async function saveReport(title: string, html: string): Promise<void> {
+/** Saves a ledger report as a text PDF (image PDF if it has non-Latin text). */
+async function saveReport(options: ReportOptions): Promise<void> {
   try {
     const stamp = new Date().toISOString().slice(0, 10);
-    const safe = title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    await savePdfFromHtml(`${safe || "MaxLedger-Report"}-${stamp}.pdf`, html);
+    const safe = options.title
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    await savePdfDocument(
+      `${safe || "MaxLedger-Report"}-${stamp}.pdf`,
+      "ledger",
+      writer =>
+        drawLedgerReport(writer, {
+          subtitles: options.subtitles,
+          transactions: options.transactions,
+          netLabel: options.netLabel,
+          includeMonthly: options.includeMonthly
+        }),
+      () => buildReportHtml(options)
+    );
   } catch (error) {
     console.error("PDF export failed:", error);
     showToast("Unable to create the PDF. Please try again.");
@@ -180,16 +196,13 @@ async function saveReport(title: string, html: string): Promise<void> {
 export function printFinancialReport(data: AppData): void {
   const title = "MaxLedger Financial Report";
 
-  void saveReport(
+  void saveReport({
     title,
-    buildReportHtml({
-      title,
-      subtitles: [`Financial Report · Generated ${new Date().toLocaleString("en-IN")}`],
-      transactions: data.transactions,
-      netLabel: "Net balance",
-      includeMonthly: true
-    })
-  );
+    subtitles: [`Financial Report · Generated ${new Date().toLocaleString("en-IN")}`],
+    transactions: data.transactions,
+    netLabel: "Net balance",
+    includeMonthly: true
+  });
 }
 
 export function printPeriodFinancialReport(
@@ -198,17 +211,14 @@ export function printPeriodFinancialReport(
 ): void {
   const title = `MaxLedger - ${periodLabel}`;
 
-  void saveReport(
+  void saveReport({
     title,
-    buildReportHtml({
-      title,
-      subtitles: [
-        `Financial Report · ${periodLabel}`,
-        `Generated ${new Date().toLocaleString("en-IN")}`
-      ],
-      transactions,
-      netLabel: "Net savings",
-      includeMonthly: false
-    })
-  );
+    subtitles: [
+      `Financial Report · ${periodLabel}`,
+      `Generated ${new Date().toLocaleString("en-IN")}`
+    ],
+    transactions,
+    netLabel: "Net savings",
+    includeMonthly: false
+  });
 }
