@@ -4,6 +4,7 @@ import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays, Search, X } from "lu
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
+import EmptyState from "./EmptyState";
 import { monthKey } from "../services/dateRanges";
 import { showToast } from "../services/toast";
 
@@ -279,19 +280,24 @@ export default function BudgetManager({
         <h3>Budgets for {monthLabel}</h3>
 
         {monthlyBudgets.length === 0 ? (
-          <div className="empty-state">
-            <Wallet />
-            <h3>
-              {monthBudgets.length === 0
-                ? "No budgets for this month"
-                : "No budgets match these filters"}
-            </h3>
-            <p>
-              {monthBudgets.length === 0
-                ? "Create a budget above to start tracking."
-                : "Try another status or clear the search."}
-            </p>
-          </div>
+          monthBudgets.length === 0 ? (
+            <EmptyState
+              icon={<Wallet />}
+              title="No budgets for this month"
+              hint="Create a budget above to start tracking."
+            />
+          ) : (
+            <EmptyState
+              icon={<Search />}
+              title="No budgets match these filters"
+              hint="Try another status or clear the search."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+            />
+          )
         ) : (
           monthlyBudgets.map(item => {
             const spent = getSpent(item.category);
