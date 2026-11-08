@@ -1,7 +1,8 @@
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Plus, Wallet, CheckCircle, X } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
+import { confirmAction } from "../services/confirm";
 
 interface Props {
   payments: PendingPayment[];
@@ -19,12 +20,17 @@ export default function PendingPayments({
   const [showForm, setShowForm] = useState(false);
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
+  const receiveLock = useRef(false);
 
   const receivedTotal = (payment: PendingPayment) =>
     payment.receipts.reduce((sum, receipt) => sum + receipt.amount, 0);
 
+  // Rounded to paise so decimal drift (0.1 + 0.2) never leaves a fake balance.
   const remaining = (payment: PendingPayment) =>
-    Math.max(0, payment.expectedAmount - receivedTotal(payment));
+    Math.max(
+      0,
+      Math.round((payment.expectedAmount - receivedTotal(payment)) * 100) / 100
+    );
 
   const getStatus = (payment: PendingPayment) => {
     if (payment.status === "cancelled") return "cancelled";
@@ -111,15 +117,26 @@ export default function PendingPayments({
       notes
     };
 
+    if (receiveLock.current) return;
+    receiveLock.current = true;
+    window.setTimeout(() => {
+      receiveLock.current = false;
+    }, 800);
+
     onReceive(receivingId, receipt);
     setReceivingId(null);
   }
 
-  function cancelPayment(id: string) {
+  async function cancelPayment(id: string) {
     const payment = payments.find(item => item.id === id);
     if (!payment) return;
 
-    if (!window.confirm("Cancel this pending payment?")) return;
+    const confirmed = await confirmAction(
+      `Cancel the pending payment for ${payment.customerName}? Money already received stays recorded.`,
+      { title: "Cancel payment", confirmLabel: "Cancel payment", cancelLabel: "Keep", danger: true }
+    );
+
+    if (!confirmed) return;
 
     onChange(payments.map(item =>
       item.id === id
