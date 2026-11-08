@@ -54,6 +54,7 @@ export interface Category {
   type: TransactionType;
   color: string;
   icon: string;
+  updatedAt?: number;
 }
 
 export interface UpiAccount {
@@ -68,6 +69,8 @@ export interface Budget {
   category: string;
   amount: number;
   month: string;
+  createdAt?: number;
+  updatedAt?: number;
 }
 
 export interface TeamMember {
@@ -107,6 +110,15 @@ export interface CashDistribution {
   updatedAt: number;
 }
 
+export type DashboardWidgetId = "balance" | "recent" | "pending";
+
+export interface DashboardPreferences {
+  order: DashboardWidgetId[];
+  visible: Record<DashboardWidgetId, boolean>;
+  sizes: Record<DashboardWidgetId, "compact" | "expanded">;
+  updatedAt: number;
+}
+
 export interface AppData {
   transactions: Transaction[];
   pendingPayments: PendingPayment[];
@@ -118,4 +130,6 @@ export interface AppData {
   deletedTransactionIds?: string[];
   /** Set when a backup is restored. The side with the newer value wins the sync outright, so deleted items cannot come back from another device. */
   restoreEpoch?: number;
+  /** Dashboard widget order, visibility and size. Newest updatedAt wins when syncing. */
+  dashboardPreferences?: DashboardPreferences;
 }
