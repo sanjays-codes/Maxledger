@@ -12,6 +12,7 @@ import {
 } from "firebase/auth";
 
 import { Capacitor } from "@capacitor/core";
+import { validateAppData } from "./restore";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
 import {
@@ -322,11 +323,15 @@ export async function restoreCloudBackup(
     throw new Error("Backup not found.");
   }
 
-  const backupData = backupSnapshot.data().data;
+  const rawBackupData = backupSnapshot.data().data;
 
-  if (!backupData) {
+  if (!rawBackupData) {
     throw new Error("Backup data is empty.");
   }
+
+  // Check every record BEFORE anything is overwritten. A damaged snapshot
+  // throws here and the current cloud data is left untouched.
+  const backupData = validateAppData(rawBackupData).data;
 
   const currentSnapshot = await getDoc(userRef);
 
@@ -338,7 +343,7 @@ export async function restoreCloudBackup(
   }
 
   const restoredData = {
-    ...(backupData as Record<string, unknown>),
+    ...backupData,
     restoreEpoch: Date.now()
   };
 
