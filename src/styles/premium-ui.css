@@ -7,14 +7,6 @@
 :root {
   color-scheme: dark;
 
-  --bg: #070b09;
-  --surface: #101713;
-  --surface-2: #151f19;
-  --border: rgba(151, 177, 160, 0.14);
-  --muted: #91a197;
-  --green: #42df98;
-  --green-dark: rgba(50, 207, 132, 0.12);
-  --red: #ff8982;
 
   --premium-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
 }
