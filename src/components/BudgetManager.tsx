@@ -218,8 +218,8 @@ export default function BudgetManager({
       <form className="transaction-form" onSubmit={saveBudget}>
         <h3>Set a budget</h3>
 
-        <label>Budget category</label>
-        <select
+        <label htmlFor="budget-budget-category">Budget category</label>
+        <select id="budget-budget-category"
           value={category}
           onChange={event => setCategory(event.target.value)}
         >
@@ -233,8 +233,8 @@ export default function BudgetManager({
             ))}
         </select>
 
-        <label>Budget amount (₹)</label>
-        <input
+        <label htmlFor="budget-budget-amount">Budget amount (₹)</label>
+        <input id="budget-budget-amount"
           type="number"
           min="1"
           step="1"
@@ -252,7 +252,7 @@ export default function BudgetManager({
 
       <div className="transaction-search">
         <Search size={18} />
-        <input
+        <input aria-label="Search budgets by category"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search budgets by category"
