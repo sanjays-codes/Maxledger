@@ -1,15 +1,26 @@
 
 import { useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen } from "lucide-react";
-import type { Category, Transaction } from "../types";
+import type { Budget, Category, Transaction } from "../types";
+import { confirmAction } from "../services/confirm";
 
 interface Props {
   categories: Category[];
   transactions: Transaction[];
-  onChange: (categories: Category[], transactions: Transaction[]) => void;
+  budgets: Budget[];
+  onChange: (
+    categories: Category[],
+    transactions: Transaction[],
+    budgets: Budget[]
+  ) => void;
 }
 
-export default function CategoryManager({ categories, transactions, onChange }: Props) {
+export default function CategoryManager({
+  categories,
+  transactions,
+  budgets,
+  onChange
+}: Props) {
   const [name, setName] = useState("");
   const [type, setType] = useState<"income" | "expense">("income");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -24,10 +35,15 @@ export default function CategoryManager({ categories, transactions, onChange }: 
     setType("income");
   }
 
-  function saveCategory(event: FormEvent<HTMLFormElement>) {
+  async function saveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const cleanName = name.trim();
-    if (!cleanName) return;
+
+    const cleanName = name.trim().replace(/\s+/g, " ");
+
+    if (!cleanName) {
+      window.alert("Enter a category name.");
+      return;
+    }
 
     const duplicate = categories.some(c =>
       c.type === type &&
@@ -44,27 +60,68 @@ export default function CategoryManager({ categories, transactions, onChange }: 
       const oldCategory = categories.find(c => c.id === editingId);
       if (!oldCategory) return;
 
+      // Only entries of this category's own type are affected, so an income
+      // and an expense category that share a name never touch each other.
+      const usedBy = transactions.filter(
+        t => t.category === oldCategory.name && t.type === oldCategory.type
+      );
+
+      const typeChanged = oldCategory.type !== type;
+
+      if (
+        typeChanged &&
+        oldCategory.type === "expense" &&
+        budgets.some(b => b.category === oldCategory.name)
+      ) {
+        window.alert(
+          `"${oldCategory.name}" has budgets. Remove them in Budgets before turning it into an income category.`
+        );
+        return;
+      }
+
+      if (typeChanged && usedBy.length > 0) {
+        const confirmed = await confirmAction(
+          `${usedBy.length} transaction${usedBy.length === 1 ? "" : "s"} use "${oldCategory.name}". Changing it from ${oldCategory.type} to ${type} converts all of them to ${type}.`,
+          { title: "Change category type", confirmLabel: "Change type", danger: true }
+        );
+
+        if (!confirmed) return;
+      }
+
+      const now = Date.now();
+
       const updatedCategories = categories.map(c =>
-        c.id === editingId ? { ...c, name: cleanName, type } : c
+        c.id === editingId ? { ...c, name: cleanName, type, updatedAt: now } : c
       );
 
       const updatedTransactions = transactions.map(t =>
-        t.category === oldCategory.name
-          ? { ...t, category: cleanName, type, updatedAt: Date.now() }
+        t.category === oldCategory.name && t.type === oldCategory.type
+          ? { ...t, category: cleanName, type, updatedAt: now }
           : t
       );
 
-      onChange(updatedCategories, updatedTransactions);
+      // Budgets store the category name, so a rename must follow through.
+      const updatedBudgets =
+        oldCategory.type === "expense" && oldCategory.name !== cleanName
+          ? budgets.map(b =>
+              b.category === oldCategory.name
+                ? { ...b, category: cleanName, updatedAt: now }
+                : b
+            )
+          : budgets;
+
+      onChange(updatedCategories, updatedTransactions, updatedBudgets);
     } else {
       const newCategory: Category = {
         id: crypto.randomUUID(),
         name: cleanName,
         type,
         color: colors[categories.length % colors.length],
-        icon: "circle"
+        icon: "circle",
+        updatedAt: Date.now()
       };
 
-      onChange([...categories, newCategory], transactions);
+      onChange([...categories, newCategory], transactions, budgets);
     }
 
     resetForm();
@@ -80,17 +137,42 @@ export default function CategoryManager({ categories, transactions, onChange }: 
     });
   }
 
-  function deleteCategory(category: Category) {
-    const isUsed = transactions.some(t => t.category === category.name);
+  async function deleteCategory(category: Category) {
+    const transactionCount = transactions.filter(
+      t => t.category === category.name && t.type === category.type
+    ).length;
 
-    if (isUsed) {
-      window.alert("This category is used by existing transactions. Change those transactions to another category first.");
+    const budgetCount =
+      category.type === "expense"
+        ? budgets.filter(b => b.category === category.name).length
+        : 0;
+
+    if (transactionCount > 0) {
+      window.alert(
+        `"${category.name}" is used by ${transactionCount} transaction${transactionCount === 1 ? "" : "s"}. Change those transactions to another category first.`
+      );
       return;
     }
 
-    if (!window.confirm(`Delete "${category.name}"?`)) return;
+    if (budgetCount > 0) {
+      window.alert(
+        `"${category.name}" has ${budgetCount} budget${budgetCount === 1 ? "" : "s"}. Remove ${budgetCount === 1 ? "it" : "them"} in Budgets first.`
+      );
+      return;
+    }
 
-    onChange(categories.filter(c => c.id !== category.id), transactions);
+    const confirmed = await confirmAction(
+      `Delete the category "${category.name}"?`,
+      { title: "Delete category", confirmLabel: "Delete", danger: true }
+    );
+
+    if (!confirmed) return;
+
+    onChange(
+      categories.filter(c => c.id !== category.id),
+      transactions,
+      budgets
+    );
 
     if (editingId === category.id) resetForm();
   }
@@ -174,7 +256,7 @@ export default function CategoryManager({ categories, transactions, onChange }: 
             <h3>{editingId ? "Edit category" : "Add a category"}</h3>
           </div>
           {editingId && (
-            <button type="button" className="category-icon-action" onClick={resetForm}>
+            <button type="button" className="category-icon-action" onClick={resetForm} aria-label="Cancel editing">
               <X size={17} />
             </button>
           )}
