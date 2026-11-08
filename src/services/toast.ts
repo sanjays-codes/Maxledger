@@ -11,15 +11,34 @@ export interface ToastAction {
 export interface ToastOptions {
   duration?: number;
   actions?: ToastAction[];
+  /**
+   * Called once when this toast goes away for any reason: it timed out, was
+   * dismissed, was replaced by another toast, or one of its buttons was tapped.
+   */
+  onClose?: () => void;
 }
 
 let activeToast: HTMLDivElement | null = null;
+let activeOnClose: (() => void) | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 function dismiss(toast: HTMLDivElement) {
   toast.remove();
 
-  if (activeToast === toast) activeToast = null;
+  if (activeToast === toast) {
+    activeToast = null;
+
+    const onClose = activeOnClose;
+    activeOnClose = undefined;
+
+    if (hideTimer) clearTimeout(hideTimer);
+    onClose?.();
+  }
+}
+
+/** Closes the toast that is on screen, if any. */
+export function dismissToast(): void {
+  if (activeToast) dismiss(activeToast);
 }
 
 export function showToast(
@@ -35,10 +54,8 @@ export function showToast(
     const duration =
     config.duration ??
     (actions.length ? 10000 : Math.min(9000, 3000 + message.length * 45));
-  if (activeToast) {
-    activeToast.remove();
-    activeToast = null;
-  }
+  // Replacing a toast closes the old one first, so its onClose still runs.
+  dismissToast();
 
   if (hideTimer) clearTimeout(hideTimer);
 
@@ -131,6 +148,7 @@ export function showToast(
 
   document.body.appendChild(toast);
   activeToast = toast;
+  activeOnClose = config.onClose;
 
   hideTimer = setTimeout(() => dismiss(toast), duration);
 }
