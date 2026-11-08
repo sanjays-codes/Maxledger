@@ -1,30 +1,18 @@
-
 import type { AppData } from "../types";
+import { escapeHtml, moneyFixed as money } from "./format";
 import { savePdfFromHtml } from "./pdf";
+import {
+  footer,
+  htmlDocument,
+  row,
+  summaryCards,
+  tableOrEmpty,
+  titleBlock,
+} from "./reportTemplate";
 
-const money = (amount: number) =>
-  `₹${amount.toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })}`;
+type Transactions = AppData["transactions"];
 
-function escapeHTML(value: string): string {
-  return value.replace(/[&<>"']/g, character => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    };
-
-    return entities[character];
-  });
-}
-
-function calculateTotals(
-  transactions: AppData["transactions"]
-) {
+function calculateTotals(transactions: Transactions) {
   const income = transactions
     .filter(item => item.type === "income")
     .reduce((sum, item) => sum + item.amount, 0);
@@ -43,9 +31,7 @@ function calculateTotals(
   };
 }
 
-function getCategoryRows(
-  transactions: AppData["transactions"]
-) {
+function getCategoryRows(transactions: Transactions): string {
   const categoryTotals: Record<string, number> = {};
 
   transactions
@@ -57,166 +43,147 @@ function getCategoryRows(
 
   return Object.entries(categoryTotals)
     .sort((a, b) => b[1] - a[1])
-    .map(([category, amount]) => `
-      <tr>
-        <td>${escapeHTML(category)}</td>
-        <td>${money(amount)}</td>
-      </tr>
-    `)
+    .map(([category, amount]) =>
+      row([escapeHtml(category), money(amount)])
+    )
     .join("");
 }
 
-function getTransactionRows(
-  transactions: AppData["transactions"]
-) {
+function getTransactionRows(transactions: Transactions): string {
   return [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(item => `
-      <tr>
-        <td>${escapeHTML(item.date)}</td>
-        <td>${escapeHTML(item.title)}</td>
-        <td>${escapeHTML(item.category)}</td>
-        <td>${item.type === "income" ? "Income" : "Expense"}</td>
-        <td>${escapeHTML(item.eventAttendedDate || "—")}</td>
-        <td>${escapeHTML(item.paymentDate || "—")}</td>
-        <td class="${item.type}">${money(item.amount)}</td>
-      </tr>
-    `)
+    .map(item =>
+      row(
+        [
+          escapeHtml(item.date),
+          escapeHtml(item.title),
+          escapeHtml(item.category),
+          item.type === "income" ? "Income" : "Expense",
+          escapeHtml(item.eventAttendedDate || "—"),
+          escapeHtml(item.paymentDate || "—"),
+          money(item.amount)
+        ],
+        ["", "", "", "", "", "", item.type]
+      )
+    )
     .join("");
 }
 
-async function openReport(
-  title: string,
-  content: string
-): Promise<void> {
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport"
-        content="width=device-width, initial-scale=1">
+function getMonthlyRows(transactions: Transactions): string {
+  const monthlyTotals: Record<string, { income: number; expenses: number }> = {};
 
-      <title>${escapeHTML(title)}</title>
+  transactions.forEach(item => {
+    const month = item.date.slice(0, 7);
 
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          color: #17251d;
-          padding: 28px;
-          max-width: 1000px;
-          margin: auto;
-        }
+    if (!monthlyTotals[month]) {
+      monthlyTotals[month] = { income: 0, expenses: 0 };
+    }
 
-        h1 {
-          margin-bottom: 5px;
-        }
+    if (item.type === "income") {
+      monthlyTotals[month].income += item.amount;
+    } else {
+      monthlyTotals[month].expenses += item.amount;
+    }
+  });
 
-        .subtitle {
-          color: #64746a;
-          margin-bottom: 24px;
-        }
+  return Object.entries(monthlyTotals)
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([month, values]) =>
+      row(
+        [
+          escapeHtml(month),
+          money(values.income),
+          money(values.expenses),
+          money(values.income - values.expenses)
+        ],
+        ["", "income", "expense", ""]
+      )
+    )
+    .join("");
+}
 
-        .summary {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 12px;
-          margin: 20px 0 30px;
-        }
+interface ReportOptions {
+  title: string;
+  subtitles: string[];
+  transactions: Transactions;
+  netLabel: string;
+  /** Include the month-by-month table (full report only). */
+  includeMonthly: boolean;
+}
 
-        .card {
-          border: 1px solid #dce5df;
-          border-radius: 10px;
-          padding: 15px;
-        }
+/** Builds the full HTML of a ledger report. Exported so it can be tested. */
+export function buildReportHtml({
+  title,
+  subtitles,
+  transactions,
+  netLabel,
+  includeMonthly
+}: ReportOptions): string {
+  const sorted = [...transactions].sort(
+    (a, b) => b.date.localeCompare(a.date)
+  );
 
-        .card span {
-          color: #64746a;
-          font-size: 12px;
-        }
+  const totals = calculateTotals(sorted);
 
-        .card strong {
-          display: block;
-          margin-top: 8px;
-          font-size: 18px;
-        }
+  const monthly = includeMonthly
+    ? `
+      <h2>Monthly Summary</h2>
+      ${tableOrEmpty(
+        {
+          headers: ["Month", "Income", "Expenses", "Net"],
+          rows: getMonthlyRows(sorted)
+        },
+        "No monthly data available."
+      )}`
+    : "";
 
-        h2 {
-          margin-top: 30px;
-          border-bottom: 2px solid #dce5df;
-          padding-bottom: 8px;
-        }
+  const body = `
+    <div class="doc">
+      ${titleBlock(subtitles)}
 
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          margin: 14px 0 25px;
-          font-size: 12px;
-        }
+      ${summaryCards(
+        [
+          { label: "Total income", value: money(totals.income), tone: "income" },
+          { label: "Total expenses", value: money(totals.expenses), tone: "expense" },
+          { label: netLabel, value: money(totals.savings) },
+          { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` }
+        ],
+        2
+      )}
 
-        th, td {
-          padding: 10px 8px;
-          border-bottom: 1px solid #e5ebe7;
-          text-align: left;
-        }
+      ${monthly}
 
-        th {
-          background: #edf4ef;
-        }
+      <h2>Spending by Category</h2>
+      ${tableOrEmpty(
+        {
+          headers: ["Category", "Total spent"],
+          rows: getCategoryRows(sorted)
+        },
+        "No expenses recorded."
+      )}
 
-        .income {
-          color: #13834f;
-        }
+      <h2>Transaction History</h2>
+      ${tableOrEmpty(
+        {
+          headers: [
+            "Date", "Title", "Category", "Type",
+            "Event date", "Paid on", "Amount"
+          ],
+          rows: getTransactionRows(sorted)
+        },
+        "No transactions recorded."
+      )}
 
-        .expense {
-          color: #c04444;
-        }
-
-        .footer {
-          margin-top: 35px;
-          color: #78867d;
-          font-size: 11px;
-        }
-
-        @page {
-          size: A4;
-          margin: 15mm;
-        }
-
-        @media print {
-          body {
-            padding: 0;
-          }
-
-          tr {
-            break-inside: avoid;
-          }
-        }
-
-        @media (max-width: 600px) {
-          body {
-            padding: 12px;
-          }
-
-          table {
-            font-size: 10px;
-          }
-        }
-      </style>
-    </head>
-
-    <body>
-      ${content}
-
-      <p class="footer">
-        Generated by MaxLedger.
-        Keep this report private because it contains
-        financial information.
-      </p>
-    </body>
-    </html>
+      ${footer([
+        "Generated by MaxLedger. Keep this report private because it contains financial information."
+      ])}
+    </div>
   `;
 
+  return htmlDocument({ title, theme: "ledger", body });
+}
+
+async function saveReport(title: string, html: string): Promise<void> {
   try {
     const stamp = new Date().toISOString().slice(0, 10);
     const safe = title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -227,222 +194,38 @@ async function openReport(
   }
 }
 
-export function printFinancialReport(
-  data: AppData
-): void {
-  const transactions = [...data.transactions].sort(
-    (a, b) => b.date.localeCompare(a.date)
+export function printFinancialReport(data: AppData): void {
+  const title = "MaxLedger Financial Report";
+
+  void saveReport(
+    title,
+    buildReportHtml({
+      title,
+      subtitles: [`Financial Report · Generated ${new Date().toLocaleString("en-IN")}`],
+      transactions: data.transactions,
+      netLabel: "Net balance",
+      includeMonthly: true
+    })
   );
-
-  const totals = calculateTotals(transactions);
-
-  const monthlyTotals: Record<
-    string,
-    {
-      income: number;
-      expenses: number;
-    }
-  > = {};
-
-  transactions.forEach(item => {
-    const month = item.date.slice(0, 7);
-
-    if (!monthlyTotals[month]) {
-      monthlyTotals[month] = {
-        income: 0,
-        expenses: 0
-      };
-    }
-
-    if (item.type === "income") {
-      monthlyTotals[month].income += item.amount;
-    } else {
-      monthlyTotals[month].expenses += item.amount;
-    }
-  });
-
-  const monthlyRows = Object.entries(monthlyTotals)
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([month, values]) => `
-      <tr>
-        <td>${escapeHTML(month)}</td>
-        <td class="income">${money(values.income)}</td>
-        <td class="expense">${money(values.expenses)}</td>
-        <td>${money(values.income - values.expenses)}</td>
-      </tr>
-    `)
-    .join("");
-
-  const categoryRows = getCategoryRows(transactions);
-  const transactionRows = getTransactionRows(transactions);
-
-  void openReport("MaxLedger Financial Report", `
-    <h1>MaxLedger</h1>
-
-    <p class="subtitle">
-      Financial Report · Generated
-      ${new Date().toLocaleString("en-IN")}
-    </p>
-
-    <div class="summary">
-      <div class="card">
-        <span>Total income</span>
-        <strong class="income">${money(totals.income)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Total expenses</span>
-        <strong class="expense">${money(totals.expenses)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Net balance</span>
-        <strong>${money(totals.savings)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Savings rate</span>
-        <strong>${totals.savingsRate.toFixed(1)}%</strong>
-      </div>
-    </div>
-
-    <h2>Monthly Summary</h2>
-
-    ${
-      monthlyRows
-        ? `<table>
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Income</th>
-                <th>Expenses</th>
-                <th>Net</th>
-              </tr>
-            </thead>
-            <tbody>${monthlyRows}</tbody>
-          </table>`
-        : "<p>No monthly data available.</p>"
-    }
-
-    <h2>Spending by Category</h2>
-
-    ${
-      categoryRows
-        ? `<table>
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Total spent</th>
-              </tr>
-            </thead>
-            <tbody>${categoryRows}</tbody>
-          </table>`
-        : "<p>No expenses recorded.</p>"
-    }
-
-    <h2>Transaction History</h2>
-
-    ${
-      transactionRows
-        ? `<table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Type</th>
-                <th>Event date</th>
-                <th>Paid on</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>${transactionRows}</tbody>
-          </table>`
-        : "<p>No transactions recorded.</p>"
-    }
-  `);
 }
 
 export function printPeriodFinancialReport(
-  transactions: AppData["transactions"],
+  transactions: Transactions,
   periodLabel: string
 ): void {
-  const sorted = [...transactions].sort(
-    (a, b) => b.date.localeCompare(a.date)
+  const title = `MaxLedger - ${periodLabel}`;
+
+  void saveReport(
+    title,
+    buildReportHtml({
+      title,
+      subtitles: [
+        `Financial Report · ${periodLabel}`,
+        `Generated ${new Date().toLocaleString("en-IN")}`
+      ],
+      transactions,
+      netLabel: "Net savings",
+      includeMonthly: false
+    })
   );
-
-  const totals = calculateTotals(sorted);
-  const categoryRows = getCategoryRows(sorted);
-  const transactionRows = getTransactionRows(sorted);
-
-  void openReport(`MaxLedger - ${periodLabel}`, `
-    <h1>MaxLedger</h1>
-
-    <p class="subtitle">
-      Financial Report · ${escapeHTML(periodLabel)}
-    </p>
-
-    <p class="subtitle">
-      Generated ${new Date().toLocaleString("en-IN")}
-    </p>
-
-    <div class="summary">
-      <div class="card">
-        <span>Total income</span>
-        <strong class="income">${money(totals.income)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Total expenses</span>
-        <strong class="expense">${money(totals.expenses)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Net savings</span>
-        <strong>${money(totals.savings)}</strong>
-      </div>
-
-      <div class="card">
-        <span>Savings rate</span>
-        <strong>${totals.savingsRate.toFixed(1)}%</strong>
-      </div>
-    </div>
-
-    <h2>Spending by Category</h2>
-
-    ${
-      categoryRows
-        ? `<table>
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Total spent</th>
-              </tr>
-            </thead>
-            <tbody>${categoryRows}</tbody>
-          </table>`
-        : "<p>No expenses recorded.</p>"
-    }
-
-    <h2>Transaction History</h2>
-
-    ${
-      transactionRows
-        ? `<table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Title</th>
-                <th>Category</th>
-                <th>Type</th>
-                <th>Event date</th>
-                <th>Paid on</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>${transactionRows}</tbody>
-          </table>`
-        : "<p>No transactions recorded.</p>"
-    }
-  `);
 }
