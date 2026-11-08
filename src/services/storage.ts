@@ -7,10 +7,16 @@ import {
   auth,
   getCloudData,
   saveCloudData,
+  saveCloudDataMerged,
   createAutomaticCloudBackup
 } from "./firebase";
 
 const CLOUD_SIZE_WARNING_BYTES = 800_000;
+const AUTO_BACKUP_MIN_INTERVAL_MS = 15 * 60 * 1000;
+
+let saveQueue: Promise<unknown> = Promise.resolve();
+let saveSequence = 0;
+let lastAutoBackupAt = 0;
 
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: "income-salary", name: "Salary", type: "income", color: "#34d399", icon: "wallet" },
@@ -154,6 +160,10 @@ function mergeData(local: AppData, cloud: AppData): AppData {
   });
 }
 
+function mergeWithCloud(local: AppData, cloud: unknown): AppData {
+  return isValidData(cloud) ? mergeData(local, cloud) : local;
+}
+
 async function readFromKey(key: string): Promise<AppData | null> {
   try {
     const result = await Preferences.get({ key });
@@ -236,10 +246,15 @@ export async function loadData(): Promise<AppData> {
 
     const merged = mergeData(localData, cloudPayload);
 
-    await writeLocalData(merged);
-    await saveCloudData(user.uid, merged);
+    const result = await saveCloudDataMerged(
+      user.uid,
+      merged,
+      mergeWithCloud
+    );
 
-    return merged;
+    await writeLocalData(result.merged);
+
+    return result.merged;
   } catch (error) {
     console.warn("Cloud sync unavailable. Using local data:", error);
     return localData;
@@ -257,20 +272,43 @@ export async function saveData(
 
   if (!user) return "local-only";
 
-  try {
-    const cloudBytes = await saveCloudData(user.uid, safeData);
+  const sequence = ++saveSequence;
 
-    if (cloudBytes > CLOUD_SIZE_WARNING_BYTES) {
+  try {
+    const run = saveQueue
+      .catch(() => undefined)
+      .then(() =>
+        saveCloudDataMerged(user.uid, safeData, mergeWithCloud)
+      );
+
+    saveQueue = run;
+
+    const { bytes, merged } = await run;
+
+    // Keep changes merged in from other devices, unless a newer
+    // edit has already been saved on this device.
+    if (
+      sequence === saveSequence &&
+      JSON.stringify(merged) !== JSON.stringify(safeData)
+    ) {
+      await writeLocalData(merged);
+    }
+
+    if (bytes > CLOUD_SIZE_WARNING_BYTES) {
       showToast(
-        `Your ledger is ${Math.round(cloudBytes / 1024)} KB. Cloud sync stops at about 1000 KB, so export a backup and archive old entries soon.`,
+        `Your ledger is ${Math.round(bytes / 1024)} KB. Cloud sync stops at about 1000 KB, so export a backup and archive old entries soon.`,
         9000
       );
     }
 
-    try {
-      await createAutomaticCloudBackup(user.uid, safeData);
-    } catch (backupError) {
-      console.error("Automatic backup failed:", backupError);
+    if (Date.now() - lastAutoBackupAt >= AUTO_BACKUP_MIN_INTERVAL_MS) {
+      lastAutoBackupAt = Date.now();
+
+      try {
+        await createAutomaticCloudBackup(user.uid, merged);
+      } catch (backupError) {
+        console.error("Automatic backup failed:", backupError);
+      }
     }
 
     return "synced";
