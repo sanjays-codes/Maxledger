@@ -1,6 +1,6 @@
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays } from "lucide-react";
+import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays, Search, X } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 
@@ -36,9 +36,13 @@ export default function BudgetManager({
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
   const [category, setCategory] = useState("Overall");
   const [amount, setAmount] = useState("");
+  const [search, setSearch] = useState("");
 
   const monthlyBudgets = budgets.filter(
-    item => (item.month || getCurrentMonth()) === selectedMonth
+    item =>
+      (item.month || getCurrentMonth()) === selectedMonth &&
+      (!search.trim() ||
+        item.category.toLowerCase().includes(search.trim().toLowerCase()))
   );
 
   const spending = useMemo(() => {
@@ -203,6 +207,20 @@ export default function BudgetManager({
           Save budget
         </button>
       </form>
+
+      <div className="transaction-search">
+        <Search size={18} />
+        <input
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          placeholder="Search budgets by category"
+        />
+        {search && (
+          <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
 
       <div className="budget-list">
         <h3>Budgets for {monthLabel}</h3>
