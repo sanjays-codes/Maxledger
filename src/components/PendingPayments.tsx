@@ -245,22 +245,22 @@ export default function PendingPayments({
         <form className="transaction-form" onSubmit={addPayment}>
           <h3>New pending payment</h3>
 
-          <label>Customer or event name</label>
-          <input name="customerName" required maxLength={100}
+          <label htmlFor="pending-customer-or-event-name">Customer or event name</label>
+          <input id="pending-customer-or-event-name" name="customerName" required maxLength={100}
             placeholder="Customer / Event" />
 
-          <label>Expected amount (₹)</label>
-          <input name="expectedAmount" type="number"
+          <label htmlFor="pending-expected-amount">Expected amount (₹)</label>
+          <input id="pending-expected-amount" name="expectedAmount" type="number"
             min="0.01" step="0.01" required />
 
-          <label>Event attended date</label>
-          <input name="eventAttendedDate" type="date" />
+          <label htmlFor="pending-event-attended-date">Event attended date</label>
+          <input id="pending-event-attended-date" name="eventAttendedDate" type="date" />
 
-          <label>Expected receiving date (optional)</label>
-          <input name="expectedDate" type="date" />
+          <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
+          <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
 
-          <label>Notes</label>
-          <input name="notes" maxLength={300}
+          <label htmlFor="pending-notes">Notes</label>
+          <input id="pending-notes" name="notes" maxLength={300}
             placeholder="Optional notes" />
 
           <button className="submit-button">Save pending payment</button>
@@ -274,7 +274,7 @@ export default function PendingPayments({
 
       <div className="transaction-search">
         <Search size={18} />
-        <input
+        <input aria-label="Search pending payments"
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Search customer, notes or amount"
@@ -388,20 +388,20 @@ export default function PendingPayments({
                 <form className="transaction-form" onSubmit={receivePayment}>
                   <h3>Record received amount</h3>
 
-                  <label>Amount received (₹)</label>
-                  <input name="amount" type="number" min="0.01"
+                  <label htmlFor="pending-amount-received">Amount received (₹)</label>
+                  <input id="pending-amount-received" name="amount" type="number" min="0.01"
                     max={remaining(payment)} step="0.01" required />
 
-                  <label>Payment method</label>
-                  <select name="method">
+                  <label htmlFor="pending-payment-method">Payment method</label>
+                  <select id="pending-payment-method" name="method">
                     <option>UPI</option>
                     <option>Bank transfer</option>
                     <option>Cash</option>
                     <option>Other</option>
                   </select>
 
-                  <label>Notes</label>
-                  <input name="notes" maxLength={200} />
+                  <label htmlFor="pending-notes-2">Notes</label>
+                  <input id="pending-notes-2" name="notes" maxLength={200} />
 
                   <button className="submit-button">
                     Confirm received
