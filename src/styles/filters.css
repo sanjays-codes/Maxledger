@@ -1,0 +1,77 @@
+/* Filter chip rows (transactions, budgets, pending payments) */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 2px 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-row .filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid rgba(151, 177, 160, 0.18);
+  border-radius: 999px;
+  color: #aab9af;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip-row .filter-chip.filter-chip-active {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-dark);
+}
+
+.chip-row .filter-chip:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.filter-chip-count {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  text-align: center;
+}
+
+.filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(151, 177, 160, 0.12);
+  border-radius: 12px;
+  color: #9db0a3;
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+}
+
+.filter-summary strong {
+  color: #edf5ef;
+}
+
+.filter-caption {
+  margin: 0 0 6px;
+  color: #9db0a3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
