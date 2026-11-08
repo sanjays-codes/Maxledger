@@ -1,9 +1,8 @@
 import "../styles/cash-distribution-premium.css";
 import { useMemo, useState, type FormEvent } from "react";
-import { Capacitor } from "@capacitor/core";
-import { Printer } from "@capgo/capacitor-printer";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
 import { saveFileToDevice } from "../services/files";
+import { savePdfFromHtml } from "../services/pdf";
 
 import type {
   CashDistribution,
@@ -1120,25 +1119,7 @@ export default function CashDistribution({
     `;
 
     try {
-      if (Capacitor.isNativePlatform()) {
-        await Printer.printHtml({ html });
-      } else {
-        const printWindow = window.open("", "_blank");
-
-        if (!printWindow) {
-          alert("Allow pop-ups to export the PDF report.");
-          return;
-        }
-
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
-
-        printWindow.onload = () => {
-          printWindow.focus();
-          printWindow.print();
-        };
-      }
+      await savePdfFromHtml(`MaxLedger-Cash-Distribution-${today()}.pdf`, html);
     } catch (error) {
       console.error("PDF export failed:", error);
       alert("Unable to create the PDF report. Please try again.");
@@ -1397,25 +1378,7 @@ export default function CashDistribution({
     `;
 
     try {
-      if (Capacitor.isNativePlatform()) {
-        await Printer.printHtml({ html });
-      } else {
-        const printWindow = window.open("", "_blank");
-
-        if (!printWindow) {
-          alert("Allow pop-ups to print or save this receipt as a PDF.");
-          return;
-        }
-
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
-
-        printWindow.onload = () => {
-          printWindow.focus();
-          printWindow.print();
-        };
-      }
+      await savePdfFromHtml(`Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
     } catch (error) {
       console.error("Payment receipt export failed:", error);
       alert("Unable to create the payment receipt. Please try again.");
@@ -1681,25 +1644,7 @@ export default function CashDistribution({
     `;
 
     try {
-      if (Capacitor.isNativePlatform()) {
-        await Printer.printHtml({ html });
-      } else {
-        const printWindow = window.open("", "_blank");
-
-        if (!printWindow) {
-          alert("Allow pop-ups to print or save this receipt as a PDF.");
-          return;
-        }
-
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
-
-        printWindow.onload = () => {
-          printWindow.focus();
-          printWindow.print();
-        };
-      }
+      await savePdfFromHtml(`Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
     } catch (error) {
       console.error("Event receipt export failed:", error);
       alert("Unable to create the event receipt. Please try again.");
