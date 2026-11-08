@@ -30,6 +30,7 @@ import type {
   TeamMember,
 } from "../types";
 import { confirmAction } from "../services/confirm";
+import { showToast } from "../services/toast";
 
 interface Props {
   distributions: CashDistribution[];
@@ -327,7 +328,7 @@ export default function CashDistribution({
     if (teamMembers.some(
       (member) => member.name.toLowerCase() === name.toLowerCase()
     )) {
-      alert("This team member already exists.");
+      showToast("This team member already exists.");
       return;
     }
 
@@ -354,7 +355,7 @@ export default function CashDistribution({
         member.id !== id &&
         member.name.toLowerCase() === name.toLowerCase()
     )) {
-      alert("Another team member already has that name.");
+      showToast("Another team member already has that name.");
       return;
     }
 
@@ -415,17 +416,17 @@ export default function CashDistribution({
     event.preventDefault();
 
     if (!eventName.trim()) {
-      alert("Enter an event name.");
+      showToast("Enter an event name.");
       return;
     }
 
     if (!eventDate) {
-      alert("Choose the event date.");
+      showToast("Choose the event date.");
       return;
     }
 
     if (selected.length === 0) {
-      alert("Select at least one team member.");
+      showToast("Select at least one team member.");
       return;
     }
 
@@ -434,7 +435,7 @@ export default function CashDistribution({
 
     if (split === "equal") {
       if (!total.trim() || !Number.isFinite(totalValue) || totalValue <= 0) {
-        alert("Enter a valid total amount for equal split.");
+        showToast("Enter a valid total amount for equal split.");
         return;
       }
 
@@ -456,7 +457,7 @@ export default function CashDistribution({
           !Number.isFinite(value) ||
           value < 0
         ) {
-          alert("Enter a valid allocation for each selected member.");
+          showToast("Enter a valid allocation for each selected member.");
           return;
         }
 
@@ -470,7 +471,7 @@ export default function CashDistribution({
         total.trim() &&
         Math.abs(allocatedTotal - totalValue) > 0.01
       ) {
-        alert(
+        showToast(
           `The allocations add up to ${money(allocatedTotal)}, not ${money(totalValue)}.`
         );
         return;
@@ -582,7 +583,7 @@ export default function CashDistribution({
       !Number.isFinite(amount) ||
       amount <= 0
     ) {
-      alert("Enter a valid payment amount.");
+      showToast("Enter a valid payment amount.");
       return;
     }
 
@@ -597,7 +598,7 @@ export default function CashDistribution({
     if (!distribution || !member) return;
 
     if (amount > memberPending(member) + 0.01) {
-      alert(
+      showToast(
         `Payment cannot exceed the pending amount (${money(memberPending(member))}).`
       );
       return;
@@ -672,7 +673,7 @@ export default function CashDistribution({
     );
 
     if (pendingMembers.length === 0) {
-      alert("There are no pending payments for this event.");
+      showToast("There are no pending payments for this event.");
       return;
     }
 
@@ -714,7 +715,7 @@ export default function CashDistribution({
       item.id === event.id ? updatedEvent : item
     ));
 
-    alert(
+    showToast(
       `${money(totalPending)} recorded as paid for ${pendingMembers.length} team members.`
     );
   }
@@ -724,7 +725,7 @@ export default function CashDistribution({
     label = "All events"
   ) {
     if (source.length === 0) {
-      alert("No cash distribution events to export for this selection.");
+      showToast("No cash distribution events to export for this selection.");
       return;
     }
 
@@ -803,7 +804,7 @@ export default function CashDistribution({
       );
     } catch (error) {
       console.error("CSV export failed:", error);
-      alert("Unable to export CSV. Please try again.");
+      showToast("Unable to export CSV. Please try again.");
     }
   }
 
@@ -813,7 +814,7 @@ export default function CashDistribution({
     label = "All events"
   ) {
     if (source.length === 0) {
-      alert("No cash distribution events to export for this selection.");
+      showToast("No cash distribution events to export for this selection.");
       return;
     }
 
@@ -823,7 +824,7 @@ export default function CashDistribution({
       await savePdfFromHtml(`MaxLedger-Cash-Distribution-${today()}.pdf`, html);
     } catch (error) {
       console.error("PDF export failed:", error);
-      alert("Unable to create the PDF report. Please try again.");
+      showToast("Unable to create the PDF report. Please try again.");
     }
   }
 
@@ -840,7 +841,7 @@ export default function CashDistribution({
       await savePdfFromHtml(`Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
     } catch (error) {
       console.error("Payment receipt export failed:", error);
-      alert("Unable to create the payment receipt. Please try again.");
+      showToast("Unable to create the payment receipt. Please try again.");
     }
   }
   
@@ -853,7 +854,7 @@ export default function CashDistribution({
       await savePdfFromHtml(`Event-Receipt-${fileSafe(event.eventName)}-${receiptReference}.pdf`, html);
     } catch (error) {
       console.error("Event receipt export failed:", error);
-      alert("Unable to create the event receipt. Please try again.");
+      showToast("Unable to create the event receipt. Please try again.");
     }
   }
     function getYearOptions() {
