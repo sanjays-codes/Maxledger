@@ -1,0 +1,347 @@
+/**
+ * Text-PDF versions of the MaxLedger reports and receipts. These draw the same
+ * content as the HTML builders (report.ts, cashDocuments.ts) with PdfWriter.
+ */
+import type {
+  AppData,
+  CashDistribution,
+  DistributionMember,
+  DistributionPayment,
+} from "../types";
+import {
+  eventAllocated,
+  eventPaid,
+  eventPending,
+  memberPaid,
+  memberPending,
+  memberStatus,
+  statusLabel,
+} from "./distributionMath";
+import { formatDate, formatTime12, money, moneyFixed, today } from "./format";
+import { PdfWriter, type PdfColors } from "./pdfWriter";
+import type { PdfSurface } from "./pdfSurface";
+import { eventReceiptReference, paymentReceiptReference } from "./cashDocuments";
+import { THEMES, type ReportTheme } from "./reportTemplate";
+import { calculateTotals } from "./totals";
+
+export type PdfDocument = (writer: PdfWriter) => void;
+
+/** Colors for a theme, taken from the same table the HTML template uses. */
+export function themeColors(theme: ReportTheme): PdfColors {
+  const t = THEMES[theme];
+
+  return {
+    ink: t["--ink"],
+    muted: t["--muted"],
+    line: t["--line"],
+    rowLine: t["--row-line"],
+    thBg: t["--th-bg"],
+    thInk: t["--th-ink"],
+    accent: t["--accent"],
+    statBg: t["--stat-bg"],
+    footer: t["--footer"],
+    income: "#0f7a46",
+    expense: "#b53b3b",
+  };
+}
+
+export function createWriter(surface: PdfSurface, theme: ReportTheme): PdfWriter {
+  return new PdfWriter(surface, themeColors(theme));
+}
+
+/* ---------- Ledger report ---------- */
+
+export interface LedgerReportOptions {
+  subtitles: string[];
+  transactions: AppData["transactions"];
+  netLabel: string;
+  includeMonthly: boolean;
+}
+
+export function drawLedgerReport(
+  w: PdfWriter,
+  { subtitles, transactions, netLabel, includeMonthly }: LedgerReportOptions
+): void {
+  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+  const totals = calculateTotals(sorted);
+
+  w.titleBlock(subtitles);
+
+  w.summaryCards(
+    [
+      { label: "Total income", value: moneyFixed(totals.income), tone: "income" },
+      { label: "Total expenses", value: moneyFixed(totals.expenses), tone: "expense" },
+      { label: netLabel, value: moneyFixed(totals.savings) },
+      { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` },
+    ],
+    2
+  );
+
+  if (includeMonthly) {
+    const months: Record<string, { income: number; expenses: number }> = {};
+
+    for (const item of sorted) {
+      const month = item.date.slice(0, 7);
+      months[month] ??= { income: 0, expenses: 0 };
+      if (item.type === "income") months[month].income += item.amount;
+      else months[month].expenses += item.amount;
+    }
+
+    w.heading("Monthly Summary");
+
+    const rows = Object.entries(months)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([month, v]) => [
+        month,
+        { text: moneyFixed(v.income), color: w.colors.income },
+        { text: moneyFixed(v.expenses), color: w.colors.expense },
+        moneyFixed(v.income - v.expenses),
+      ]);
+
+    if (rows.length === 0) w.paragraph("No monthly data available.");
+    else
+      w.table(
+        [
+          { header: "Month", weight: 22 },
+          { header: "Income", weight: 26, align: "right" },
+          { header: "Expenses", weight: 26, align: "right" },
+          { header: "Net", weight: 26, align: "right" },
+        ],
+        rows
+      );
+  }
+
+  w.heading("Spending by Category");
+
+  const spent: Record<string, number> = {};
+  for (const item of sorted) {
+    if (item.type === "expense") spent[item.category] = (spent[item.category] || 0) + item.amount;
+  }
+
+  const categoryRows = Object.entries(spent)
+    .sort((a, b) => b[1] - a[1])
+    .map(([category, amount]) => [category, moneyFixed(amount)]);
+
+  if (categoryRows.length === 0) w.paragraph("No expenses recorded.");
+  else
+    w.table(
+      [
+        { header: "Category", weight: 60 },
+        { header: "Total spent", weight: 40, align: "right" },
+      ],
+      categoryRows
+    );
+
+  w.heading("Transaction History");
+
+  if (sorted.length === 0) {
+    w.paragraph("No transactions recorded.");
+  } else {
+    w.table(
+      [
+        { header: "Date", weight: 15 },
+        { header: "Title", weight: 27 },
+        { header: "Category", weight: 18 },
+        { header: "Type", weight: 10 },
+        { header: "Event date", weight: 15 },
+        { header: "Paid on", weight: 15 },
+        { header: "Amount", weight: 18, align: "right" },
+      ],
+      sorted.map((item) => [
+        item.date,
+        item.title,
+        item.category,
+        item.type === "income" ? "Income" : "Expense",
+        item.eventAttendedDate || "—",
+        item.paymentDate || "—",
+        {
+          text: moneyFixed(item.amount),
+          color: item.type === "income" ? w.colors.income : w.colors.expense,
+        },
+      ]),
+      { size: 8 }
+    );
+  }
+
+  w.footer([
+    "Generated by MaxLedger. Keep this report private because it contains financial information.",
+  ]);
+}
+
+/* ---------- Cash distribution ---------- */
+
+const MEMBER_COLUMNS = [
+  { header: "Team Member", weight: 30 },
+  { header: "Allocated", weight: 17, align: "right" as const },
+  { header: "Paid", weight: 17, align: "right" as const },
+  { header: "Pending", weight: 17, align: "right" as const },
+  { header: "Status", weight: 19 },
+];
+
+export function drawCashDistributionReport(
+  w: PdfWriter,
+  source: CashDistribution[],
+  label: string
+): void {
+  const totals = {
+    allocated: source.reduce((sum, event) => sum + eventAllocated(event), 0),
+    paid: source.reduce((sum, event) => sum + eventPaid(event), 0),
+    pending: source.reduce((sum, event) => sum + eventPending(event), 0),
+  };
+
+  w.banner(`Cash Distribution Report - ${label} - ${today()}`, "#101b35", "#ffffff", "#c1cbe0");
+
+  w.summaryCards([
+    { label: "Total Allocated", value: money(totals.allocated) },
+    { label: "Total Paid", value: money(totals.paid) },
+    { label: "Total Pending", value: money(totals.pending) },
+  ]);
+
+  for (const event of source) {
+    w.panelHeading(
+      event.eventName,
+      [formatDate(event.eventAttendedDate), event.location].filter(Boolean).join(" - "),
+      money(eventAllocated(event))
+    );
+
+    w.table(
+      MEMBER_COLUMNS,
+      event.members.map((member) => [
+        member.memberName,
+        money(member.allocatedAmount),
+        money(memberPaid(member)),
+        money(memberPending(member)),
+        statusLabel(memberStatus(member)),
+      ])
+    );
+  }
+
+  w.footer(["Generated by MaxLedger"]);
+}
+
+/* ---------- Receipts ---------- */
+
+const RECEIPT_RULE = "#d9eee5";
+const RECEIPT_TINT = "#effaf4";
+const RECEIPT_NOTE = "#f7faf8";
+
+export function drawPaymentReceipt(
+  w: PdfWriter,
+  event: CashDistribution,
+  member: DistributionMember,
+  payment: DistributionPayment
+): void {
+  const payments = member.payments || [];
+  const index = payments.findIndex((item) => item.id === payment.id);
+  const cumulativePaid = payments
+    .slice(0, index >= 0 ? index + 1 : payments.length)
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const remaining = Math.max(0, Number(member.allocatedAmount || 0) - cumulativePaid);
+
+  w.brandHeader(
+    "Event cash distribution",
+    "Payment Receipt",
+    `Receipt ref: ${paymentReceiptReference(payment)}`,
+    RECEIPT_RULE
+  );
+
+  w.amountBlock("Payment received by team member", money(payment.amount), RECEIPT_TINT);
+
+  w.heading("Payment details", false);
+
+  const detail = (label: string, value: string) => [
+    { text: label, color: w.colors.muted },
+    { text: value, bold: true },
+  ];
+
+  w.table(
+    [
+      { header: "", weight: 42 },
+      { header: "", weight: 58, align: "right" },
+    ],
+    [
+      detail("Team member", member.memberName),
+      detail("Event", event.eventName),
+      detail("Event date", formatDate(event.eventAttendedDate)),
+      detail("Location", event.location || "—"),
+      detail("Payment date", formatDate(payment.paidDate)),
+      detail("Payment reference / note", payment.referenceNote || "—"),
+    ],
+    { header: false, size: 9.5 }
+  );
+
+  w.heading("Allocation summary", false);
+  w.balanceBox([
+    ["Total allocated", money(member.allocatedAmount)],
+    ["Total paid up to this receipt", money(cumulativePaid)],
+    ["Remaining balance", money(remaining)],
+  ]);
+
+  w.note(
+    "This receipt records a payment entry saved in MaxLedger. Keep it for your records.",
+    RECEIPT_NOTE
+  );
+
+  w.footer([`Generated on ${formatDate(today())}`, "Generated by MaxLedger"]);
+}
+
+export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
+  w.brandHeader(
+    "Event Cash Distribution Summary",
+    "Event Receipt",
+    eventReceiptReference(event),
+    RECEIPT_RULE
+  );
+
+  w.hero(
+    [
+      event.eventName,
+      `Event attended: ${formatDate(event.eventAttendedDate)}`,
+      `In Time: ${formatTime12(event.inTime) || "—"}`,
+      `Out Time: ${formatTime12(event.outTime) || "—"}`,
+      `Location: ${event.location || "—"}`,
+    ],
+    RECEIPT_TINT
+  );
+
+  w.summaryCards([
+    { label: "Total Allocated", value: money(eventAllocated(event)) },
+    { label: "Total Paid", value: money(eventPaid(event)) },
+    { label: "Outstanding Balance", value: money(eventPending(event)) },
+  ]);
+
+  w.heading("Team Payment Breakdown", false);
+
+  w.table(
+    [
+      { header: "Team Member", weight: 20 },
+      { header: "Allocated", weight: 14, align: "right" },
+      { header: "Paid", weight: 14, align: "right" },
+      { header: "Payment History", weight: 27 },
+      { header: "Pending", weight: 14, align: "right" },
+      { header: "Status", weight: 11 },
+    ],
+    event.members.map((member) => {
+      const history = (member.payments || []).length
+        ? (member.payments || [])
+            .map((payment) =>
+              [money(payment.amount), formatDate(payment.paidDate), payment.referenceNote]
+                .filter(Boolean)
+                .join(" - ")
+            )
+            .join("\n")
+        : "No payment recorded";
+
+      return [
+        member.memberName,
+        money(member.allocatedAmount),
+        money(memberPaid(member)),
+        { text: history, color: w.colors.muted },
+        money(memberPending(member)),
+        statusLabel(memberStatus(member)),
+      ];
+    })
+  );
+
+  w.footer([`Generated on ${formatDate(today())}`, "Generated by MaxLedger"]);
+}
