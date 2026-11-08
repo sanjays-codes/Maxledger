@@ -1,6 +1,6 @@
 
 import { useRef, useState, type FormEvent } from "react";
-import { Plus, Wallet, CheckCircle, X } from "lucide-react";
+import { Plus, Wallet, CheckCircle, X, Search } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
 
@@ -20,6 +20,7 @@ export default function PendingPayments({
   const [showForm, setShowForm] = useState(false);
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
   const receiveLock = useRef(false);
 
   const receivedTotal = (payment: PendingPayment) =>
@@ -147,7 +148,13 @@ export default function PendingPayments({
 
   const filteredPayments = payments.filter(payment => {
     const status = getStatus(payment);
-    return filter === "all" || status === filter;
+    const query = search.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      payment.customerName.toLowerCase().includes(query) ||
+      (payment.notes || "").toLowerCase().includes(query) ||
+      String(payment.expectedAmount).includes(query);
+    return (filter === "all" || status === filter) && matchesSearch;
   });
 
   return (
@@ -212,6 +219,20 @@ export default function PendingPayments({
           </button>
         </form>
       )}
+
+      <div className="transaction-search">
+        <Search size={18} />
+        <input
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          placeholder="Search customer, notes or amount"
+        />
+        {search && (
+          <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+            <X size={16} />
+          </button>
+        )}
+      </div>
 
       <div className="filter-tabs">
         {["all", "pending", "partially_paid", "paid", "overdue"].map(status => (
