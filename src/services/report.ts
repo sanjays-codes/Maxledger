@@ -1,6 +1,6 @@
 
 import type { AppData } from "../types";
-import { Printer } from "@capgo/capacitor-printer";
+import { savePdfFromHtml } from "./pdf";
 
 const money = (amount: number) =>
   `₹${amount.toLocaleString("en-IN", {
@@ -218,16 +218,12 @@ async function openReport(
   `;
 
   try {
-    await Printer.printHtml({
-      name: title,
-      html
-    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    const safe = title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    await savePdfFromHtml(`${safe || "MaxLedger-Report"}-${stamp}.pdf`, html);
   } catch (error) {
-    console.error("PDF print failed:", error);
-
-    window.alert(
-      "Unable to open the PDF print screen. Please try again."
-    );
+    console.error("PDF export failed:", error);
+    window.alert("Unable to create the PDF. Please try again.");
   }
 }
 
