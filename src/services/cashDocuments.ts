@@ -52,7 +52,10 @@ export function buildCashDistributionReportHtml(
         )
         .join("");
 
-      const where = event.location ? ` · ${escapeHtml(event.location)}` : "";
+      const where = [event.category, event.location]
+        .filter(Boolean)
+        .map(part => ` · ${escapeHtml(part)}`)
+        .join("");
 
       return `
         <section class="panel">
@@ -207,6 +210,7 @@ export function buildEventReceiptHtml(event: CashDistribution): string {
         <p>In Time: ${escapeHtml(formatTime12(event.inTime) || "—")}</p>
         <p>Out Time: ${escapeHtml(formatTime12(event.outTime) || "—")}</p>
         <p>Location: ${escapeHtml(event.location || "—")}</p>
+        ${event.category ? `<p>Category: ${escapeHtml(event.category)}</p>` : ""}
       </section>
 
       ${summaryCards([
