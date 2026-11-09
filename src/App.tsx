@@ -1282,6 +1282,7 @@ export default function App() {
       {activeTab === "analytics" && (
         <Analytics
           transactions={data.transactions}
+          pendingPayments={data.pendingPayments}
           onExportCSV={() => exportTransactionsCSV(data.transactions)}
           onExportExcel={() =>
             void exportTransactionsExcel(data.transactions)
