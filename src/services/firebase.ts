@@ -16,6 +16,7 @@ import {
 
 import { Capacitor } from "@capacitor/core";
 import { validateAppData } from "./restore";
+import { packLedger, unpackLedger, storedBytes } from "./cloudCodec";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
 import {
@@ -81,6 +82,25 @@ function removeUndefined(value: unknown): unknown {
 
 const FIRESTORE_DOC_LIMIT_BYTES = 1_000_000;
 
+/**
+ * Cleans a ledger, packs it (gzip + base64 when large) and checks the size
+ * that will actually be stored. The limit applies after compression.
+ */
+async function prepareForCloud(
+  data: unknown
+): Promise<{ stored: unknown; bytes: number }> {
+  const stored = await packLedger(removeUndefined(data));
+  const bytes = storedBytes(stored);
+
+  if (bytes > FIRESTORE_DOC_LIMIT_BYTES) {
+    throw new Error(
+      `Your ledger is ${Math.round(bytes / 1024)} KB after compression, over the 1 MB cloud limit. Export a backup and archive old entries.`
+    );
+  }
+
+  return { stored, bytes };
+}
+
 const app = initializeApp(firebaseConfig);
 
 export const auth = Capacitor.isNativePlatform()
@@ -132,7 +152,11 @@ export async function getCloudData(userId: string) {
   const userRef = doc(db, "users", userId);
   const snapshot = await getDoc(userRef);
 
-  return snapshot.exists() ? snapshot.data() : null;
+  if (!snapshot.exists()) return null;
+
+  const record = snapshot.data();
+
+  return { ...record, data: await unpackLedger(record.data) };
 }
 
 /**
@@ -150,21 +174,16 @@ export async function saveCloudDataMerged<T>(
   return runTransaction(db, async transaction => {
     const snapshot = await transaction.get(userRef);
 
+    // If the cloud copy cannot be read, this throws and nothing is
+    // overwritten.
     const merged = snapshot.exists()
-      ? merge(local, snapshot.data().data)
+      ? merge(local, await unpackLedger(snapshot.data().data))
       : local;
 
-    const cleaned = removeUndefined(merged);
-    const bytes = new Blob([JSON.stringify(cleaned)]).size;
-
-    if (bytes > FIRESTORE_DOC_LIMIT_BYTES) {
-      throw new Error(
-        `Your ledger (${Math.round(bytes / 1024)} KB) is over the 1 MB cloud limit. Export a backup and archive old entries.`
-      );
-    }
+    const { stored, bytes } = await prepareForCloud(merged);
 
     transaction.set(userRef, {
-      data: cleaned,
+      data: stored,
       updatedAt: serverTimestamp()
     });
 
@@ -177,17 +196,10 @@ export async function saveCloudData(
   data: unknown
 ) {
   const userRef = doc(db, "users", userId);
-  const cleaned = removeUndefined(data);
-  const bytes = new Blob([JSON.stringify(cleaned)]).size;
-
-  if (bytes > FIRESTORE_DOC_LIMIT_BYTES) {
-    throw new Error(
-      `Your ledger (${Math.round(bytes / 1024)} KB) is over the 1 MB cloud limit. Export a backup and archive old entries.`
-    );
-  }
+  const { stored, bytes } = await prepareForCloud(data);
 
   await setDoc(userRef, {
-    data: cleaned,
+    data: stored,
     updatedAt: serverTimestamp()
   });
 
@@ -235,9 +247,10 @@ export async function createCloudBackup(
   data: unknown
 ) {
   const backupsRef = collection(db, "users", userId, "backups");
+  const { stored } = await prepareForCloud(data);
 
   await addDoc(backupsRef, {
-    data: removeUndefined(data),
+    data: stored,
     createdAt: serverTimestamp(),
     kind: "manual"
   });
@@ -259,19 +272,26 @@ async function runAutomaticCloudBackup(
 
   const snapshot = await getDocs(latestQuery);
 
-    if (!snapshot.empty) {
-    const latestData = snapshot.docs[0].data().data;
+  if (!snapshot.empty) {
+    try {
+      const latestData = await unpackLedger(snapshot.docs[0].data().data);
 
-    if (
-      stableStringify(removeUndefined(data)) ===
-      stableStringify(latestData)
-    ) {
-      return false;
+      if (
+        stableStringify(removeUndefined(data)) ===
+        stableStringify(latestData)
+      ) {
+        return false;
+      }
+    } catch {
+      // The latest backup cannot be read, so it cannot be compared.
+      // Take a fresh backup instead.
     }
-    }
+  }
+
+  const { stored } = await prepareForCloud(data);
 
   await addDoc(backupsRef, {
-    data: removeUndefined(data),
+    data: stored,
     createdAt: serverTimestamp(),
     kind: "automatic"
   });
@@ -306,12 +326,36 @@ export async function getCloudBackups(userId: string) {
 
   const snapshot = await getDocs(backupsQuery);
 
-  return snapshot.docs.map(item => ({
-    id: item.id,
-    data: item.data().data,
-    createdAt: item.data().createdAt,
-    kind: item.data().kind ?? "manual"
-  }));
+  const results = await Promise.allSettled(
+    snapshot.docs.map(async item => ({
+      id: item.id,
+      data: await unpackLedger(item.data().data),
+      createdAt: item.data().createdAt,
+      kind: item.data().kind ?? "manual"
+    }))
+  );
+
+  const readable = results.flatMap(result =>
+    result.status === "fulfilled" ? [result.value] : []
+  );
+
+  // One damaged backup should not hide the rest. If none can be read,
+  // say so instead of showing an empty list.
+  if (results.length > 0 && readable.length === 0) {
+    const first = results.find(result => result.status === "rejected");
+
+    throw first && first.status === "rejected"
+      ? first.reason
+      : new Error("Cloud backups could not be read.");
+  }
+
+  if (readable.length < results.length) {
+    console.warn(
+      `${results.length - readable.length} cloud backup(s) could not be read and were skipped.`
+    );
+  }
+
+  return readable;
 }
 
 export async function restoreCloudBackup(
@@ -327,11 +371,13 @@ export async function restoreCloudBackup(
     throw new Error("Backup not found.");
   }
 
-  const rawBackupData = backupSnapshot.data().data;
+  const storedBackupData = backupSnapshot.data().data;
 
-  if (!rawBackupData) {
+  if (!storedBackupData) {
     throw new Error("Backup data is empty.");
   }
+
+  const rawBackupData = await unpackLedger(storedBackupData);
 
   // Check every record BEFORE anything is overwritten. A damaged snapshot
   // throws here and the current cloud data is left untouched.
@@ -342,7 +388,7 @@ export async function restoreCloudBackup(
   if (currentSnapshot.exists() && currentSnapshot.data().data) {
     await createCloudBackup(
       userId,
-      currentSnapshot.data().data
+      await unpackLedger(currentSnapshot.data().data)
     );
   }
 
@@ -351,8 +397,10 @@ export async function restoreCloudBackup(
     restoreEpoch: Date.now()
   };
 
+  const { stored } = await prepareForCloud(restoredData);
+
   await setDoc(userRef, {
-    data: removeUndefined(restoredData),
+    data: stored,
     updatedAt: serverTimestamp()
   });
 
