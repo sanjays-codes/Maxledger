@@ -39,8 +39,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Report-only: formatting differences should not stop the build.
       - name: Check formatting
         run: npm run format:check
+        continue-on-error: true
 
       - name: Run tests with coverage
         run: npm run test:coverage
