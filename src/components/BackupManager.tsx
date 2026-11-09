@@ -22,7 +22,7 @@ import { deleteAccountPermanently } from "../services/accountDeletion";
 type BackupItem = {
   id: string;
   data: unknown;
-  createdAt: any;
+  createdAt: unknown;
   kind: "automatic" | "manual";
 };
 
@@ -32,8 +32,26 @@ type Props = {
   onExportExcel?: () => void;
 };
 
-function formatBackupDate(value: any) {
-  const date = value?.toDate ? value.toDate() : value ? new Date(value) : null;
+/** Firestore timestamps have toDate(); older records may hold a string or number. */
+function toDateValue(value: unknown): Date | null {
+  if (!value) return null;
+
+  if (typeof value === "object" && "toDate" in value) {
+    const convert = (value as { toDate?: unknown }).toDate;
+    return typeof convert === "function"
+      ? (convert.call(value) as Date)
+      : null;
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    return new Date(value);
+  }
+
+  return value instanceof Date ? value : null;
+}
+
+function formatBackupDate(value: unknown) {
+  const date = toDateValue(value);
 
   if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
 
@@ -43,13 +61,18 @@ function formatBackupDate(value: any) {
   });
 }
 
-function isAppData(value: any): value is AppData {
-  return value &&
-    Array.isArray(value.transactions) &&
-    Array.isArray(value.pendingPayments) &&
-    Array.isArray(value.categories) &&
-    Array.isArray(value.accounts) &&
-    Array.isArray(value.budgets);
+function isAppData(value: unknown): value is AppData {
+  if (!value || typeof value !== "object") return false;
+
+  const record = value as Record<string, unknown>;
+
+  return (
+    Array.isArray(record.transactions) &&
+    Array.isArray(record.pendingPayments) &&
+    Array.isArray(record.categories) &&
+    Array.isArray(record.accounts) &&
+    Array.isArray(record.budgets)
+  );
 }
 
 export default function BackupManager({
@@ -165,9 +188,7 @@ export default function BackupManager({
       );
 
       if (newestManual) {
-        const date = newestManual.createdAt?.toDate
-          ? newestManual.createdAt.toDate()
-          : null;
+        const date = toDateValue(newestManual.createdAt);
 
         if (date && !Number.isNaN(date.getTime())) {
           void recordBackup(date.getTime());
@@ -185,6 +206,8 @@ export default function BackupManager({
 
   useEffect(() => {
     void refreshBackups();
+    // Reload only when the signed-in user changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   async function handleCreateBackup() {
@@ -224,7 +247,7 @@ export default function BackupManager({
 
     try {
       const validated = validateAppData(backup.data);
-      const savedAt = backup.createdAt?.toDate?.();
+      const savedAt = toDateValue(backup.createdAt);
 
       preview = describeBackup(
         savedAt instanceof Date && !Number.isNaN(savedAt.getTime())
