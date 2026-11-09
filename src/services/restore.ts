@@ -421,6 +421,7 @@ function makeDistributionChecker(issues: Collector) {
           ? item.eventAttendedDate
           : "",
       location: optString(item.location),
+      category: optString(item.category),
       inTime: optString(item.inTime),
       outTime: optString(item.outTime),
       members,
