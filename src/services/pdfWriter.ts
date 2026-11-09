@@ -61,7 +61,7 @@ export function toPdfText(value: unknown): { text: string; supported: boolean } 
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/…/g, "...")
-    .replace(/[  ]/g, " ")
+    .replace(/[\u00a0\u202f]/g, " ")
     .replace(/\r/g, "");
 
   // Printable ASCII, newline, and Latin-1 letters are safe in Helvetica.
