@@ -62,3 +62,48 @@ describe("resolveCategory", () => {
     );
   });
 });
+
+import {
+  clearCategoryOnEvents,
+  countEventsByCategory,
+  ensureEventCategories,
+  matchesCategoryFilter,
+  NO_CATEGORY,
+  renameCategoryOnEvents,
+  stableCategoryId,
+} from "./eventCategories";
+
+const ev = (id: string, category?: string) =>
+  ({ id, eventName: id, category, members: [], updatedAt: 1 }) as never;
+
+describe("saved category list", () => {
+  it("seeds the starter categories and the ones events use", () => {
+    const list = ensureEventCategories({ cashDistributions: [ev("a", "Birthday")] });
+    expect(list.map(c => c.name)).toEqual([
+      "Wedding", "Corporate", "Party", "Concert", "Festival", "Birthday",
+    ]);
+  });
+
+  it("does not bring back a deleted category", () => {
+    const list = ensureEventCategories({
+      eventCategories: [],
+      deletedTransactionIds: [stableCategoryId("Wedding")],
+      cashDistributions: [],
+    });
+    expect(list).toEqual([]);
+  });
+
+  it("gives the same id for the same name", () => {
+    expect(stableCategoryId("Night Club")).toBe(stableCategoryId(" night  club "));
+  });
+
+  it("renames, clears, counts and filters", () => {
+    const events = [ev("a", "Party"), ev("b", "party"), ev("c")];
+    expect(countEventsByCategory(events).get("party")).toBe(2);
+    expect(renameCategoryOnEvents(events, "Party", "Gala", 5)[1].category).toBe("Gala");
+    expect(clearCategoryOnEvents(events, "Party", 5)[0].category).toBeUndefined();
+    expect(matchesCategoryFilter(events[2], NO_CATEGORY)).toBe(true);
+    expect(matchesCategoryFilter(events[0], "PARTY")).toBe(true);
+    expect(matchesCategoryFilter(events[0], "all")).toBe(true);
+  });
+});
