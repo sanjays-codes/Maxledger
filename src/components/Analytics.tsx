@@ -14,13 +14,15 @@ import {
   LabelList
 } from "recharts";
 import { BarChart3, CalendarDays, Wallet } from "lucide-react";
-import type { Transaction } from "../types";
+import type { PendingPayment, Transaction } from "../types";
 import EmptyState from "./EmptyState";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 
 interface Props {
   transactions: Transaction[];
+  /** Included in the PDF report so it shows what is still to be collected. */
+  pendingPayments: PendingPayment[];
   onExportCSV: () => void;
   onExportExcel: () => void;
   onDownloadPDF: () => void;
@@ -62,6 +64,7 @@ const currentDate = new Date();
 
 export default function Analytics({
   transactions,
+  pendingPayments,
   onExportCSV,
   onExportExcel,
   onDownloadPDF,
@@ -257,7 +260,7 @@ export default function Analytics({
   );
 
   const exportPDF = () => {
-    printPeriodFinancialReport(filteredTransactions, periodLabel);
+    printPeriodFinancialReport(filteredTransactions, periodLabel, pendingPayments);
   };
 
   const exportExcel = () => {
