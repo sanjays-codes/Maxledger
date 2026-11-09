@@ -1,5 +1,5 @@
 import type { PendingPayment } from "../types";
-import { escapeHtml, formatDate, money, today } from "./format";
+import { escapeHtml, formatDate, formatDateTime12, money, today } from "./format";
 import { savePdfDocument } from "./pdf";
 import type { PdfWriter } from "./pdfWriter";
 import {
@@ -43,7 +43,7 @@ export interface PendingReportOptions {
 
 const subtitles = (label: string) => [
   `Pending Payments Report · ${label}`,
-  `Generated ${new Date().toLocaleString("en-IN")}`
+  `Generated ${formatDateTime12()}`
 ];
 
 /* ---------- HTML (used when the text PDF cannot draw the content) ---------- */
