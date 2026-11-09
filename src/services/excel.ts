@@ -8,6 +8,7 @@ import type {
 } from "../types";
 
 import { saveFileToDevice } from "./files";
+import { formatDateTime12, formatTime12 } from "./format";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
 import { showToast } from "./toast";
 
@@ -171,7 +172,7 @@ export function financialReportSheets(
     rows: [
       [
         label,
-        new Date().toLocaleString("en-IN"),
+        formatDateTime12(),
         transactions.length,
         income,
         expenses,
@@ -418,7 +419,7 @@ export function cashDistributionSheets(
     rows: [
       [
         label,
-        new Date().toLocaleString("en-IN"),
+        formatDateTime12(),
         sorted.length,
         allocated,
         paid,
@@ -450,8 +451,8 @@ export function cashDistributionSheets(
       event.eventAttendedDate || "",
       event.location || "",
       event.category || "",
-      event.inTime || "",
-      event.outTime || "",
+      formatTime12(event.inTime),
+      formatTime12(event.outTime),
       event.members.length,
       eventAllocated(event),
       eventPaid(event),
