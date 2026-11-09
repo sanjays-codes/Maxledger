@@ -1,5 +1,7 @@
 import type { AppData } from "../types";
-import { escapeHtml, moneyFixed as money } from "./format";
+import { escapeHtml, formatDate, formatDateTime12, moneyFixed as money, today } from "./format";
+import { PENDING_STATUS_LABELS, receivedTotal, remainingAmount } from "./pendingMath";
+import { summarizePending } from "./pendingSummary";
 import { savePdfDocument } from "./pdf";
 import { drawLedgerReport } from "./pdfDocuments";
 import { calculateTotals } from "./totals";
@@ -87,6 +89,8 @@ function getMonthlyRows(transactions: Transactions): string {
 }
 
 interface ReportOptions {
+  /** When given, the report shows what is still waiting to be collected. */
+  pendingPayments?: AppData["pendingPayments"];
   title: string;
   subtitles: string[];
   transactions: Transactions;
@@ -97,6 +101,7 @@ interface ReportOptions {
 
 /** Builds the full HTML of a ledger report. Exported so it can be tested. */
 export function buildReportHtml({
+  pendingPayments,
   title,
   subtitles,
   transactions,
@@ -108,6 +113,43 @@ export function buildReportHtml({
   );
 
   const totals = calculateTotals(sorted);
+  const pending = pendingPayments ? summarizePending(pendingPayments) : null;
+
+  const pendingSection = pending
+    ? `
+      <h2>Pending Payments</h2>
+      ${
+        pending.open.length === 0
+          ? "<p>Nothing is waiting to be collected.</p>"
+          : `<p class="subtitle">Status as of ${escapeHtml(formatDate(today()))} (not limited to the report period). ${pending.open.length} open, ${money(pending.outstanding)} to collect${
+              pending.overdueCount > 0
+                ? `, ${pending.overdueCount} overdue (${money(pending.overdueAmount)})`
+                : ""
+            }.</p>` +
+            tableOrEmpty(
+              {
+                headers: [
+                  "Customer", "Event date", "Expected on",
+                  "Expected", "Received", "Remaining", "Status"
+                ],
+                rows: pending.open
+                  .map(item =>
+                    row([
+                      escapeHtml(item.customerName),
+                      escapeHtml(item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"),
+                      escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
+                      money(item.expectedAmount),
+                      money(receivedTotal(item)),
+                      money(remainingAmount(item)),
+                      escapeHtml(PENDING_STATUS_LABELS[pending.statusOf(item)])
+                    ])
+                  )
+                  .join("")
+              },
+              ""
+            )
+      }`
+    : "";
 
   const monthly = includeMonthly
     ? `
@@ -130,12 +172,24 @@ export function buildReportHtml({
           { label: "Total income", value: money(totals.income), tone: "income" },
           { label: "Total expenses", value: money(totals.expenses), tone: "expense" },
           { label: netLabel, value: money(totals.savings) },
-          { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` }
+          { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` },
+          ...(pending
+            ? [
+                { label: "Pending to collect", value: money(pending.outstanding) },
+                {
+                  label: "Overdue",
+                  value: money(pending.overdueAmount),
+                  tone: pending.overdueAmount > 0 ? ("expense" as const) : undefined
+                }
+              ]
+            : [])
         ],
         2
       )}
 
       ${monthly}
+
+      ${pendingSection}
 
       <h2>Spending by Category</h2>
       ${tableOrEmpty(
@@ -183,7 +237,8 @@ async function saveReport(options: ReportOptions): Promise<void> {
           subtitles: options.subtitles,
           transactions: options.transactions,
           netLabel: options.netLabel,
-          includeMonthly: options.includeMonthly
+          includeMonthly: options.includeMonthly,
+          pendingPayments: options.pendingPayments
         }),
       () => buildReportHtml(options)
     );
@@ -198,8 +253,9 @@ export function printFinancialReport(data: AppData): void {
 
   void saveReport({
     title,
-    subtitles: [`Financial Report · Generated ${new Date().toLocaleString("en-IN")}`],
+    subtitles: [`Financial Report · Generated ${formatDateTime12()}`],
     transactions: data.transactions,
+    pendingPayments: data.pendingPayments,
     netLabel: "Net balance",
     includeMonthly: true
   });
@@ -207,7 +263,8 @@ export function printFinancialReport(data: AppData): void {
 
 export function printPeriodFinancialReport(
   transactions: Transactions,
-  periodLabel: string
+  periodLabel: string,
+  pendingPayments?: AppData["pendingPayments"]
 ): void {
   const title = `MaxLedger - ${periodLabel}`;
 
@@ -215,9 +272,10 @@ export function printPeriodFinancialReport(
     title,
     subtitles: [
       `Financial Report · ${periodLabel}`,
-      `Generated ${new Date().toLocaleString("en-IN")}`
+      `Generated ${formatDateTime12()}`
     ],
     transactions,
+    pendingPayments,
     netLabel: "Net savings",
     includeMonthly: false
   });
