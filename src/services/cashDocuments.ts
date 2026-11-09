@@ -1,88 +1,293 @@
-import { describe, expect, it } from "vitest";
-import type { CashDistribution } from "../types";
+/**
+ * HTML for the cash distribution report and the two receipts.
+ * All three are built on the shared template in reportTemplate.ts.
+ */
+import type {
+  CashDistribution,
+  DistributionMember,
+  DistributionPayment,
+} from "../types";
 import {
-  buildCashDistributionReportHtml,
-  buildEventReceiptHtml,
-  buildPaymentReceiptHtml,
-  paymentReceiptReference
-} from "./cashDocuments";
-import { eventPending, memberStatus } from "./distributionMath";
-import { escapeHtml } from "./format";
+  eventAllocated,
+  eventPaid,
+  eventPending,
+  eventStatus,
+  memberPaid,
+  memberPending,
+  memberStatus,
+  statusLabel,
+} from "./distributionMath";
+import { escapeHtml, formatDate, formatTime12, money, today } from "./format";
+import {
+  bannerHeader,
+  brandHeader,
+  footer,
+  htmlDocument,
+  row,
+  summaryCards,
+  table,
+} from "./reportTemplate";
 
-const event: CashDistribution = {
-  id: "abcdef123456",
-  eventName: "Wedding <Shoot> & Co",
-  eventAttendedDate: "2026-11-02",
-  members: [
-    {
-      id: "m1",
-      teamMemberId: "t1",
-      memberName: "Asha",
-      allocatedAmount: 5000,
-      payments: [
-        { id: "p1abcdefgh", amount: 2000, paidDate: "2026-11-03", createdAt: 1 },
-        { id: "p2", amount: 1000, paidDate: "2026-11-05", createdAt: 2 }
-      ]
-    },
-    { id: "m2", teamMemberId: "t2", memberName: "Ravi", allocatedAmount: 3000, payments: [] }
-  ],
-  createdAt: 1,
-  updatedAt: 1
-};
+/** One line per recorded payment: "Rs. 2,000 - 3 Nov 2026 - note". */
+export function paymentHistoryLines(member: DistributionMember): string[] {
+  return (member.payments || []).map((payment) =>
+    [money(payment.amount), formatDate(payment.paidDate), payment.referenceNote]
+      .filter(Boolean)
+      .join(" - ")
+  );
+}
 
-describe("distribution maths", () => {
-  it("works out pending money and status", () => {
-    expect(eventPending(event)).toBe(5000);
-    expect(memberStatus(event.members[0])).toBe("partial");
-    expect(memberStatus(event.members[1])).toBe("unpaid");
+/** "In: 9:00 AM   Out: 6:30 PM". A missing time shows as a dash. */
+export function eventTimesLabel(event: CashDistribution): string {
+  return `In: ${formatTime12(event.inTime) || "-"}   Out: ${formatTime12(event.outTime) || "-"}`;
+}
+
+/** Report covering one or more events: overview, then a section per event. */
+export function buildCashDistributionReportHtml(
+  source: CashDistribution[],
+  label: string
+): string {
+  const totals = {
+    allocated: source.reduce((sum, event) => sum + eventAllocated(event), 0),
+    paid: source.reduce((sum, event) => sum + eventPaid(event), 0),
+    pending: source.reduce((sum, event) => sum + eventPending(event), 0),
+  };
+
+  const overview =
+    source.length > 1
+      ? `<section class="panel">
+          <div class="panel-heading"><div><h2>Events overview</h2>
+          <p>${source.length} events</p></div></div>
+          ${table({
+            headers: ["Event", "Date", "In", "Out", "Allocated", "Paid", "Pending", "Status"],
+            rows: source
+              .map((event) =>
+                row([
+                  escapeHtml(event.eventName),
+                  escapeHtml(formatDate(event.eventAttendedDate)),
+                  escapeHtml(formatTime12(event.inTime) || "-"),
+                  escapeHtml(formatTime12(event.outTime) || "-"),
+                  money(eventAllocated(event)),
+                  money(eventPaid(event)),
+                  money(eventPending(event)),
+                  escapeHtml(statusLabel(eventStatus(event))),
+                ])
+              )
+              .join(""),
+          })}
+        </section>`
+      : "";
+
+  const eventSections = source
+    .map((event) => {
+      const members = event.members
+        .map((member) => {
+          const history = paymentHistoryLines(member);
+
+          return row(
+            [
+              escapeHtml(member.memberName),
+              money(member.allocatedAmount),
+              money(memberPaid(member)),
+              money(memberPending(member)),
+              history.length
+                ? history.map(escapeHtml).join("<br />")
+                : "No payment recorded",
+              escapeHtml(statusLabel(memberStatus(member))),
+            ],
+            ["", "", "", "", "history", ""]
+          );
+        })
+        .join("");
+
+      const where = [event.category, event.location]
+        .filter(Boolean)
+        .map((part) => ` · ${escapeHtml(part)}`)
+        .join("");
+
+      return `
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>${escapeHtml(event.eventName)}</h2>
+              <p>${escapeHtml(formatDate(event.eventAttendedDate))}${where}</p>
+              <p>${escapeHtml(eventTimesLabel(event))}</p>
+              <p>Paid ${money(eventPaid(event))} · Pending ${money(eventPending(event))}</p>
+            </div>
+            <div class="panel-total">${money(eventAllocated(event))}</div>
+          </div>
+          ${table({
+            headers: ["Team Member", "Allocated", "Paid", "Pending", "Payment History", "Status"],
+            rows: members,
+          })}
+        </section>`;
+    })
+    .join("");
+
+  const body = `
+    ${bannerHeader(`Cash Distribution Report · ${label} · ${today()}`)}
+    ${summaryCards([
+      { label: "Total Allocated", value: money(totals.allocated) },
+      { label: "Total Paid", value: money(totals.paid) },
+      { label: "Total Pending", value: money(totals.pending) },
+    ])}
+    ${overview}
+    ${eventSections}
+    ${footer(["Generated by MaxLedger"])}
+  `;
+
+  return htmlDocument({
+    title: "MaxLedger Cash Distribution",
+    theme: "navy",
+    body,
   });
-});
+}
 
-describe("report and receipt HTML", () => {
-  it("escapes user text", () => {
-    expect(escapeHtml(`<b>"x" & 'y'</b>`)).toBe(
-      "&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"
-    );
+export function paymentReceiptReference(payment: DistributionPayment): string {
+  return `ML-${String(payment.id || "").slice(0, 8).toUpperCase() || "PAYMENT"}`;
+}
 
-    const html = buildEventReceiptHtml(event);
-    expect(html).toContain("Wedding &lt;Shoot&gt; &amp; Co");
-    expect(html).not.toContain("<Shoot>");
+export function eventReceiptReference(event: CashDistribution): string {
+  return `ML-EVENT-${String(event.id).slice(0, 8).toUpperCase()}`;
+}
+
+/** Receipt for a single payment made to a team member. */
+export function buildPaymentReceiptHtml(
+  event: CashDistribution,
+  member: DistributionMember,
+  payment: DistributionPayment
+): string {
+  const payments = member.payments || [];
+  const paymentIndex = payments.findIndex((item) => item.id === payment.id);
+  const cumulativePaid = payments
+    .slice(0, paymentIndex >= 0 ? paymentIndex + 1 : payments.length)
+    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const remainingBalance = Math.max(
+    0,
+    Number(member.allocatedAmount || 0) - cumulativePaid
+  );
+
+  const detail = (label: string, value: string) =>
+    row([escapeHtml(label), escapeHtml(value)]);
+
+  const body = `
+    <main class="sheet">
+      ${brandHeader({
+        tagline: "Event cash distribution",
+        label: "Payment Receipt",
+        reference: `Receipt ref: ${paymentReceiptReference(payment)}`,
+      })}
+
+      <section class="amount-block">
+        <span>Payment received by team member</span>
+        <strong>${money(payment.amount)}</strong>
+      </section>
+
+      <h2>Payment details</h2>
+      <table class="details"><tbody>
+        ${detail("Team member", member.memberName)}
+        ${detail("Event", event.eventName)}
+        ${detail("Event date", formatDate(event.eventAttendedDate))}
+        ${detail("Location", event.location || "—")}
+        ${detail("Payment date", formatDate(payment.paidDate))}
+        ${detail("Payment reference / note", payment.referenceNote || "—")}
+      </tbody></table>
+
+      <h2>Allocation summary</h2>
+      <div class="balance">
+        <div class="balance-row"><span>Total allocated</span><strong>${money(member.allocatedAmount)}</strong></div>
+        <div class="balance-row"><span>Total paid up to this receipt</span><strong>${money(cumulativePaid)}</strong></div>
+        <div class="balance-row"><span>Remaining balance</span><strong>${money(remainingBalance)}</strong></div>
+      </div>
+
+      <div class="note">
+        This receipt records a payment entry saved in MaxLedger. Keep it for your records.
+      </div>
+      ${footer([`Generated on ${formatDate(today())}`, "Generated by MaxLedger"])}
+    </main>
+  `;
+
+  return htmlDocument({
+    title: `Payment Receipt - ${event.eventName}`,
+    theme: "receipt",
+    body,
+    sheetWidth: 720,
   });
+}
 
-  it("shows the running total and balance on a payment receipt", () => {
-    const html = buildPaymentReceiptHtml(event, event.members[0], event.members[0].payments[0]);
+/** Receipt for a whole event: totals plus every member's payments. */
+export function buildEventReceiptHtml(event: CashDistribution): string {
+  const memberRows = event.members
+    .map((member) => {
+      const payments = member.payments || [];
 
-    expect(html).toContain("Total paid up to this receipt</span><strong>₹2,000");
-    expect(html).toContain("Remaining balance</span><strong>₹3,000");
-    expect(html).toContain(paymentReceiptReference(event.members[0].payments[0]));
+      const history = payments.length
+        ? payments
+            .map(
+              (payment) => `
+              <div class="payment-entry">
+                <strong>${money(payment.amount)}</strong>
+                <span>${escapeHtml(formatDate(payment.paidDate))}</span>
+                ${payment.referenceNote
+                  ? `<small>${escapeHtml(payment.referenceNote)}</small>`
+                  : ""}
+              </div>`
+            )
+            .join("")
+        : `<span class="no-payment">No payment recorded</span>`;
+
+      return row([
+        escapeHtml(member.memberName),
+        money(member.allocatedAmount),
+        money(memberPaid(member)),
+        history,
+        money(memberPending(member)),
+        escapeHtml(statusLabel(memberStatus(member))),
+      ]);
+    })
+    .join("");
+
+  const body = `
+    <main class="sheet">
+      ${brandHeader({
+        tagline: "Event Cash Distribution Summary",
+        label: "Event Receipt",
+        reference: eventReceiptReference(event),
+      })}
+
+      <section class="hero">
+        <h2>${escapeHtml(event.eventName)}</h2>
+        <p>Event attended: ${escapeHtml(formatDate(event.eventAttendedDate))}</p>
+        <p>In Time: ${escapeHtml(formatTime12(event.inTime) || "—")}</p>
+        <p>Out Time: ${escapeHtml(formatTime12(event.outTime) || "—")}</p>
+        <p>Location: ${escapeHtml(event.location || "—")}</p>
+        ${event.category ? `<p>Category: ${escapeHtml(event.category)}</p>` : ""}
+      </section>
+
+      ${summaryCards([
+        { label: "Total Allocated", value: money(eventAllocated(event)) },
+        { label: "Total Paid", value: money(eventPaid(event)) },
+        { label: "Outstanding Balance", value: money(eventPending(event)) },
+      ])}
+
+      <h2>Team Payment Breakdown</h2>
+      ${table({
+        headers: [
+          "Team Member", "Allocated", "Paid",
+          "Payment History", "Pending", "Status",
+        ],
+        rows: memberRows,
+        numeric: true,
+      })}
+
+      ${footer([`Generated on ${formatDate(today())}`, "Generated by MaxLedger"])}
+    </main>
+  `;
+
+  return htmlDocument({
+    title: `Event Receipt - ${event.eventName}`,
+    theme: "receipt",
+    body,
+    sheetWidth: 850,
   });
-
-  it("includes every member on the event receipt", () => {
-    const html = buildEventReceiptHtml(event);
-
-    expect(html).toContain("Asha");
-    expect(html).toContain("Ravi");
-    expect(html).toContain("No payment recorded");
-  });
-});
-
-describe("all-events report HTML", () => {
-  const timed = { ...event, inTime: "09:00", outTime: "18:30", category: "Wedding" };
-  const second = { ...timed, id: "zzz999", eventName: "Birthday" };
-
-  it("shows in/out time and each payment with its date", () => {
-    const html = buildCashDistributionReportHtml([timed], "All events");
-
-    expect(html).toContain("In: 9:00 AM");
-    expect(html).toContain("Out: 6:30 PM");
-    expect(html).toContain("₹2,000");
-    expect(html).toContain("3 Nov 2026");
-    expect(html).toContain("5 Nov 2026");
-    expect(html).toContain("No payment recorded");
-  });
-
-  it("adds an overview table only when there are several events", () => {
-    expect(buildCashDistributionReportHtml([timed], "x")).not.toContain("Events overview");
-    expect(buildCashDistributionReportHtml([timed, second], "x")).toContain("Events overview");
-  });
-});
+}
