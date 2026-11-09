@@ -1,0 +1,33 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Generated native projects (the Actions workflow runs `npx cap add android`)
+android/
+ios/
+
+# Signing keys and secrets. Never commit these.
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
