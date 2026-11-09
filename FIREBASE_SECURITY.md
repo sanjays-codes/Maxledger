@@ -15,6 +15,11 @@ Pick one:
 - **CLI:** `npm i -g firebase-tools`, then `firebase login`, then
   `firebase deploy --only firestore:rules --project maxledger-full`.
 
+**Re-publish after updating the app:** "Delete account" needs the rule that
+lets a user delete their own `users/{uid}` document. If the old rules are still
+published, deleting an account fails at that step (backups are removed first,
+then you get an error). Publish the new `firestore.rules` before using it.
+
 Check it worked: in the Rules tab open **Rules Playground**, simulate a `get`
 on `/users/someone-else` while authenticated as a different uid. It must say
 *Denied*. The same read on your own uid must say *Allowed*.
