@@ -1,11 +1,16 @@
 import "../styles/cash-distribution-premium.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarDays, FileText, Users } from "lucide-react";
+import { CalendarDays, FileText, Tag, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
 import {
-  categoryOptions,
+  categoryNames,
+  clearCategoryOnEvents,
+  countEventsByCategory,
   CUSTOM_OPTION,
+  matchesCategoryFilter,
   MAX_CATEGORY_LENGTH,
+  NO_CATEGORY,
+  renameCategoryOnEvents,
   resolveCategory,
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
@@ -40,6 +45,7 @@ import type {
   CashDistribution,
   DistributionMember,
   DistributionPayment,
+  EventCategory,
   TeamMember,
 } from "../types";
 import { confirmAction } from "../services/confirm";
@@ -48,6 +54,11 @@ import { showToast } from "../services/toast";
 interface Props {
   distributions: CashDistribution[];
   teamMembers: TeamMember[];
+  eventCategories: EventCategory[];
+  onCategoriesChange: (
+    categories: EventCategory[],
+    distributions: CashDistribution[]
+  ) => void;
   onDistributionsChange: (items: CashDistribution[]) => void;
   onTeamMembersChange: (items: TeamMember[]) => void;
 }
@@ -61,6 +72,8 @@ const makeId = () => crypto.randomUUID();
 export default function CashDistribution({
   distributions,
   teamMembers,
+  eventCategories,
+  onCategoriesChange,
   onDistributionsChange,
   onTeamMembersChange,
 }: Props) {
@@ -93,6 +106,13 @@ export default function CashDistribution({
   const [paymentFilter, setPaymentFilter] =
     useState<PaymentFilter>("all");
   const [teamFilter, setTeamFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
+  const [editingCategoryId, setEditingCategoryId] =
+    useState<string | null>(null);
+  const [categoryEditName, setCategoryEditName] = useState("");
   const [eventSort, setEventSort] = useState("newest");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
@@ -231,7 +251,12 @@ export default function CashDistribution({
   }), [periodEvents]);
   
   const categoryChoices = useMemo(
-    () => categoryOptions(distributions),
+    () => categoryNames(eventCategories),
+    [eventCategories]
+  );
+
+  const categoryCounts = useMemo(
+    () => countEventsByCategory(distributions),
     [distributions]
   );
 
@@ -258,9 +283,24 @@ export default function CashDistribution({
           (member) => member.teamMemberId === teamFilter
         );
 
-      return matchesName && matchesDate && matchesStatus && matchesTeam;
+      const matchesCategory = matchesCategoryFilter(event, categoryFilter);
+
+      return (
+        matchesName &&
+        matchesDate &&
+        matchesStatus &&
+        matchesTeam &&
+        matchesCategory
+      );
     }),
-    [distributions, eventSearch, filterDate, paymentFilter, teamFilter]
+    [
+      distributions,
+      eventSearch,
+      filterDate,
+      paymentFilter,
+      teamFilter,
+      categoryFilter,
+    ]
   );
 
   const sortedEvents = useMemo(() => {
@@ -420,6 +460,92 @@ export default function CashDistribution({
     setSelected((previous) =>
       previous.filter((item) => item !== id)
     );
+  }
+
+  function addCategory() {
+    const name = newCategoryName.trim().replace(/\s+/g, " ");
+    if (!name) return;
+
+    if (name.length > MAX_CATEGORY_LENGTH) {
+      showToast(`Category names can be up to ${MAX_CATEGORY_LENGTH} characters.`);
+      return;
+    }
+
+    if (eventCategories.some(
+      (item) => item.name.toLowerCase() === name.toLowerCase()
+    )) {
+      showToast("This category already exists.");
+      return;
+    }
+
+    const now = Date.now();
+
+    onCategoriesChange(
+      [...eventCategories, { id: makeId(), name, createdAt: now, updatedAt: now }],
+      distributions
+    );
+    setNewCategoryName("");
+  }
+
+  function saveCategoryEdit(id: string) {
+    const name = categoryEditName.trim().replace(/\s+/g, " ");
+    const current = eventCategories.find((item) => item.id === id);
+    if (!name || !current) return;
+
+    if (name.length > MAX_CATEGORY_LENGTH) {
+      showToast(`Category names can be up to ${MAX_CATEGORY_LENGTH} characters.`);
+      return;
+    }
+
+    if (eventCategories.some(
+      (item) => item.id !== id && item.name.toLowerCase() === name.toLowerCase()
+    )) {
+      showToast("Another category already has that name.");
+      return;
+    }
+
+    const now = Date.now();
+
+    onCategoriesChange(
+      eventCategories.map((item) =>
+        item.id === id ? { ...item, name, updatedAt: now } : item
+      ),
+      renameCategoryOnEvents(distributions, current.name, name, now)
+    );
+
+    if (categoryFilter.toLowerCase() === current.name.toLowerCase()) {
+      setCategoryFilter(name);
+    }
+
+    setEditingCategoryId(null);
+    setCategoryEditName("");
+  }
+
+  async function deleteCategory(id: string) {
+    const item = eventCategories.find((entry) => entry.id === id);
+    if (!item) return;
+
+    const used = categoryCounts.get(item.name.toLowerCase()) || 0;
+
+    if (!(await confirmAction(
+      used > 0
+        ? `Delete the "${item.name}" category? ${used} event${used === 1 ? "" : "s"} will become uncategorised. The events and their payments are kept.`
+        : `Delete the "${item.name}" category?`,
+      { title: "Delete category", confirmLabel: "Delete", danger: true }
+    ))) return;
+
+    onCategoriesChange(
+      eventCategories.filter((entry) => entry.id !== id),
+      clearCategoryOnEvents(distributions, item.name, Date.now())
+    );
+
+    if (categoryFilter.toLowerCase() === item.name.toLowerCase()) {
+      setCategoryFilter("all");
+    }
+
+    if (category.toLowerCase() === item.name.toLowerCase()) {
+      setCategory("");
+    }
   }
 
   function openEditEvent(event: CashDistribution) {
@@ -1361,26 +1487,6 @@ export default function CashDistribution({
         </div>
         <div className="cash-actions">
           <button
-            className="cash-button"
-            onClick={() => void exportCSV()}
-          >
-            Export CSV
-          </button>
-          <button
-            className="cash-button"
-            onClick={() =>
-              void exportCashDistributionExcel(distributions, "All events")
-            }
-          >
-            Export Excel
-          </button>
-          <button
-            className="cash-button"
-            onClick={() => void exportPDF()}
-          >
-            Export PDF
-          </button>
-          <button
             className="cash-button cash-button-primary"
             onClick={startNew}
           >
@@ -1694,6 +1800,117 @@ export default function CashDistribution({
           )}
         </div>
       </section>
+      {/* Category management */}
+      <section className="cash-section">
+        <h3>Category Management</h3>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-new-category">Add Category</label>
+          <div className="cash-actions">
+            <input id="cash-new-category"
+              value={newCategoryName}
+              maxLength={MAX_CATEGORY_LENGTH}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addCategory();
+              }}
+              placeholder="e.g. Birthday"
+            />
+            <button
+              className="cash-button cash-button-primary"
+              onClick={addCategory}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-search-categories">Search Categories</label>
+          <input id="cash-search-categories"
+            value={categorySearch}
+            onChange={(e) => setCategorySearch(e.target.value)}
+            placeholder="Search categories"
+          />
+        </div>
+
+        <div className="cash-team-list">
+          {[...eventCategories]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .filter((item) =>
+              item.name.toLowerCase().includes(
+                categorySearch.trim().toLowerCase()
+              )
+            )
+            .map((item) => {
+              const used = categoryCounts.get(item.name.toLowerCase()) || 0;
+
+              return (
+                <div className="cash-team-row" key={item.id}>
+                  {editingCategoryId === item.id ? (
+                    <>
+                      <input aria-label="Category name"
+                        value={categoryEditName}
+                        maxLength={MAX_CATEGORY_LENGTH}
+                        onChange={(e) => setCategoryEditName(e.target.value)}
+                      />
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-primary"
+                          onClick={() => saveCategoryEdit(item.id)}
+                        >
+                          Save
+                        </button>
+                        <button
+                          className="cash-button"
+                          onClick={() => setEditingCategoryId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {item.name}{" "}
+                        <span className="cash-muted">
+                          ({used} event{used === 1 ? "" : "s"})
+                        </span>
+                      </strong>
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-small"
+                          onClick={() => {
+                            setEditingCategoryId(item.id);
+                            setCategoryEditName(item.name);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="cash-button cash-button-small cash-button-danger"
+                          onClick={() => void deleteCategory(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+
+          {eventCategories.length === 0 && (
+            <EmptyState
+              compact
+              icon={<Tag size={18} />}
+              title="No categories yet"
+              hint="Add categories like Wedding or Concert to group your events."
+            />
+          )}
+        </div>
+      </section>
+
             {/* EVENT HISTORY */}
       <section className="cash-section">
         <div className="cash-section-head">
@@ -1707,9 +1924,9 @@ export default function CashDistribution({
         </div>
 
         <div className="cash-filter-grid">
-          <input aria-label="Search events by name, location or member"
+          <input aria-label="Search events by name, location, category or member"
             className="cash-input"
-            placeholder="Search event, location, member..."
+            placeholder="Search event, location, category..."
             value={eventSearch}
             onChange={(e) => setEventSearch(e.target.value)}
           />
@@ -1754,6 +1971,20 @@ export default function CashDistribution({
               </option>
             ))}
           </select>
+
+          <select aria-label="Filter by category"
+            className="cash-input"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all">All categories</option>
+            {categoryChoices.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            <option value={NO_CATEGORY}>No category</option>
+          </select>
         </div>
 
         {filteredEvents.length === 0 ? (
@@ -1776,6 +2007,7 @@ export default function CashDistribution({
                 setFilterDate("");
                 setPaymentFilter("all");
                 setTeamFilter("all");
+                setCategoryFilter("all");
               }}
             />
           )
@@ -2216,6 +2448,36 @@ export default function CashDistribution({
           )}
         </div>
       </section>
+      {/* EXPORT (bottom of page) */}
+      <section className="cash-section">
+        <h3>Export</h3>
+        <div className="cash-muted" style={{ marginBottom: 12 }}>
+          Download all events as a spreadsheet or PDF.
+        </div>
+        <div className="cash-actions">
+          <button
+            className="cash-button"
+            onClick={() => void exportCSV()}
+          >
+            Export CSV
+          </button>
+          <button
+            className="cash-button"
+            onClick={() =>
+              void exportCashDistributionExcel(distributions, "All events")
+            }
+          >
+            Export Excel
+          </button>
+          <button
+            className="cash-button"
+            onClick={() => void exportPDF()}
+          >
+            Export PDF
+          </button>
+        </div>
+      </section>
+
             {/* PAYMENT MODAL */}
       {paymentOpen && (
         <div
