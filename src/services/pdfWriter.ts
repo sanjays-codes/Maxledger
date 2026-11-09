@@ -315,6 +315,67 @@ export class PdfWriter {
     this.y += this.lineHeight(8.5) + 2;
   }
 
+  /**
+   * Header card for one event in the all-events report: name and allocated
+   * total, date / category / location, in and out time, and paid / pending.
+   */
+  eventBand(event: {
+    title: string;
+    meta: string;
+    times: string;
+    total: string;
+    paid: string;
+    pending: string;
+  }) {
+    const height = 25;
+    this.ensure(height + 16); // keep the card with the start of its table
+    const left = this.margin + 5;
+    const right = this.margin + this.width - 4;
+
+    this.s.setFillColor(this.colors.statBg);
+    this.s.setDrawColor(this.colors.line);
+    this.s.setLineWidth(0.25);
+    this.s.rect(this.margin, this.y, this.width, height, "FD", 2);
+    this.s.setFillColor(this.colors.accent);
+    this.s.rect(this.margin, this.y, 1.4, height, "F");
+
+    const totalWidth = this.measure(11.5, true)(this.safe(event.total));
+    const titleRoom = this.width - 9 - totalWidth - 4;
+    const title = this.fit(this.safe(event.title), titleRoom, 11.5, true);
+
+    this.drawText(title, left, this.y + 2.8, 11.5, { bold: true });
+    this.drawText(event.total, right, this.y + 2.8, 11.5, {
+      bold: true,
+      color: this.colors.accent,
+      align: "right",
+    });
+
+    const meta = this.fit(this.safe(event.meta), this.width - 9, 8.5, false);
+    this.drawText(meta, left, this.y + 9, 8.5, { color: this.colors.muted });
+    this.drawText(event.times, left, this.y + 13.6, 8.5, { bold: true });
+
+    this.drawText(`Paid ${event.paid}`, left, this.y + 19, 8.5, {
+      bold: true,
+      color: this.colors.income,
+    });
+    this.drawText(`Pending ${event.pending}`, left + 52, this.y + 19, 8.5, {
+      bold: true,
+      color: this.colors.expense,
+    });
+
+    this.y += height + 2;
+  }
+
+  /** Shortens text with "..." so it fits `maxWidth`. */
+  private fit(text: string, maxWidth: number, size: number, bold: boolean): string {
+    const measure = this.measure(size, bold);
+    if (measure(text) <= maxWidth) return text;
+
+    let cut = text.length;
+    while (cut > 1 && measure(`${text.slice(0, cut)}...`) > maxWidth) cut -= 1;
+    return `${text.slice(0, cut)}...`;
+  }
+
   /** Big centered amount (payment receipt). */
   amountBlock(label: string, value: string, fill: string) {
     const height = 26;
