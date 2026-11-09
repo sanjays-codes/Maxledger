@@ -10,6 +10,8 @@ export interface ToastAction {
 
 export interface ToastOptions {
   duration?: number;
+  /** "error" shows a red border and is announced to screen readers at once. */
+  variant?: "info" | "error";
   actions?: ToastAction[];
   /**
    * Called once when this toast goes away for any reason: it timed out, was
@@ -61,7 +63,9 @@ export function showToast(
 
   const toast = document.createElement("div");
 
-  toast.setAttribute("role", "status");
+  const accent = config.variant === "error" ? "#f87171" : "#34d399";
+
+  toast.setAttribute("role", config.variant === "error" ? "alert" : "status");
 
   Object.assign(toast.style, {
     position: "fixed",
@@ -73,7 +77,7 @@ export function showToast(
     borderRadius: "16px",
     background: "#17261d",
     color: "#e8f1ec",
-    border: "1px solid #34d399",
+    border: `1px solid ${accent}`,
     boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
     fontSize: "13px",
     fontWeight: "600",
@@ -107,10 +111,10 @@ export function showToast(
       Object.assign(button.style, {
         flex: "1",
         minHeight: "40px",
-        border: index === 0 ? "0" : "1px solid #34d399",
+        border: index === 0 ? "0" : `1px solid ${accent}`,
         borderRadius: "10px",
-        background: index === 0 ? "#34d399" : "transparent",
-        color: index === 0 ? "#08140e" : "#34d399",
+        background: index === 0 ? accent : "transparent",
+        color: index === 0 ? "#08140e" : accent,
         fontSize: "13px",
         fontWeight: "800",
         cursor: "pointer"
@@ -151,4 +155,9 @@ export function showToast(
   activeOnClose = config.onClose;
 
   hideTimer = setTimeout(() => dismiss(toast), duration);
+}
+
+/** Shows a problem (a failed action or a bad input). Use instead of alert(). */
+export function showError(message: string, duration?: number): void {
+  showToast(message, { variant: "error", duration });
 }
