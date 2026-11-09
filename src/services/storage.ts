@@ -185,7 +185,7 @@ export async function saveData(
 
     if (bytes > CLOUD_SIZE_WARNING_BYTES) {
       showToast(
-        `Your ledger is ${Math.round(bytes / 1024)} KB. Cloud sync stops at about 1000 KB, so export a backup and archive old entries soon.`,
+        `Your ledger is ${Math.round(bytes / 1024)} KB after compression. Cloud sync stops at about 1000 KB, so export a backup and archive old entries soon.`,
         9000
       );
     }
