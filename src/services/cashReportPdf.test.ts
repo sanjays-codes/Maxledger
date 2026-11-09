@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
-import { drawCashDistributionReport, createWriter } from "./pdfDocuments";
+import { drawCashDistributionReport, drawLedgerReport, createWriter } from "./pdfDocuments";
 import type { PdfSurface } from "./pdfSurface";
 
 function fakeSurface() {
@@ -78,5 +78,42 @@ describe("cash distribution PDF", () => {
 
   it("copes with an event that has no team members", () => {
     expect(render([{ ...event, members: [] }])).toContain("No team members");
+  });
+});
+
+describe("ledger report with pending payments", () => {
+  const tx = [
+    { id: "t1", title: "Job", amount: 5000, category: "Work", type: "income" as const, date: "2026-11-02", createdAt: 1, updatedAt: 1 },
+  ];
+
+  const pendingPayments = [
+    {
+      id: "p1", customerName: "Meera", expectedAmount: 2000, expectedDate: "2000-01-01",
+      eventAttendedDate: "1999-12-30", status: "pending" as const, receipts: [], createdAt: 1, updatedAt: 1,
+    },
+  ];
+
+  function draw(withPending: boolean) {
+    const { surface, texts } = fakeSurface();
+    const writer = createWriter(surface, "ledger");
+    drawLedgerReport(writer, {
+      subtitles: ["Report"], transactions: tx, netLabel: "Net", includeMonthly: false,
+      pendingPayments: withPending ? pendingPayments : undefined,
+    });
+    writer.finish();
+    return texts.join("\n");
+  }
+
+  it("lists open pending payments and flags overdue ones", () => {
+    const text = draw(true);
+
+    expect(text).toContain("Pending Payments");
+    expect(text).toContain("Meera");
+    expect(text).toContain("Overdue");
+    expect(text).toContain("Rs. 2,000.00");
+  });
+
+  it("is unchanged when no pending payments are passed", () => {
+    expect(draw(false)).not.toContain("Pending Payments");
   });
 });
