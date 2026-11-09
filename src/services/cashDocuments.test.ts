@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CashDistribution } from "../types";
 import {
+  buildCashDistributionReportHtml,
   buildEventReceiptHtml,
   buildPaymentReceiptHtml,
   paymentReceiptReference
@@ -62,5 +63,26 @@ describe("report and receipt HTML", () => {
     expect(html).toContain("Asha");
     expect(html).toContain("Ravi");
     expect(html).toContain("No payment recorded");
+  });
+});
+
+describe("all-events report HTML", () => {
+  const timed = { ...event, inTime: "09:00", outTime: "18:30", category: "Wedding" };
+  const second = { ...timed, id: "zzz999", eventName: "Birthday" };
+
+  it("shows in/out time and each payment with its date", () => {
+    const html = buildCashDistributionReportHtml([timed], "All events");
+
+    expect(html).toContain("In: 9:00 AM");
+    expect(html).toContain("Out: 6:30 PM");
+    expect(html).toContain("₹2,000");
+    expect(html).toContain("3 Nov 2026");
+    expect(html).toContain("5 Nov 2026");
+    expect(html).toContain("No payment recorded");
+  });
+
+  it("adds an overview table only when there are several events", () => {
+    expect(buildCashDistributionReportHtml([timed], "x")).not.toContain("Events overview");
+    expect(buildCashDistributionReportHtml([timed, second], "x")).toContain("Events overview");
   });
 });
