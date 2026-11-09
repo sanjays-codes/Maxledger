@@ -80,6 +80,14 @@ export interface TeamMember {
   updatedAt: number;
 }
 
+/** A cash distribution event category, managed like a team member. */
+export interface EventCategory {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface DistributionPayment {
   id: string;
   amount: number;
@@ -128,6 +136,8 @@ export interface AppData {
   accounts: UpiAccount[];
   budgets: Budget[];
   teamMembers?: TeamMember[];
+  /** Undefined until first used; then the starter categories are added. */
+  eventCategories?: EventCategory[];
   cashDistributions?: CashDistribution[];
   deletedTransactionIds?: string[];
   /** Set when a backup is restored. The side with the newer value wins the sync outright, so deleted items cannot come back from another device. */
