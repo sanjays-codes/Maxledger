@@ -41,6 +41,7 @@ import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { printFinancialReport } from "./services/report";
+import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { calculateTotals } from "./services/totals";
 import {
   exportTransactionsExcel,
@@ -448,13 +449,9 @@ export default function App() {
     };
 
     const eventAttendedDate = optionalDate("eventAttendedDate");
-    const paymentDate = optionalDate("paymentDate");
 
-    if (
-      (eventAttendedDate && !isValidDateString(eventAttendedDate)) ||
-      (paymentDate && !isValidDateString(paymentDate))
-    ) {
-      setFormError("One of the optional dates is not valid.");
+    if (eventAttendedDate && !isValidDateString(eventAttendedDate)) {
+      setFormError("The event attended date is not valid.");
       return;
     }
 
@@ -473,7 +470,9 @@ export default function App() {
                 type,
                 date,
                 eventAttendedDate,
-                paymentDate,
+                // The form no longer edits this; keep what an existing
+                // entry already has (e.g. set by a pending payment receipt).
+                paymentDate: type === "income" ? item.paymentDate : undefined,
                 updatedAt: now
               }
             : item
@@ -488,7 +487,6 @@ export default function App() {
         type,
         date,
         eventAttendedDate,
-        paymentDate,
         createdAt: now,
         updatedAt: now
       };
@@ -584,6 +582,33 @@ export default function App() {
         ]
       },
       removed.paymentId ? "Payment entry deleted" : "Transaction deleted"
+    );
+  }
+
+  /**
+   * Permanently deletes a pending payment together with the income entries
+   * its received payments created. Undo brings all of it back.
+   */
+  function deletePendingPayment(id: string) {
+    const current = dataRef.current;
+    const removed = current.pendingPayments.find(item => item.id === id);
+
+    if (!removed) return;
+
+    const linkedIds = current.transactions
+      .filter(item => item.paymentId === id)
+      .map(item => item.id);
+
+    applyUndoable(
+      {
+        ...current,
+        pendingPayments: current.pendingPayments.filter(item => item.id !== id),
+        transactions: current.transactions.filter(item => item.paymentId !== id),
+        deletedTransactionIds: [
+          ...new Set([...(current.deletedTransactionIds || []), id, ...linkedIds])
+        ]
+      },
+      "Payment deleted"
     );
   }
 
@@ -988,14 +1013,6 @@ export default function App() {
                     disabled={linkedLock}
                     defaultValue={editingTransaction?.eventAttendedDate || ""}
                   />
-
-                  <label htmlFor="tx-payment-date-optional">Payment date (optional)</label>
-                  <input id="tx-payment-date-optional"
-                    name="paymentDate"
-                    type="date"
-                    disabled={linkedLock}
-                    defaultValue={editingTransaction?.paymentDate || ""}
-                  />
                 </>
               )}
 
@@ -1213,8 +1230,12 @@ export default function App() {
             payments={data.pendingPayments}
             onChange={handlePendingChange}
             onReceive={handleReceive}
+            onDelete={deletePendingPayment}
             onExportExcel={() =>
               void exportPendingPaymentsExcel(data.pendingPayments)
+            }
+            onExportPdf={(items, label) =>
+              void exportPendingPaymentsPdf({ payments: items, label })
             }
           />
         </section>
