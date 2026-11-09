@@ -43,6 +43,22 @@ export const formatTime12 = (value?: string): string => {
   return `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
 };
 
+/**
+ * "9 Nov 2026, 11:47 AM". Always 12-hour with AM/PM, whatever the phone's
+ * language or 24-hour setting, so every export prints times the same way.
+ */
+export const formatDateTime12 = (value: Date = new Date()): string => {
+  const date = value.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const hours = value.getHours();
+  const minutes = String(value.getMinutes()).padStart(2, "0");
+
+  return `${date}, ${hours % 12 || 12}:${minutes} ${hours >= 12 ? "PM" : "AM"}`;
+};
+
 /** Today's date in the device's local time, as YYYY-MM-DD. */
 export const today = (): string => {
   const date = new Date();
