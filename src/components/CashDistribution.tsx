@@ -2,6 +2,12 @@ import "../styles/cash-distribution-premium.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
+import {
+  categoryOptions,
+  CUSTOM_OPTION,
+  MAX_CATEGORY_LENGTH,
+  resolveCategory,
+} from "../services/eventCategories";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
 import { saveFileToDevice } from "../services/files";
 import { savePdfDocument } from "../services/pdf";
@@ -64,6 +70,8 @@ export default function CashDistribution({
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState(today());
   const [location, setLocation] = useState("");
+  const [category, setCategory] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
   const [inTime, setInTime] = useState("");
   const [outTime, setOutTime] = useState("");
   const [notes, setNotes] = useState("");
@@ -222,6 +230,11 @@ export default function CashDistribution({
     eventCount: periodEvents.length,
   }), [periodEvents]);
   
+  const categoryChoices = useMemo(
+    () => categoryOptions(distributions),
+    [distributions]
+  );
+
   const filteredEvents = useMemo(
     () => distributions.filter((event) => {
       const query = eventSearch.trim().toLowerCase();
@@ -229,7 +242,8 @@ export default function CashDistribution({
       const matchesName =
         !query ||
         event.eventName.toLowerCase().includes(query) ||
-        (event.location || "").toLowerCase().includes(query);
+        (event.location || "").toLowerCase().includes(query) ||
+        (event.category || "").toLowerCase().includes(query);
 
       const matchesDate =
         !filterDate || event.eventAttendedDate === filterDate;
@@ -316,6 +330,8 @@ export default function CashDistribution({
     setEventName("");
     setEventDate(today());
     setLocation("");
+    setCategory("");
+    setCustomCategory("");
     setInTime("");
     setOutTime("");
     setNotes("");
@@ -411,6 +427,8 @@ export default function CashDistribution({
     setEventName(event.eventName);
     setEventDate(event.eventAttendedDate || today());
     setLocation(event.location || "");
+    setCategory(event.category || "");
+    setCustomCategory("");
     setInTime(event.inTime || "");
     setOutTime(event.outTime || "");
     setNotes(event.notes || "");
@@ -441,6 +459,11 @@ export default function CashDistribution({
 
     if (!eventDate) {
       showToast("Choose the event date.");
+      return;
+    }
+
+    if (category === CUSTOM_OPTION && !customCategory.trim()) {
+      showToast("Enter a name for the custom category, or pick another one.");
       return;
     }
 
@@ -527,6 +550,7 @@ export default function CashDistribution({
       eventName: eventName.trim(),
       eventAttendedDate: eventDate,
       location: location.trim() || undefined,
+      category: resolveCategory(category, customCategory, categoryChoices),
       inTime: inTime || undefined,
       outTime: outTime || undefined,
       members,
@@ -1411,6 +1435,31 @@ export default function CashDistribution({
               </div>
 
               <div className="cash-field">
+                <label htmlFor="cash-category">Category (optional)</label>
+                <select id="cash-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="">No category</option>
+                  {categoryChoices.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                  <option value={CUSTOM_OPTION}>+ Custom category…</option>
+                </select>
+
+                {category === CUSTOM_OPTION && (
+                  <input id="cash-custom-category"
+                    aria-label="Custom category name"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                    maxLength={MAX_CATEGORY_LENGTH}
+                    placeholder="e.g. Product launch"
+                    autoFocus
+                  />
+                )}
+              </div>
+
+              <div className="cash-field">
                 <label htmlFor="cash-in-time">In Time</label>
                 <input id="cash-in-time"
                   type="time"
@@ -1747,6 +1796,7 @@ export default function CashDistribution({
 
                       <div className="cash-event-meta">
                         <span>{formatDate(event.eventAttendedDate)}</span>
+                        {event.category && <span>🏷 {event.category}</span>}
                         {event.location && <span>📍 {event.location}</span>}
                         {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
                         {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
