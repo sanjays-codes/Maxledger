@@ -5,6 +5,7 @@
 import type {
   AppData,
   CashDistribution,
+  PendingPayment,
   DistributionMember,
   DistributionPayment,
 } from "../types";
@@ -28,6 +29,13 @@ import {
   paymentReceiptReference,
 } from "./cashDocuments";
 import { THEMES, type ReportTheme } from "./reportTemplate";
+import {
+  PENDING_STATUS_LABELS,
+  receivedTotal,
+  remainingAmount,
+  type PendingStatusKey,
+} from "./pendingMath";
+import { summarizePending } from "./pendingSummary";
 import { calculateTotals } from "./totals";
 
 export type PdfDocument = (writer: PdfWriter) => void;
@@ -62,16 +70,25 @@ export interface LedgerReportOptions {
   transactions: AppData["transactions"];
   netLabel: string;
   includeMonthly: boolean;
+  /** When given, the report shows what is still waiting to be collected. */
+  pendingPayments?: PendingPayment[];
 }
+
+const PENDING_COLORS: Partial<Record<PendingStatusKey, string>> = {
+  overdue: "#b53b3b",
+  partially_paid: "#b7791f",
+};
 
 export function drawLedgerReport(
   w: PdfWriter,
-  { subtitles, transactions, netLabel, includeMonthly }: LedgerReportOptions
+  { subtitles, transactions, netLabel, includeMonthly, pendingPayments }: LedgerReportOptions
 ): void {
   const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
   const totals = calculateTotals(sorted);
 
   w.titleBlock(subtitles);
+
+  const pending = pendingPayments ? summarizePending(pendingPayments) : null;
 
   w.summaryCards(
     [
@@ -79,6 +96,16 @@ export function drawLedgerReport(
       { label: "Total expenses", value: moneyFixed(totals.expenses), tone: "expense" },
       { label: netLabel, value: moneyFixed(totals.savings) },
       { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` },
+      ...(pending
+        ? [
+            { label: "Pending to collect", value: moneyFixed(pending.outstanding) },
+            {
+              label: "Overdue",
+              value: moneyFixed(pending.overdueAmount),
+              tone: pending.overdueAmount > 0 ? ("expense" as const) : undefined,
+            },
+          ]
+        : []),
     ],
     2
   );
@@ -115,6 +142,55 @@ export function drawLedgerReport(
         ],
         rows
       );
+  }
+
+  if (pending) {
+    w.heading("Pending Payments");
+
+    if (pending.open.length === 0) {
+      w.paragraph("Nothing is waiting to be collected.");
+    } else {
+      w.paragraph(
+        `Status as of ${formatDate(today())} (not limited to the report period). ` +
+          `${pending.open.length} ${pending.open.length === 1 ? "payment" : "payments"} open, ` +
+          `${moneyFixed(pending.outstanding)} to collect` +
+          (pending.overdueCount > 0
+            ? `, ${pending.overdueCount} overdue (${moneyFixed(pending.overdueAmount)}).`
+            : "."),
+        w.colors.muted,
+        9
+      );
+
+      w.table(
+        [
+          { header: "Customer", weight: 21 },
+          { header: "Event date", weight: 13 },
+          { header: "Expected on", weight: 13 },
+          { header: "Expected", weight: 14, align: "right" },
+          { header: "Received", weight: 13, align: "right" },
+          { header: "Remaining", weight: 14, align: "right" },
+          { header: "Status", weight: 12 },
+        ],
+        pending.open.map((item) => {
+          const status = pending.statusOf(item);
+
+          return [
+            { text: item.customerName, bold: true },
+            item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
+            item.expectedDate ? formatDate(item.expectedDate) : "—",
+            moneyFixed(item.expectedAmount),
+            { text: moneyFixed(receivedTotal(item)), color: w.colors.income },
+            { text: moneyFixed(remainingAmount(item)), bold: true },
+            {
+              text: PENDING_STATUS_LABELS[status],
+              bold: true,
+              color: PENDING_COLORS[status],
+            },
+          ];
+        }),
+        { size: 8 }
+      );
+    }
   }
 
   w.heading("Spending by Category");
