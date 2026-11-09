@@ -12,6 +12,7 @@ import {
   eventAllocated,
   eventPaid,
   eventPending,
+  eventStatus,
   memberPaid,
   memberPending,
   memberStatus,
@@ -20,7 +21,12 @@ import {
 import { formatDate, formatTime12, money, moneyFixed, today } from "./format";
 import { PdfWriter, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
-import { eventReceiptReference, paymentReceiptReference } from "./cashDocuments";
+import {
+  eventReceiptReference,
+  eventTimesLabel,
+  paymentHistoryLines,
+  paymentReceiptReference,
+} from "./cashDocuments";
 import { THEMES, type ReportTheme } from "./reportTemplate";
 import { calculateTotals } from "./totals";
 
@@ -170,13 +176,32 @@ export function drawLedgerReport(
 
 /* ---------- Cash distribution ---------- */
 
-const MEMBER_COLUMNS = [
-  { header: "Team Member", weight: 30 },
-  { header: "Allocated", weight: 17, align: "right" as const },
-  { header: "Paid", weight: 17, align: "right" as const },
-  { header: "Pending", weight: 17, align: "right" as const },
-  { header: "Status", weight: 19 },
+const OVERVIEW_COLUMNS = [
+  { header: "Event", weight: 22 },
+  { header: "Date", weight: 13 },
+  { header: "In", weight: 9 },
+  { header: "Out", weight: 9 },
+  { header: "Allocated", weight: 13, align: "right" as const },
+  { header: "Paid", weight: 13, align: "right" as const },
+  { header: "Pending", weight: 13, align: "right" as const },
+  { header: "Status", weight: 8 },
 ];
+
+const MEMBER_COLUMNS = [
+  { header: "Team Member", weight: 19 },
+  { header: "Allocated", weight: 13, align: "right" as const },
+  { header: "Paid", weight: 13, align: "right" as const },
+  { header: "Pending", weight: 13, align: "right" as const },
+  { header: "Payment History", weight: 30 },
+  { header: "Status", weight: 12 },
+];
+
+const STATUS_COLORS = {
+  paid: "#0f7a46",
+  partial: "#b7791f",
+  unpaid: "#b53b3b",
+  all: "#5b6475",
+} as const;
 
 export function drawCashDistributionReport(
   w: PdfWriter,
@@ -189,32 +214,78 @@ export function drawCashDistributionReport(
     pending: source.reduce((sum, event) => sum + eventPending(event), 0),
   };
 
-  w.banner(`Cash Distribution Report - ${label} - ${today()}`, "#101b35", "#ffffff", "#c1cbe0");
+  w.banner(
+    `Cash Distribution Report - ${label} - ${today()}`,
+    "#101b35",
+    "#ffffff",
+    "#c1cbe0"
+  );
 
   w.summaryCards([
     { label: "Total Allocated", value: money(totals.allocated) },
-    { label: "Total Paid", value: money(totals.paid) },
-    { label: "Total Pending", value: money(totals.pending) },
+    { label: "Total Paid", value: money(totals.paid), tone: "income" },
+    { label: "Total Pending", value: money(totals.pending), tone: "expense" },
   ]);
 
+  // A quick overview first, so the whole period reads at a glance.
+  if (source.length > 1) {
+    w.heading(`Events overview (${source.length})`, false);
+
+    w.table(
+      OVERVIEW_COLUMNS,
+      source.map((event) => {
+        const status = eventStatus(event);
+
+        return [
+          { text: event.eventName, bold: true },
+          formatDate(event.eventAttendedDate),
+          formatTime12(event.inTime) || "-",
+          formatTime12(event.outTime) || "-",
+          money(eventAllocated(event)),
+          money(eventPaid(event)),
+          money(eventPending(event)),
+          { text: statusLabel(status), bold: true, color: STATUS_COLORS[status] },
+        ];
+      }),
+      { size: 8 }
+    );
+
+    w.heading("Event details", false);
+  }
+
   for (const event of source) {
-    w.panelHeading(
-      event.eventName,
-      [formatDate(event.eventAttendedDate), event.category, event.location]
+    w.eventBand({
+      title: event.eventName,
+      meta: [formatDate(event.eventAttendedDate), event.category, event.location]
         .filter(Boolean)
         .join(" - "),
-      money(eventAllocated(event))
-    );
+      times: eventTimesLabel(event),
+      total: `Allocated ${money(eventAllocated(event))}`,
+      paid: money(eventPaid(event)),
+      pending: money(eventPending(event)),
+    });
 
     w.table(
       MEMBER_COLUMNS,
-      event.members.map((member) => [
-        member.memberName,
-        money(member.allocatedAmount),
-        money(memberPaid(member)),
-        money(memberPending(member)),
-        statusLabel(memberStatus(member)),
-      ])
+      event.members.length
+        ? event.members.map((member) => {
+            const history = paymentHistoryLines(member);
+            const status = memberStatus(member);
+
+            return [
+              { text: member.memberName, bold: true },
+              money(member.allocatedAmount),
+              money(memberPaid(member)),
+              money(memberPending(member)),
+              {
+                text: history.length ? history.join("\n") : "No payment recorded",
+                color: w.colors.muted,
+              },
+              { text: statusLabel(status), bold: true, color: STATUS_COLORS[status] },
+            ];
+          })
+        : [["No team members", "", "", "", "", ""]],
+      { size: 8 }
     );
   }
 
