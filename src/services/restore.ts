@@ -7,6 +7,7 @@ import type {
   DashboardWidgetId,
   DistributionMember,
   DistributionPayment,
+  EventCategory,
   PaymentReceipt,
   PaymentStatus,
   PendingPayment,
@@ -34,6 +35,7 @@ export interface BackupSummary {
   budgets: number;
   accounts: number;
   teamMembers: number;
+  eventCategories: number;
   cashDistributions: number;
 }
 
@@ -331,6 +333,20 @@ function checkTeamMember(item: Obj, now: number): TeamMember | string {
   };
 }
 
+function checkEventCategory(item: Obj, now: number): EventCategory | string {
+  if (!nonEmptyString(item.id)) return "missing id";
+  if (!nonEmptyString(item.name)) return "missing name";
+
+  const created = timestampOr(item.createdAt, now);
+
+  return {
+    id: item.id,
+    name: item.name.trim().slice(0, 40),
+    createdAt: created,
+    updatedAt: timestampOr(item.updatedAt, created)
+  };
+}
+
 function checkDistributionPayments(
   raw: unknown,
   issues: Collector,
@@ -490,6 +506,12 @@ export function validateAppData(raw: unknown): ValidatedBackup {
   const accounts = collect("Account", raw.accounts, issues, checkAccount);
   const budgets = collect("Budget", raw.budgets, issues, checkBudget);
   const teamMembers = collect("Team member", raw.teamMembers, issues, checkTeamMember);
+  // Old backups have no category list: leave it undefined so the starter
+  // categories are added when the data is loaded.
+  const eventCategories =
+    raw.eventCategories === undefined
+      ? undefined
+      : collect("Event category", raw.eventCategories, issues, checkEventCategory);
   const cashDistributions = collect(
     "Event",
     raw.cashDistributions,
@@ -523,6 +545,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     ...accounts.map(item => item.id),
     ...budgets.map(item => item.id),
     ...teamMembers.map(item => item.id),
+    ...(eventCategories || []).map(item => item.id),
     ...cashDistributions.map(item => item.id)
   ]);
 
@@ -545,6 +568,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     accounts,
     budgets,
     teamMembers,
+    eventCategories,
     cashDistributions,
     deletedTransactionIds,
     dashboardPreferences: checkPreferences(raw.dashboardPreferences),
@@ -560,6 +584,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
       budgets: budgets.length,
       accounts: accounts.length,
       teamMembers: teamMembers.length,
+      eventCategories: (eventCategories || []).length,
       cashDistributions: cashDistributions.length
     },
     issues: issues.finish(),
