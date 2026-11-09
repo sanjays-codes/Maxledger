@@ -200,7 +200,9 @@ export function drawCashDistributionReport(
   for (const event of source) {
     w.panelHeading(
       event.eventName,
-      [formatDate(event.eventAttendedDate), event.location].filter(Boolean).join(" - "),
+      [formatDate(event.eventAttendedDate), event.category, event.location]
+        .filter(Boolean)
+        .join(" - "),
       money(eventAllocated(event))
     );
 
@@ -300,6 +302,7 @@ export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
       `In Time: ${formatTime12(event.inTime) || "—"}`,
       `Out Time: ${formatTime12(event.outTime) || "—"}`,
       `Location: ${event.location || "—"}`,
+      ...(event.category ? [`Category: ${event.category}`] : []),
     ],
     RECEIPT_TINT
   );
