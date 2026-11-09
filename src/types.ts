@@ -102,6 +102,8 @@ export interface CashDistribution {
   eventName: string;
   eventAttendedDate: string;
   location?: string;
+  /** Optional label such as "Wedding". Can be one of the presets or custom. */
+  category?: string;
   inTime?: string;
   outTime?: string;
   members: DistributionMember[];
