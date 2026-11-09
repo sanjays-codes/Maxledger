@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+android
+ios
+package-lock.json
+google-services.json
+assets
+*.css
