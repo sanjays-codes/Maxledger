@@ -143,6 +143,8 @@ const BASE_CSS = `
   .panel-heading p { margin: 0; color: var(--muted); font-size: 12px; }
   .panel-total { font-weight: bold; color: var(--accent); }
   .panel table { margin: 0; }
+  .panel-heading p + p { margin-top: 3px; }
+  td.history { color: var(--muted); font-size: 11px; line-height: 1.5; }
 
   /* Receipt sheet */
   .sheet {
