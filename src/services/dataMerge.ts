@@ -1,4 +1,5 @@
 import type { AppData, Category, DashboardPreferences } from "../types";
+import { ensureEventCategories } from "./eventCategories";
 
 /**
  * Pure data helpers used when syncing: validate the shape of stored data,
@@ -57,7 +58,16 @@ export function migrateData(data: AppData): AppData {
       : [],
     deletedTransactionIds: Array.isArray(data.deletedTransactionIds)
       ? data.deletedTransactionIds
-      : []
+      : [],
+    eventCategories: ensureEventCategories({
+      eventCategories: data.eventCategories,
+      cashDistributions: Array.isArray(data.cashDistributions)
+        ? data.cashDistributions
+        : [],
+      deletedTransactionIds: Array.isArray(data.deletedTransactionIds)
+        ? data.deletedTransactionIds
+        : []
+    })
   };
 }
 
@@ -130,6 +140,17 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
     teamMembers: keep(
       mergeRecords(local.teamMembers || [], cloud.teamMembers || [])
     ),
+    // Left undefined when neither side has saved a list yet, so the starter
+    // categories are added once, by migrateData.
+    eventCategories:
+      local.eventCategories === undefined && cloud.eventCategories === undefined
+        ? undefined
+        : keep(
+            mergeRecords(
+              local.eventCategories || [],
+              cloud.eventCategories || []
+            )
+          ),
     cashDistributions: keep(
       mergeRecords(
         local.cashDistributions || [],
