@@ -1,24 +1,36 @@
 
 import { useRef, useState, type FormEvent } from "react";
-import { Plus, Wallet, CheckCircle, X, Search } from "lucide-react";
+import { Plus, Wallet, CheckCircle, X, Search, Trash2 } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
+import {
+  outstandingAmount,
+  pendingStatusKey,
+  receivedTotal,
+  remainingAmount
+} from "../services/pendingMath";
 
 interface Props {
   payments: PendingPayment[];
   onChange: (payments: PendingPayment[]) => void;
   onReceive: (paymentId: string, receipt: PaymentReceipt) => void;
+  /** Permanently removes a pending payment and the income it created. */
+  onDelete: (paymentId: string) => void;
   onExportExcel?: () => void;
+  /** Receives the payments currently shown and a label describing the filters. */
+  onExportPdf?: (payments: PendingPayment[], label: string) => void;
 }
 
 export default function PendingPayments({
   payments,
   onChange,
   onReceive,
-  onExportExcel
+  onDelete,
+  onExportExcel,
+  onExportPdf
 }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [receivingId, setReceivingId] = useState<string | null>(null);
@@ -27,31 +39,8 @@ export default function PendingPayments({
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
 
-  const receivedTotal = (payment: PendingPayment) =>
-    payment.receipts.reduce((sum, receipt) => sum + receipt.amount, 0);
-
-  // Rounded to paise so decimal drift (0.1 + 0.2) never leaves a fake balance.
-  const remaining = (payment: PendingPayment) =>
-    Math.max(
-      0,
-      Math.round((payment.expectedAmount - receivedTotal(payment)) * 100) / 100
-    );
-
-  const getStatus = (payment: PendingPayment) => {
-    if (payment.status === "cancelled") return "cancelled";
-    if (remaining(payment) === 0) return "paid";
-    if (receivedTotal(payment) > 0) return "partially_paid";
-
-        const todayLocal = new Date(
-      Date.now() - new Date().getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-
-    if (payment.expectedDate && payment.expectedDate < todayLocal) {
-      return "overdue";
-    }
-
-    return "pending";
-  };
+  const remaining = remainingAmount;
+  const getStatus = (payment: PendingPayment) => pendingStatusKey(payment);
 
   const money = (amount: number) =>
     `₹${amount.toLocaleString("en-IN", {
@@ -150,6 +139,30 @@ export default function PendingPayments({
     ));
   }
 
+  async function deletePayment(id: string) {
+    const payment = payments.find(item => item.id === id);
+    if (!payment) return;
+
+    const count = payment.receipts.length;
+
+    const message = count > 0
+      ? `Permanently delete the payment for ${payment.customerName}? ` +
+        `This also removes its ${count} received payment${count === 1 ? "" : "s"} ` +
+        `and the matching income ${count === 1 ? "entry" : "entries"} from your transactions.`
+      : `Permanently delete the payment for ${payment.customerName}?`;
+
+    const confirmed = await confirmAction(message, {
+      title: "Delete payment",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep",
+      danger: true
+    });
+
+    if (!confirmed) return;
+
+    onDelete(id);
+  }
+
   // A payment belongs to the month of its expected receiving date. If that is
   // not set it falls back to the event date, then to the day it was added.
   const referenceDate = (payment: PendingPayment) =>
@@ -209,6 +222,15 @@ export default function PendingPayments({
     payment => filter === "all" || getStatus(payment) === filter
   );
 
+  // Describes what is on screen so the PDF header says what it contains.
+  const exportLabel = [
+    filter === "all" ? "All payments" : statusLabels[filter as (typeof statusOrder)[number]],
+    datePreset === "all"
+      ? ""
+      : RANGE_PRESETS.find(preset => preset.id === datePreset)?.label || "",
+    query ? `Search "${search.trim()}"` : ""
+  ].filter(Boolean).join(" · ");
+
   return (
     <section className="pending-module">
       <div className="pending-heading">
@@ -232,13 +254,20 @@ export default function PendingPayments({
         </button>
       )}
 
+      {onExportPdf && (
+        <button
+          type="button"
+          className="excel-export-button"
+          onClick={() => onExportPdf(filteredPayments, exportLabel)}
+          disabled={filteredPayments.length === 0}
+        >
+          ↓ Export PDF
+        </button>
+      )}
+
       <div className="pending-summary">
         <span>Outstanding amount</span>
-        <h2>
-          {money(payments
-            .filter(item => !["paid", "cancelled"].includes(getStatus(item)))
-            .reduce((sum, item) => sum + remaining(item), 0))}
-        </h2>
+        <h2>{money(outstandingAmount(payments))}</h2>
       </div>
 
       {showForm && (
@@ -383,6 +412,17 @@ export default function PendingPayments({
                   </button>
                 </div>
               )}
+
+              <div className="pending-actions">
+                <button
+                  type="button"
+                  className="cancel-button"
+                  aria-label={`Delete payment for ${payment.customerName}`}
+                  onClick={() => deletePayment(payment.id)}
+                >
+                  <Trash2 size={15} /> Delete
+                </button>
+              </div>
 
               {receivingId === payment.id && (
                 <form className="transaction-form" onSubmit={receivePayment}>
