@@ -8,7 +8,10 @@ import {
   signInWithPopup,
   signInWithCredential,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  deleteUser,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup
 } from "firebase/auth";
 
 import { Capacitor } from "@capacitor/core";
@@ -28,7 +31,8 @@ import {
   query,
   orderBy,
   limit,
-  deleteDoc
+  deleteDoc,
+  writeBatch
 } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -353,4 +357,83 @@ export async function restoreCloudBackup(
   });
 
   return restoredData;
+}
+
+/**
+ * Asks the person to sign in with Google again. Deleting an account is
+ * sensitive, so we always confirm it is really them (and Firebase requires a
+ * recent sign-in for it anyway). Throws if they cancel.
+ */
+async function reauthenticateWithGoogle() {
+  const user = auth.currentUser;
+
+  if (!user) throw new Error("You are not signed in.");
+
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle({
+      skipNativeAuth: true,
+      useCredentialManager: false
+    });
+
+    const idToken = result.credential?.idToken;
+
+    if (!idToken) {
+      throw new Error("Google sign-in did not return an ID token.");
+    }
+
+    await reauthenticateWithCredential(
+      user,
+      GoogleAuthProvider.credential(idToken)
+    );
+
+    return;
+  }
+
+  await reauthenticateWithPopup(user, googleProvider);
+}
+
+/**
+ * Permanently deletes this account's cloud data: every backup, the ledger
+ * document, and finally the sign-in account itself. Returns the uid so the
+ * caller can wipe the matching data stored on this device.
+ *
+ * Order matters. Re-authentication comes first so a cancelled or failed
+ * sign-in leaves everything untouched. The sign-in account is removed last,
+ * because after that Firestore no longer accepts our requests.
+ */
+export async function deleteAccountAndCloudData(): Promise<string> {
+  const user = auth.currentUser;
+
+  if (!user) throw new Error("You are not signed in.");
+
+  const userId = user.uid;
+
+  await reauthenticateWithGoogle();
+
+  const backupsRef = collection(db, "users", userId, "backups");
+
+  // Firestore allows 500 writes per batch. Repeat until none are left.
+  for (;;) {
+    const snapshot = await getDocs(query(backupsRef, limit(400)));
+
+    if (snapshot.empty) break;
+
+    const batch = writeBatch(db);
+    snapshot.docs.forEach(item => batch.delete(item.ref));
+    await batch.commit();
+  }
+
+  await deleteDoc(doc(db, "users", userId));
+
+  await deleteUser(user);
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await FirebaseAuthentication.signOut();
+    } catch {
+      // The account is already gone; a failed native sign-out is harmless.
+    }
+  }
+
+  return userId;
 }
