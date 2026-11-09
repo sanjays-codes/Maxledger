@@ -1,5 +1,4 @@
-
-name: Build MaxLedger Android APK
+name: Build MaxLedger Android (release)
 
 on:
   push:
@@ -12,9 +11,11 @@ permissions:
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+  # Increases on every run. Google Play needs each upload to have a higher number.
+  VERSION_CODE: ${{ github.run_number }}
 
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,6 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - uses: actions/setup-java@v4
         with:
@@ -36,13 +38,47 @@ jobs:
           ls "$ANDROID_HOME/build-tools"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
 
       - name: Build web app
         run: npm run build
 
+      - name: Check release signing secrets
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Release signing secrets are missing::ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are not all set. Building a DEBUG APK instead. It is signed with a temporary key, so Google sign-in will not work and it cannot be uploaded to Google Play. See docs/ANDROID_SIGNING.md."
+          fi
+
+      - name: Decode release keystore
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/maxledger-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          echo "MAXLEDGER_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Set version and release signing
+        run: node scripts/configure-android.mjs
 
       - name: Allow opening exported files (FileProvider paths)
         run: |
@@ -57,7 +93,7 @@ jobs:
               <external-path name="external" path="." />
           </paths>
           XML
-      
+
       - name: Generate MaxLedger app icon
         run: npx --yes @capacitor/assets generate --android
 
@@ -72,34 +108,63 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Prepare Android signing key directory
-        run: mkdir -p "$HOME/.config/.android"
+      - name: Build release APK and AAB
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          MAXLEDGER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MAXLEDGER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MAXLEDGER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
 
-      - name: Restore persistent Android debug key
-        uses: actions/cache@v4
-        with:
-          path: ~/.config/.android/debug.keystore
-          key: maxledger-android-debug-keystore-v2
+      - name: Print signing fingerprints (add these to Firebase)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          MAXLEDGER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MAXLEDGER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MAXLEDGER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          ./gradlew signingReport | grep -E "^(Variant|Config|SHA1|SHA-256):" || true
 
-      - name: Build APK
+      - name: Name release files
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          mkdir -p dist-android
+          cp android/app/build/outputs/apk/release/app-release.apk dist-android/Maxledger-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist-android/Maxledger-release.aab
+
+      - name: Build debug APK (fallback, no release signing)
+        if: steps.signing.outputs.signed != 'true'
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          mkdir -p ../dist-android
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist-android/Maxledger-debug.apk
 
-      - name: Generate signing fingerprints
-        run: |
-          cd android
-          ./gradlew signingReport
-
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/Maxledger.apk
-
-      - name: Upload APK
+      - name: Upload release files
+        if: steps.signing.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Maxledger-APK
-          path: android/app/build/outputs/apk/debug/Maxledger.apk
+          name: Maxledger-release
+          path: |
+            dist-android/Maxledger-release.apk
+            dist-android/Maxledger-release.aab
           if-no-files-found: error
           retention-days: 30
-          
+
+      - name: Upload debug APK
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maxledger-debug-APK
+          path: dist-android/Maxledger-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maxledger-release.jks"
