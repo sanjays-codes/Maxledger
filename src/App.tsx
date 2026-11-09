@@ -19,6 +19,7 @@ import EmptyState from "./components/EmptyState";
 import Skeleton from "./components/Skeleton";
 
 import { loadData, saveData } from "./services/storage";
+import { ensureEventCategories } from "./services/eventCategories";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
   DashboardPreferences, CashDistribution as DistributionRecord
@@ -145,6 +146,7 @@ export default function App() {
             ...saved,
             budgets: saved.budgets || [],
             teamMembers: saved.teamMembers || [],
+            eventCategories: saved.eventCategories,
             cashDistributions: saved.cashDistributions || []
           });
           setLoaded(true);
@@ -1306,6 +1308,23 @@ export default function App() {
           <CashDistribution
             distributions={data.cashDistributions || []}
             teamMembers={data.teamMembers || []}
+            eventCategories={ensureEventCategories(data)}
+            onCategoriesChange={(categories, distributions) =>
+              setData(current => ({
+                ...current,
+                eventCategories: categories,
+                cashDistributions: distributions,
+                deletedTransactionIds: withDeleted(
+                  { ...current, deletedTransactionIds: withDeleted(
+                      current,
+                      ensureEventCategories(current),
+                      categories
+                    ) },
+                  current.cashDistributions,
+                  distributions
+                )
+              }))
+            }
                         onDistributionsChange={handleDistributionsChange}
                         onTeamMembersChange={items =>
               setData(current => ({
@@ -1337,6 +1356,7 @@ export default function App() {
                 ...restoredData,
                 budgets: restoredData.budgets || [],
                 teamMembers: restoredData.teamMembers || [],
+                eventCategories: restoredData.eventCategories,
                 cashDistributions: restoredData.cashDistributions || [],
                 deletedTransactionIds:
                   restoredData.deletedTransactionIds || []
