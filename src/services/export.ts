@@ -1,6 +1,7 @@
 
 import type { Transaction } from "../types";
 import { saveFileToDevice } from "./files";
+import { showError, showToast } from "./toast";
 
 function escapeCSV(value: unknown): string {
   const text = String(value ?? "");
@@ -11,7 +12,7 @@ export async function exportTransactionsCSV(
   transactions: Transaction[]
 ): Promise<void> {
   if (!transactions.length) {
-    alert("No transactions available to export.");
+    showToast("No transactions available to export.");
     return;
   }
 
@@ -54,6 +55,6 @@ export async function exportTransactionsCSV(
     );
   } catch (error) {
     console.error("CSV export failed:", error);
-    alert("Unable to export CSV. Please try again.");
+    showError("Unable to export CSV. Please try again.");
   }
 }
