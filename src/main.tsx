@@ -6,6 +6,7 @@ import GoogleAuth from "./components/GoogleAuth";
 import WelcomeScreen from "./components/WelcomeScreen";
 import { Preferences } from "@capacitor/preferences";
 import { auth, onAuthStateChanged } from "./services/firebase";
+import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles.css";
 import "./styles/premium-ui.css";
