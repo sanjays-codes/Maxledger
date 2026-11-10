@@ -1,8 +1,5 @@
-
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-
 :root {
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
   color: #edf5ef;
   background: #090d0b;
   font-synthesis: none;
@@ -2013,7 +2010,7 @@ select:focus-visible {
   margin: 0 auto;
   padding: 24px;
   color: var(--cash-text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .cash-page *,
