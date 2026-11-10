@@ -21,6 +21,9 @@
   --amber: #f5b94a;
   --blue: #6aa7ff;
 
+  /* Typography */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
   /* Shape */
   --radius-sm: 10px;
   --radius-md: 14px;
