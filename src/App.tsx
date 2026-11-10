@@ -88,6 +88,16 @@ type Tab =
   | "distribution"
   | "backups";
 
+const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
+  { id: "home", label: "Home", Icon: LayoutDashboard },
+  { id: "pending", label: "Pending", Icon: Clock },
+  { id: "categories", label: "Categories", Icon: Tags },
+  { id: "budgets", label: "Budgets", Icon: Wallet },
+  { id: "analytics", label: "Analytics", Icon: BarChart3 },
+  { id: "distribution", label: "Distribution", Icon: Users },
+  { id: "backups", label: "Backups", Icon: Download }
+];
+
 type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
 
 const SYNC_LABELS: Record<SyncState, string> = {
@@ -1376,75 +1386,18 @@ export default function App() {
       </footer>
 
       <nav className="bottom-nav" aria-label="Main">
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "home" ? "active" : ""}`}
-          aria-current={activeTab === "home" ? "page" : undefined}
-          onClick={() => setActiveTab("home")}
-        >
-          <LayoutDashboard />
-          <span>Home</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "pending" ? "active" : ""}`}
-          aria-current={activeTab === "pending" ? "page" : undefined}
-          onClick={() => setActiveTab("pending")}
-        >
-          <Clock />
-          <span>Pending</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "categories" ? "active" : ""}`}
-          aria-current={activeTab === "categories" ? "page" : undefined}
-          onClick={() => setActiveTab("categories")}
-        >
-          <Tags />
-          <span>Categories</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "budgets" ? "active" : ""}`}
-          aria-current={activeTab === "budgets" ? "page" : undefined}
-          onClick={() => setActiveTab("budgets")}
-        >
-          <Wallet />
-          <span>Budgets</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "analytics" ? "active" : ""}`}
-          aria-current={activeTab === "analytics" ? "page" : undefined}
-          onClick={() => setActiveTab("analytics")}
-        >
-          <BarChart3 />
-          <span>Analytics</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "distribution" ? "active" : ""}`}
-          aria-current={activeTab === "distribution" ? "page" : undefined}
-          onClick={() => setActiveTab("distribution")}
-        >
-          <Users />
-          <span>Distribution</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "backups" ? "active" : ""}`}
-          aria-current={activeTab === "backups" ? "page" : undefined}
-          onClick={() => setActiveTab("backups")}
-        >
-          <Download />
-          <span>Backups</span>
-        </button>
+        {NAV_TABS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`nav-item ${activeTab === id ? "active" : ""}`}
+            aria-current={activeTab === id ? "page" : undefined}
+            onClick={() => setActiveTab(id)}
+          >
+            <Icon />
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
     </main>
   );
