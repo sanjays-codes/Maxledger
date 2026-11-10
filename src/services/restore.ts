@@ -15,6 +15,7 @@ import type {
   Transaction,
   UpiAccount
 } from "../types";
+import { formatDateTime12 } from "./format";
 
 /**
  * Backup validation.
@@ -649,12 +650,7 @@ export function describeBackup(
     const date = new Date(backup.exportedAt);
 
     if (!Number.isNaN(date.getTime())) {
-      lines.push(
-        `Backup from ${date.toLocaleString([], {
-          dateStyle: "medium",
-          timeStyle: "short"
-        })}`
-      );
+      lines.push(`Backup from ${formatDateTime12(date)}`);
     }
   }
 
