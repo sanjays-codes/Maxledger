@@ -18,6 +18,7 @@ import Skeleton from "./Skeleton";
 import { describeBackup, validateAppData } from "../services/restore";
 import { recordBackup } from "../services/backupReminder";
 import { deleteAccountPermanently } from "../services/accountDeletion";
+import { formatDateTime12 } from "../services/format";
 
 type BackupItem = {
   id: string;
@@ -55,10 +56,7 @@ function formatBackupDate(value: unknown) {
 
   if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
 
-  return date.toLocaleString([], {
-    dateStyle: "medium",
-    timeStyle: "short"
-  });
+  return formatDateTime12(date);
 }
 
 function isAppData(value: unknown): value is AppData {
