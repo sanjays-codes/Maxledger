@@ -208,3 +208,25 @@ summary:focus-visible,
   }
 }
 
+
+/* =========================================
+   Typography: aligned numbers
+========================================= */
+.premium-balance-amount,
+.premium-balance-stats,
+.premium-stat,
+.transaction-row strong,
+.premium-pending-amount,
+.pending-amounts,
+.cash-stat,
+.cash-member-amounts,
+.backup-stat,
+.category-total,
+.transaction-row .amount,
+.amount,
+.income,
+.expense,
+td,
+th {
+  font-variant-numeric: tabular-nums;
+}
