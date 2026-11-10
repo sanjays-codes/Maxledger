@@ -77,7 +77,7 @@ jobs:
         run: mkdir -p "$HOME/.config/.android"
 
       - name: Restore persistent Android debug key
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.config/.android/debug.keystore
           key: maxledger-android-debug-keystore-v2
