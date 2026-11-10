@@ -25,7 +25,7 @@
     "@capacitor/filesystem": "^7.1.4",
     "@capacitor/preferences": "^7.0.2",
     "@capacitor/share": "^7.0.2",
-    "@capawesome-team/capacitor-file-opener": "^7.0.0",
+    "@capawesome-team/capacitor-file-opener": "^8.1.1",
     "firebase": "^11.10.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
