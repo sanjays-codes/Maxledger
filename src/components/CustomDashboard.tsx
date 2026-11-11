@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { useBackClose } from "../hooks/useBackClose";
 import {
   Settings2,
   GripVertical,
@@ -120,6 +121,9 @@ export default function CustomDashboard({
 
   const [editing, setEditing] = useState(false);
   const [dragged, setDragged] = useState<WidgetId | null>(null);
+
+  // The phone's Back button leaves customise mode.
+  useBackClose(editing, () => setEditing(false));
 
   // One-time carry-over of settings saved by older versions on this device.
   useEffect(() => {
