@@ -1,0 +1,68 @@
+name: Create permanent signing key (no token)
+
+# Use this ONLY if your repository is PRIVATE and you cannot make the ADMIN_PAT
+# token. It makes the key and shows it as text in the run summary. You copy that
+# text into the repository secret ANDROID_DEBUG_KEYSTORE_BASE64 yourself, then
+# DELETE this run so the text disappears. See SIGNING-SETUP.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Refuse to run on a public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRIVATE=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          if [ "$PRIVATE" != "true" ]; then
+            echo "::error::This repository is public. Showing the key here would expose it. Make the repository private first, or use the ADMIN_PAT method."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Generate the key
+        run: |
+          keytool -genkeypair \
+            -keystore "$RUNNER_TEMP/debug.keystore" \
+            -alias androiddebugkey \
+            -storepass android -keypass android \
+            -keyalg RSA -keysize 2048 -validity 36500 \
+            -dname "CN=MaxLedger, OU=Android, O=MaxLedger, C=IN"
+
+      - name: Show the key text and fingerprints
+        run: |
+          {
+            echo "## Your signing key"
+            echo ""
+            echo "1. Copy ALL of the text in the first box."
+            echo "2. Repo -> Settings -> Secrets and variables -> Actions -> New repository secret."
+            echo "   Name: ANDROID_DEBUG_KEYSTORE_BASE64   Value: the text you copied."
+            echo "3. Add the SHA-1 below in Firebase -> Project settings -> your Android app -> Add fingerprint."
+            echo "4. DELETE THIS RUN afterwards (Actions -> this run -> three dots -> Delete workflow run)."
+            echo ""
+            echo '```'
+            base64 -w0 "$RUNNER_TEMP/debug.keystore"
+            echo ""
+            echo '```'
+            echo ""
+            echo '```'
+            keytool -list -v -keystore "$RUNNER_TEMP/debug.keystore" \
+              -alias androiddebugkey -storepass android | grep -E "SHA1|SHA256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key file from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/debug.keystore"
+        
