@@ -12,6 +12,8 @@ export interface ConfirmOptions {
   danger?: boolean;
 }
 
+import { registerBackHandler } from "./backStack";
+
 let dialogOpen = false;
 
 export function confirmAction(
@@ -62,7 +64,10 @@ export function confirmAction(
       : "ml-confirm-ok";
     confirm.textContent = options.confirmLabel || "Confirm";
 
+    let unregisterBack = () => {};
+
     function close(result: boolean) {
+      unregisterBack();
       document.removeEventListener("keydown", onKeyDown, true);
       overlay.remove();
       dialogOpen = false;
@@ -90,6 +95,8 @@ export function confirmAction(
       if (event.target === overlay) close(false);
     });
     document.addEventListener("keydown", onKeyDown, true);
+    // The phone's Back button cancels the dialog.
+    unregisterBack = registerBackHandler(() => close(false));
 
     actions.append(cancel, confirm);
     dialog.append(title, text, actions);
