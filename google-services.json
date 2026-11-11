@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "848437171884-9egkkb0lj192t4t4546js65o7anmuki2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sanjays.maxledger.full",
+            "certificate_hash": "a3364a697087366efaaa13a5df47c9a91a8bc2ce"
+          }
+        },
+        {
           "client_id": "848437171884-a0l1th4ss7ktd7jkr3mh8s7n4ptsr4ta.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
