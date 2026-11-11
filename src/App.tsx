@@ -52,6 +52,8 @@ import {
   exportFullDataExcel
 } from "./services/excel";
 import { confirmAction } from "./services/confirm";
+import { useBackClose } from "./hooks/useBackClose";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const EMPTY_DATA: AppData = {
   transactions: [],
@@ -124,6 +126,11 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
+
+  // The phone's Back button closes the open form first, then returns to Home,
+  // and only then leaves the app.
+  useBackClose(activeTab !== "home", () => setActiveTab("home"));
+  useBackClose(showForm, closeForm);
   const [storageError, setStorageError] = useState("");
   const [formType, setFormType] = useState<TransactionType>("income");
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -886,6 +893,7 @@ export default function App() {
         onChange={handleRestore}
       />
 
+      <ErrorBoundary scope="screen" resetKey={activeTab}>
       {activeTab === "home" && (
         <>
           <BackupReminder
@@ -1379,6 +1387,8 @@ export default function App() {
           />
         </section>
       )}
+
+      </ErrorBoundary>
 
       <footer className="app-branding">
         <span>Made by</span>
