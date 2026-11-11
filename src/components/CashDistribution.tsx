@@ -2,6 +2,7 @@ import "../styles/cash-distribution-premium.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Tag, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
+import { useBackClose } from "../hooks/useBackClose";
 import {
   categoryNames,
   clearCategoryOnEvents,
@@ -133,6 +134,10 @@ export default function CashDistribution({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [paymentOpen]);
+
+  // The phone's Back button closes the payment popup, then the event form.
+  useBackClose(formOpen, resetForm);
+  useBackClose(paymentOpen, () => setPaymentOpen(false));
 
   const [reportTab, setReportTab] = useState<ReportTab>("events");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
