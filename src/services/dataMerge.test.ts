@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { AppData, Budget, Category, Transaction } from "../types";
+import type {
+  AppData,
+  Budget,
+  Category,
+  PaymentReceipt,
+  PendingPayment,
+  Transaction
+} from "../types";
 import {
   DEFAULT_CATEGORIES,
   isValidData,
   mergeData,
+  mergePendingPayments,
   mergeRecords,
   mergeWithCloud,
   migrateData
@@ -283,5 +291,205 @@ describe("isValidData and mergeWithCloud", () => {
     );
 
     expect(ids(merged.transactions)).toEqual(["a", "b"]);
+  });
+});
+
+function receipt(id: string, amount: number, receivedDate: string): PaymentReceipt {
+  return { id, amount, receivedDate, method: "Cash" };
+}
+
+function pending(
+  id: string,
+  updatedAt: number,
+  receipts: PaymentReceipt[] = [],
+  overrides: Partial<PendingPayment> = {}
+): PendingPayment {
+  return {
+    id,
+    customerName: `Customer ${id}`,
+    expectedAmount: 1000,
+    expectedDate: "2026-12-01",
+    status: "pending",
+    receipts,
+    createdAt: 1,
+    updatedAt,
+    ...overrides
+  };
+}
+
+const total = (payment: PendingPayment) =>
+  payment.receipts.reduce((sum, item) => sum + item.amount, 0);
+
+describe("mergePendingPayments", () => {
+  it("keeps a receipt recorded on each device when both save the same payment", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [receipt("r-a", 300, "2026-11-05")])],
+      [pending("p1", 20, [receipt("r-b", 200, "2026-11-06")])]
+    );
+
+    expect(merged).toHaveLength(1);
+    expect(ids(merged[0].receipts)).toEqual(["r-a", "r-b"]);
+    expect(total(merged[0])).toBe(500);
+  });
+
+  it("does not depend on which device is the local one", () => {
+    const a = pending("p1", 10, [receipt("r-a", 300, "2026-11-05")]);
+    const b = pending("p1", 20, [receipt("r-b", 200, "2026-11-06")]);
+
+    expect(total(mergePendingPayments([a], [b])[0])).toBe(500);
+    expect(total(mergePendingPayments([b], [a])[0])).toBe(500);
+  });
+
+  it("counts a receipt that exists on both sides only once", () => {
+    const shared = receipt("r-1", 400, "2026-11-05");
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [shared])],
+      [pending("p1", 20, [shared])]
+    );
+
+    expect(merged[0].receipts).toHaveLength(1);
+    expect(total(merged[0])).toBe(400);
+  });
+
+  it("keeps two separate receipts of the same amount that have different ids", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [receipt("r-a", 250, "2026-11-05")])],
+      [pending("p1", 20, [receipt("r-b", 250, "2026-11-05")])]
+    );
+
+    expect(total(merged[0])).toBe(500);
+  });
+
+  it("takes the payment's own fields from the newer copy", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [], { customerName: "Old name", expectedAmount: 800 })],
+      [pending("p1", 20, [], { customerName: "New name", expectedAmount: 900 })]
+    );
+
+    expect(merged[0].customerName).toBe("New name");
+    expect(merged[0].expectedAmount).toBe(900);
+  });
+
+  it("keeps a cancellation from the newer copy and still keeps both receipts", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [receipt("r-a", 300, "2026-11-05")])],
+      [pending("p1", 20, [receipt("r-b", 200, "2026-11-06")], { status: "cancelled" })]
+    );
+
+    expect(merged[0].status).toBe("cancelled");
+    expect(total(merged[0])).toBe(500);
+  });
+
+  it("lists receipts oldest first on every device", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 10, [receipt("late", 1, "2026-11-20")])],
+      [pending("p1", 20, [receipt("early", 1, "2026-11-02")])]
+    );
+
+    expect(merged[0].receipts.map(item => item.id)).toEqual(["early", "late"]);
+  });
+
+  it("uses the newest update time for the merged payment", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 50, [receipt("r-a", 1, "2026-11-05")])],
+      [pending("p1", 20, [receipt("r-b", 1, "2026-11-06")])]
+    );
+
+    expect(merged[0].updatedAt).toBe(50);
+  });
+
+  it("returns payments that exist on only one side unchanged", () => {
+    const only = pending("p1", 10, [receipt("r-a", 300, "2026-11-05")]);
+    const merged = mergePendingPayments([only], []);
+
+    expect(merged).toHaveLength(1);
+    expect(total(merged[0])).toBe(300);
+    expect(ids(mergePendingPayments([], [only]))).toEqual(["p1"]);
+  });
+
+  it("drops receipts that were removed so a stale device cannot bring them back", () => {
+    const merged = mergePendingPayments(
+      [pending("p1", 30, [receipt("keep", 100, "2026-11-05")])],
+      [
+        pending("p1", 10, [
+          receipt("keep", 100, "2026-11-05"),
+          receipt("gone", 700, "2026-11-06")
+        ])
+      ],
+      new Set(["gone"])
+    );
+
+    expect(ids(merged[0].receipts)).toEqual(["keep"]);
+  });
+
+  it("copes with older payments that have no update time", () => {
+    const legacy = {
+      ...pending("p1", 0),
+      updatedAt: undefined
+    } as unknown as PendingPayment;
+    const merged = mergePendingPayments(
+      [legacy],
+      [pending("p1", 5, [receipt("r-b", 10, "2026-11-06")])]
+    );
+
+    expect(merged[0].updatedAt).toBe(5);
+    expect(total(merged[0])).toBe(10);
+  });
+});
+
+describe("mergeData with pending payment receipts", () => {
+  const income = (id: string, paymentId: string, receiptId: string) =>
+    tx(id, 1, { type: "income", paymentId, receiptId });
+
+  it("keeps receipts from both devices", () => {
+    const merged = mergeData(
+      data({ pendingPayments: [pending("p1", 10, [receipt("r-a", 300, "2026-11-05")])] }),
+      data({ pendingPayments: [pending("p1", 20, [receipt("r-b", 200, "2026-11-06")])] })
+    );
+
+    expect(total(merged.pendingPayments[0])).toBe(500);
+  });
+
+  it("removes the receipt when its income entry was deleted on another device", () => {
+    const staleReceipts = [
+      receipt("r-1", 100, "2026-11-05"),
+      receipt("r-2", 700, "2026-11-06")
+    ];
+
+    const merged = mergeData(
+      data({
+        transactions: [income("t-1", "p1", "r-1"), income("t-2", "p1", "r-2")],
+        pendingPayments: [pending("p1", 10, staleReceipts)]
+      }),
+      data({
+        transactions: [income("t-1", "p1", "r-1")],
+        pendingPayments: [pending("p1", 20, [staleReceipts[0]])],
+        deletedTransactionIds: ["t-2"]
+      })
+    );
+
+    expect(ids(merged.transactions)).toEqual(["t-1"]);
+    expect(ids(merged.pendingPayments[0].receipts)).toEqual(["r-1"]);
+  });
+
+  it("does not bring back a payment that was deleted", () => {
+    const merged = mergeData(
+      data({ pendingPayments: [pending("p1", 10, [receipt("r-a", 1, "2026-11-05")])] }),
+      data({ deletedTransactionIds: ["p1"] })
+    );
+
+    expect(merged.pendingPayments).toEqual([]);
+  });
+
+  it("lets a restore win, so the other side's receipts are not mixed in", () => {
+    const merged = mergeData(
+      data({ pendingPayments: [pending("p1", 10, [receipt("r-a", 300, "2026-11-05")])] }),
+      data({
+        pendingPayments: [pending("p1", 20, [receipt("r-b", 200, "2026-11-06")])],
+        restoreEpoch: 5
+      })
+    );
+
+    expect(ids(merged.pendingPayments[0].receipts)).toEqual(["r-b"]);
   });
 });
