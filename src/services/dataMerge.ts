@@ -1,4 +1,10 @@
-import type { AppData, Category, DashboardPreferences } from "../types";
+import type {
+  AppData,
+  Category,
+  DashboardPreferences,
+  PaymentReceipt,
+  PendingPayment
+} from "../types";
 import { ensureEventCategories } from "./eventCategories";
 
 /**
@@ -8,19 +14,97 @@ import { ensureEventCategories } from "./eventCategories";
  */
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: "income-salary", name: "Salary", type: "income", color: "#34d399", icon: "wallet" },
-  { id: "income-freelance", name: "Freelance", type: "income", color: "#60a5fa", icon: "laptop" },
-  { id: "income-business", name: "Business", type: "income", color: "#a78bfa", icon: "briefcase" },
-  { id: "income-event", name: "Event Work", type: "income", color: "#fbbf24", icon: "calendar" },
-  { id: "income-other", name: "Other Income", type: "income", color: "#94a3b8", icon: "plus-circle" },
-  { id: "expense-food", name: "Food", type: "expense", color: "#fb923c", icon: "utensils" },
-  { id: "expense-transport", name: "Transport", type: "expense", color: "#38bdf8", icon: "bike" },
-  { id: "expense-shopping", name: "Shopping", type: "expense", color: "#f472b6", icon: "shopping-bag" },
-  { id: "expense-education", name: "Education", type: "expense", color: "#818cf8", icon: "book" },
-  { id: "expense-bills", name: "Bills", type: "expense", color: "#facc15", icon: "receipt" },
-  { id: "expense-entertainment", name: "Entertainment", type: "expense", color: "#c084fc", icon: "gamepad-2" },
-  { id: "expense-health", name: "Health", type: "expense", color: "#4ade80", icon: "heart-pulse" },
-  { id: "expense-other", name: "Other Expense", type: "expense", color: "#94a3b8", icon: "circle-help" }
+  {
+    id: "income-salary",
+    name: "Salary",
+    type: "income",
+    color: "#34d399",
+    icon: "wallet"
+  },
+  {
+    id: "income-freelance",
+    name: "Freelance",
+    type: "income",
+    color: "#60a5fa",
+    icon: "laptop"
+  },
+  {
+    id: "income-business",
+    name: "Business",
+    type: "income",
+    color: "#a78bfa",
+    icon: "briefcase"
+  },
+  {
+    id: "income-event",
+    name: "Event Work",
+    type: "income",
+    color: "#fbbf24",
+    icon: "calendar"
+  },
+  {
+    id: "income-other",
+    name: "Other Income",
+    type: "income",
+    color: "#94a3b8",
+    icon: "plus-circle"
+  },
+  {
+    id: "expense-food",
+    name: "Food",
+    type: "expense",
+    color: "#fb923c",
+    icon: "utensils"
+  },
+  {
+    id: "expense-transport",
+    name: "Transport",
+    type: "expense",
+    color: "#38bdf8",
+    icon: "bike"
+  },
+  {
+    id: "expense-shopping",
+    name: "Shopping",
+    type: "expense",
+    color: "#f472b6",
+    icon: "shopping-bag"
+  },
+  {
+    id: "expense-education",
+    name: "Education",
+    type: "expense",
+    color: "#818cf8",
+    icon: "book"
+  },
+  {
+    id: "expense-bills",
+    name: "Bills",
+    type: "expense",
+    color: "#facc15",
+    icon: "receipt"
+  },
+  {
+    id: "expense-entertainment",
+    name: "Entertainment",
+    type: "expense",
+    color: "#c084fc",
+    icon: "gamepad-2"
+  },
+  {
+    id: "expense-health",
+    name: "Health",
+    type: "expense",
+    color: "#4ade80",
+    icon: "heart-pulse"
+  },
+  {
+    id: "expense-other",
+    name: "Other Expense",
+    type: "expense",
+    color: "#94a3b8",
+    icon: "circle-help"
+  }
 ];
 
 export function isValidData(value: unknown): value is AppData {
@@ -37,7 +121,7 @@ export function isValidData(value: unknown): value is AppData {
 }
 
 export function migrateData(data: AppData): AppData {
-    const existingIds = new Set(data.categories.map(category => category.id));
+  const existingIds = new Set(data.categories.map(category => category.id));
   const deletedIds = new Set(data.deletedTransactionIds || []);
 
   return {
@@ -95,6 +179,54 @@ export function mergeRecords<T extends {
   return Array.from(records.values());
 }
 
+const stamp = (item: { updatedAt?: number; createdAt?: number }) =>
+  item.updatedAt ?? item.createdAt ?? 0;
+
+/**
+ * Merges two copies of the pending payments.
+ *
+ * The newer copy of a payment decides its own fields (name, amount, status),
+ * but the receipts are combined by id. Without this, two devices that each
+ * record a receipt on the same payment would overwrite each other and one
+ * receipt, which is real money, would silently disappear.
+ *
+ * Receipts listed in `removedReceiptIds` (their income entry was deleted) are
+ * dropped, so a device that has not synced yet cannot bring them back.
+ */
+export function mergePendingPayments(
+  local: PendingPayment[],
+  cloud: PendingPayment[],
+  removedReceiptIds: ReadonlySet<string> = new Set()
+): PendingPayment[] {
+  const localById = new Map(local.map(payment => [payment.id, payment]));
+  const cloudById = new Map(cloud.map(payment => [payment.id, payment]));
+
+  return mergeRecords(local, cloud).map(newest => {
+    const fromLocal = localById.get(newest.id);
+    const fromCloud = cloudById.get(newest.id);
+    const other = newest === fromLocal ? fromCloud : fromLocal;
+
+    const seen = new Set<string>();
+    const receipts: PaymentReceipt[] = [];
+
+    for (const receipt of [...newest.receipts, ...(other?.receipts ?? [])]) {
+      if (seen.has(receipt.id) || removedReceiptIds.has(receipt.id)) continue;
+
+      seen.add(receipt.id);
+      receipts.push(receipt);
+    }
+
+    // Oldest first, so every device shows the same history in the same order.
+    receipts.sort((a, b) => a.receivedDate.localeCompare(b.receivedDate));
+
+    return {
+      ...newest,
+      receipts,
+      updatedAt: Math.max(stamp(newest), other ? stamp(other) : 0)
+    };
+  });
+}
+
 function newerPreferences(
   a?: DashboardPreferences,
   b?: DashboardPreferences
@@ -124,13 +256,27 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
     cloud.transactions
   ).filter(transaction => !deletedIds.has(transaction.id));
 
-    const keep = <T extends { id: string }>(items: T[]) =>
+  const keep = <T extends { id: string }>(items: T[]) =>
     items.filter(item => !deletedIds.has(item.id));
+
+  // A receipt belongs to the income entry created from it. When that entry was
+  // deleted on any device, the receipt must go too.
+  const removedReceiptIds = new Set<string>();
+
+  for (const transaction of [...local.transactions, ...cloud.transactions]) {
+    if (transaction.receiptId && deletedIds.has(transaction.id)) {
+      removedReceiptIds.add(transaction.receiptId);
+    }
+  }
 
   return migrateData({
     transactions,
     pendingPayments: keep(
-      mergeRecords(local.pendingPayments, cloud.pendingPayments)
+      mergePendingPayments(
+        local.pendingPayments,
+        cloud.pendingPayments,
+        removedReceiptIds
+      )
     ),
     categories: keep(mergeRecords(local.categories, cloud.categories)),
     accounts: keep(mergeRecords(local.accounts, cloud.accounts)),
