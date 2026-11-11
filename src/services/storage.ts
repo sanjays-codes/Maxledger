@@ -69,6 +69,28 @@ async function readFromKey(key: string): Promise<AppData | null> {
   return null;
 }
 
+/**
+ * The stored ledger exactly as saved, unchecked. Used to rescue data when the
+ * app cannot display it.
+ */
+export async function readRawLocalData(): Promise<string | null> {
+  const key = getStorageKey();
+
+  try {
+    const result = await Preferences.get({ key });
+
+    if (result.value) return result.value;
+  } catch (error) {
+    console.warn("Capacitor storage unavailable:", error);
+  }
+
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 async function readLocalData(): Promise<AppData> {
   const accountKey = getStorageKey();
   const accountData = await readFromKey(accountKey);
