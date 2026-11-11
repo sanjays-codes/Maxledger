@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Plus, Wallet, CheckCircle, X, Search, Trash2 } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
+import { useBackClose } from "../hooks/useBackClose";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
@@ -38,6 +39,9 @@ export default function PendingPayments({
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
+
+  useBackClose(showForm, () => setShowForm(false));
+  useBackClose(receivingId !== null, () => setReceivingId(null));
 
   const remaining = remainingAmount;
   const getStatus = (payment: PendingPayment) => pendingStatusKey(payment);
