@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import GoogleAuth from "./components/GoogleAuth";
 import WelcomeScreen from "./components/WelcomeScreen";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { Preferences } from "@capacitor/preferences";
 import { auth, onAuthStateChanged } from "./services/firebase";
 import "@fontsource-variable/inter";
@@ -87,6 +88,8 @@ function Root() {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Root />
+    <ErrorBoundary scope="app">
+      <Root />
+    </ErrorBoundary>
   </React.StrictMode>
 );
