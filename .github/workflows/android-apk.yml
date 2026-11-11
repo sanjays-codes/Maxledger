@@ -101,7 +101,7 @@ jobs:
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -n 1)"
           ACTUAL=$("$BT/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk \
-            | awk -F': ' '/SHA-1 digest/{print tolower($2)}' | head -n 1)
+            | awk '/SHA-1 digest/{print tolower($NF)}' | head -n 1)
           echo "APK SHA-1:      $ACTUAL"
           echo "Expected SHA-1: $EXPECTED_SHA1"
           if [ "$ACTUAL" != "$EXPECTED_SHA1" ]; then
