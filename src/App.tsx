@@ -11,7 +11,7 @@ import {
 import {
   Wallet, Clock, Plus, Eye, EyeOff,
   LayoutDashboard, ArrowDownLeft, ArrowUpRight, Pencil, Trash2,
-  Search, X, Tags, BarChart3, Download, Users,
+  Search, X, Tags, BarChart3, Settings, Users,
   Cloud, CloudOff, RefreshCw, AlertTriangle
 } from "lucide-react";
 
@@ -30,7 +30,7 @@ import CategoryManager from "./components/CategoryManager";
 import BudgetManager, { type Budget } from "./components/BudgetManager";
 import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
-import BackupManager from "./components/BackupManager";
+import SettingsScreen from "./components/SettingsScreen";
 import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
@@ -91,7 +91,7 @@ type Tab =
   | "budgets"
   | "analytics"
   | "distribution"
-  | "backups";
+  | "settings";
 
 const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
   { id: "home", label: "Home", Icon: LayoutDashboard },
@@ -100,7 +100,7 @@ const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
   { id: "budgets", label: "Budgets", Icon: Wallet },
   { id: "analytics", label: "Analytics", Icon: BarChart3 },
   { id: "distribution", label: "Distribution", Icon: Users },
-  { id: "backups", label: "Backups", Icon: Download }
+  { id: "settings", label: "Settings", Icon: Settings }
 ];
 
 type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
@@ -1376,15 +1376,15 @@ export default function App() {
         </section>
       )}
 
-      {activeTab === "backups" && (
+      {activeTab === "settings" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>DATA</p>
-            <h2>Backups</h2>
+            <p>SETTINGS</p>
+            <h2>Settings</h2>
           </section>
 
-          <BackupManager
-            currentData={data}
+          <SettingsScreen
+            data={data}
             onExportExcel={() => void exportFullDataExcel(data)}
             onRestore={restoredData => {
               setData({
