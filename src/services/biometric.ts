@@ -18,14 +18,18 @@ export async function isBiometricAvailable(): Promise<boolean> {
 }
 
 /** Shows the system fingerprint prompt. The PIN stays available as a fallback. */
-export async function authenticateBiometric(reason: string): Promise<BiometricOutcome> {
+export async function authenticateBiometric(
+  reason: string,
+  /** Also accept the phone's own screen lock. Used when there is no PIN to fall back on. */
+  allowDeviceCredential = false
+): Promise<BiometricOutcome> {
   if (!Capacitor.isNativePlatform()) return "unavailable";
 
   try {
     await BiometricAuth.authenticate({
       reason,
-      cancelTitle: "Use PIN",
-      allowDeviceCredential: false,
+      cancelTitle: allowDeviceCredential ? "Cancel" : "Use PIN",
+      allowDeviceCredential,
       androidTitle: "Unlock MaxLedger",
       androidSubtitle: reason,
       androidConfirmationRequired: false
