@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Delete, Fingerprint, Lock } from "lucide-react";
+import {
+  getAppLockInfo,
+  removeAppLock,
+  subscribeAppLock,
+  verifyAppLockPin,
+  type AppLockInfo
+} from "../services/appLock";
+import { shouldLock } from "../services/appLockMath";
+import { authenticateBiometric } from "../services/biometric";
+import { confirmAction } from "../services/confirm";
+import { logout } from "../services/firebase";
+import "../styles/app-lock.css";
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+/**
+ * Covers the app with a PIN screen when the lock is on: when the app opens,
+ * and when it comes back after being away longer than the chosen delay.
+ * The app underneath stays mounted (just hidden), so nothing is lost.
+ */
+export default function AppLockGate({ children }: { children: ReactNode }) {
+  const [info, setInfo] = useState<AppLockInfo | null>(null);
+  const [locked, setLocked] = useState(true);
+  const [pin, setPin] = useState("");
+  const [message, setMessage] = useState("");
+  const [wait, setWait] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const wasEnabled = useRef<boolean | null>(null);
+  const hiddenAt = useRef<number | null>(null);
+  const infoRef = useRef<AppLockInfo | null>(null);
+  // The system fingerprint prompt briefly pauses the app. Ignore that, or the
+  // app would lock again right after a successful fingerprint.
+  const promptOpen = useRef(false);
+  const ignoreUntil = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const next = await getAppLockInfo();
+    infoRef.current = next;
+    setInfo(next);
+    setWait(next.waitSeconds);
+
+    if (wasEnabled.current === null) {
+      // First read: lock right away if a PIN exists.
+      setLocked(next.enabled);
+    } else if (!next.enabled) {
+      setLocked(false);
+    }
+    // Turning the lock on from Settings must not lock the person out mid-use.
+
+    wasEnabled.current = next.enabled;
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    return subscribeAppLock(() => void refresh());
+  }, [refresh]);
+
+  // Lock again when the app returns after being away.
+  useEffect(() => {
+    function onVisibility() {
+      if (promptOpen.current || Date.now() < ignoreUntil.current) {
+        hiddenAt.current = null;
+        return;
+      }
+
+      if (document.hidden) {
+        hiddenAt.current = Date.now();
+        return;
+      }
+
+      const current = infoRef.current;
+
+      if (current?.enabled && shouldLock(hiddenAt.current, Date.now(), current.delayMs)) {
+        setPin("");
+        setMessage("");
+        setLocked(true);
+      }
+
+      hiddenAt.current = null;
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Count down a wrong-PIN wait.
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  const tryFingerprint = useCallback(async () => {
+    if (promptOpen.current) return;
+
+    promptOpen.current = true;
+
+    try {
+      const outcome = await authenticateBiometric("Unlock to open your ledger");
+
+      if (outcome === "ok") {
+        setLocked(false);
+        setMessage("");
+        setPin("");
+      } else if (outcome === "failed") {
+        setMessage("Fingerprint not recognised. Use your PIN.");
+      }
+    } finally {
+      ignoreUntil.current = Date.now() + 1500;
+      promptOpen.current = false;
+    }
+  }, []);
+
+  // Offer the fingerprint prompt as soon as the lock screen appears.
+  const fingerprintOn = Boolean(info?.enabled && info.biometric);
+
+  useEffect(() => {
+    if (locked && fingerprintOn && !document.hidden) {
+      void tryFingerprint();
+    }
+  }, [locked, fingerprintOn, tryFingerprint]);
+
+  const submit = useCallback(
+    async (value: string) => {
+      setBusy(true);
+
+      try {
+        const result = await verifyAppLockPin(value);
+
+        if (result.ok) {
+          setLocked(false);
+          setMessage("");
+        } else if (result.wait > 0) {
+          setWait(result.wait);
+          setMessage("Too many wrong PINs.");
+        } else {
+          setMessage(
+            result.remaining
+              ? `Wrong PIN. ${result.remaining} ${result.remaining === 1 ? "try" : "tries"} left before a wait.`
+              : "Wrong PIN."
+          );
+        }
+      } catch {
+        setMessage("Could not check the PIN. Please try again.");
+      } finally {
+        setPin("");
+        setBusy(false);
+      }
+    },
+    []
+  );
+
+  const press = useCallback(
+    (digit: string) => {
+      if (busy || wait > 0 || !info) return;
+
+      const next = (pin + digit).slice(0, info.length);
+      setPin(next);
+      setMessage("");
+
+      if (next.length === info.length) void submit(next);
+    },
+    [busy, wait, info, pin, submit]
+  );
+
+  useEffect(() => {
+    if (!locked) return;
+
+    function onKey(event: KeyboardEvent) {
+      if (/^\d$/.test(event.key)) press(event.key);
+      else if (event.key === "Backspace") setPin(value => value.slice(0, -1));
+    }
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [locked, press]);
+
+  async function forgot() {
+    const ok = await confirmAction(
+      "Signing out removes the PIN from this phone. Your data stays safe in your cloud account and comes back when you sign in again.",
+      { title: "Forgot PIN?", confirmLabel: "Sign out", danger: true }
+    );
+
+    if (!ok) return;
+
+    try {
+      await logout();
+      await removeAppLock();
+    } catch {
+      setMessage("Could not sign out. Check your connection and try again.");
+    }
+  }
+
+  if (!info) return null;
+
+  return (
+    <>
+      <div className="app-lock-content" hidden={locked}>
+        {children}
+      </div>
+
+      {locked && (
+        <div className="app-lock" role="dialog" aria-modal="true" aria-label="App locked">
+          <div className="app-lock-card">
+            <span className="app-lock-icon">
+              <Lock size={22} />
+            </span>
+            <h2>MaxLedger is locked</h2>
+            <p>Enter your PIN to continue.</p>
+
+            <div className="app-lock-dots" aria-label={`${pin.length} of ${info.length} digits entered`}>
+              {Array.from({ length: info.length }, (_, index) => (
+                <span key={index} className={index < pin.length ? "filled" : ""} />
+              ))}
+            </div>
+
+            <p className="app-lock-message" role="status" aria-live="polite">
+              {wait > 0 ? `Try again in ${wait}s.` : message}
+            </p>
+
+            <div className="app-lock-pad">
+              {KEYS.map(key => (
+                <button key={key} type="button" disabled={wait > 0 || busy} onClick={() => press(key)}>
+                  {key}
+                </button>
+              ))}
+              <span />
+              <button type="button" disabled={wait > 0 || busy} onClick={() => press("0")}>
+                0
+              </button>
+              <button
+                type="button"
+                aria-label="Delete last digit"
+                disabled={busy || pin.length === 0}
+                onClick={() => setPin(value => value.slice(0, -1))}
+              >
+                <Delete size={20} />
+              </button>
+            </div>
+
+            {fingerprintOn && (
+              <button
+                type="button"
+                className="app-lock-fingerprint"
+                onClick={() => void tryFingerprint()}
+              >
+                <Fingerprint size={20} /> Use fingerprint
+              </button>
+            )}
+
+            <button type="button" className="app-lock-forgot" onClick={() => void forgot()}>
+              Forgot PIN?
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
