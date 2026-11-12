@@ -1,5 +1,6 @@
 import type { CashDistribution } from "../types";
 import { matchesCategoryFilter, NO_CATEGORY } from "./eventCategories";
+import { eventsInRange, type PeriodRange } from "./periodRange";
 
 export type ExportScopeMode = "all" | "category" | "member";
 
@@ -60,4 +61,27 @@ export function scopeEvents(
   }
 
   return { events, label: "All events" };
+}
+
+/**
+ * Picks events for an export that can combine a period (day, month, year or
+ * custom range) with a scope (everything, one category or one team member).
+ * Pass `period` as null for "all time". The label joins both parts, for
+ * example "March 2026 · Category - Wedding".
+ */
+export function scopeEventsInPeriod(
+  events: CashDistribution[],
+  scope: ExportScope,
+  period: PeriodRange | null
+): ScopedExport {
+  const inPeriod = period ? eventsInRange(events, period) : events;
+  const scoped = scopeEvents(inPeriod, scope);
+
+  if (!period) return scoped;
+
+  return {
+    events: scoped.events,
+    label:
+      scope.mode === "all" ? period.label : `${period.label} · ${scoped.label}`
+  };
 }
