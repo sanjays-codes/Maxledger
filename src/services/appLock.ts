@@ -42,6 +42,8 @@ function notify() {
   listeners.forEach(listener => listener());
 }
 
+const hasPinHash = (record: LockRecord) => record.hash !== "";
+
 /** Calls back whenever the lock is turned on, off or changed. */
 export function subscribeAppLock(listener: () => void): () => void {
   listeners.add(listener);
@@ -72,11 +74,13 @@ async function load(): Promise<LockRecord | null> {
   try {
     const parsed = raw ? (JSON.parse(raw) as Partial<LockRecord>) : null;
 
+    // A lock may use the fingerprint alone, in which case there is no PIN hash.
     cache =
       parsed &&
       parsed.v === 1 &&
       typeof parsed.salt === "string" &&
-      typeof parsed.hash === "string"
+      typeof parsed.hash === "string" &&
+      (parsed.hash !== "" || parsed.biometric === true)
         ? {
             v: 1,
             salt: parsed.salt,
@@ -122,7 +126,10 @@ async function save(record: LockRecord | null) {
 }
 
 export interface AppLockInfo {
+  /** Any lock is on: a PIN, a fingerprint, or both. */
   enabled: boolean;
+  /** A PIN is set. */
+  hasPin: boolean;
   length: number;
   delayMs: number;
   /** Fingerprint unlock is on (the PIN still works). */
@@ -137,6 +144,7 @@ export async function getAppLockInfo(): Promise<AppLockInfo> {
   if (!record) {
     return {
       enabled: false,
+      hasPin: false,
       length: 4,
       delayMs: DEFAULT_LOCK_DELAY_MS,
       biometric: false,
@@ -146,6 +154,7 @@ export async function getAppLockInfo(): Promise<AppLockInfo> {
 
   return {
     enabled: true,
+    hasPin: hasPinHash(record),
     length: record.length,
     delayMs: record.delayMs,
     biometric: record.biometric,
@@ -177,9 +186,48 @@ export async function setAppLockDelay(delayMs: number): Promise<void> {
   if (record) await save({ ...record, delayMs });
 }
 
+/**
+ * Turns fingerprint unlock on or off. It can be the only lock: with no PIN set,
+ * turning it off turns the whole lock off.
+ */
 export async function setAppLockBiometric(enabled: boolean): Promise<void> {
   const record = await load();
-  if (record) await save({ ...record, biometric: enabled });
+
+  if (!record) {
+    if (enabled) {
+      await save({
+        v: 1,
+        salt: "",
+        hash: "",
+        iterations: PBKDF2_ITERATIONS,
+        length: 4,
+        delayMs: DEFAULT_LOCK_DELAY_MS,
+        biometric: true,
+        failed: 0,
+        lockedUntil: 0
+      });
+    }
+    return;
+  }
+
+  if (!enabled && !hasPinHash(record)) {
+    await save(null);
+    return;
+  }
+
+  await save({ ...record, biometric: enabled });
+}
+
+/** Removes the PIN. If fingerprint unlock is on it stays as the only lock. */
+export async function removeAppLockPin(): Promise<void> {
+  const record = await load();
+  if (!record) return;
+
+  await save(
+    record.biometric
+      ? { ...record, salt: "", hash: "", failed: 0, lockedUntil: 0 }
+      : null
+  );
 }
 
 export async function removeAppLock(): Promise<void> {
@@ -190,6 +238,7 @@ export async function removeAppLock(): Promise<void> {
 export async function verifyAppLockPin(pin: string): Promise<UnlockResult> {
   const record = await load();
   if (!record) return { ok: true };
+  if (!hasPinHash(record)) return { ok: false, wait: 0 };
 
   const now = Date.now();
 
