@@ -45,7 +45,12 @@ import {
   type PaymentFilter,
 } from "../services/distributionMath";
 import { formatDate, formatTime12, money, today } from "../services/format";
-
+import {
+  computePeriodRange,
+  eventsInRange,
+  type PeriodMode,
+  type PeriodValues,
+} from "../services/periodRange";
 import type {
   CashDistribution,
   DistributionMember,
@@ -70,7 +75,6 @@ interface Props {
 
 type SplitMode = "equal" | "custom";
 type ReportTab = "events" | "members";
-type PeriodMode = "daily" | "monthly" | "yearly" | "custom";
 
 const makeId = () => crypto.randomUUID();
 
@@ -113,7 +117,15 @@ export default function CashDistribution({
   const [teamFilter, setTeamFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
-  const [exportMode, setExportMode] = useState<ExportScopeMode>("all");
+  const [exportMode, setExportMode] = useState<ExportScopeMode | "period">("all");
+  // "By period" export: its own Day / Month / Year / Custom range choice, so
+  // changing it never moves the Period Summary above.
+  const [exportPeriodMode, setExportPeriodMode] = useState<PeriodMode>("monthly");
+  const [exportDay, setExportDay] = useState(today());
+  const [exportMonth, setExportMonth] = useState(today().slice(0, 7));
+  const [exportYear, setExportYear] = useState(today().slice(0, 4));
+  const [exportFrom, setExportFrom] = useState(`${today().slice(0, 7)}-01`);
+  const [exportTo, setExportTo] = useState(today());
   const [exportCategory, setExportCategory] = useState("");
   const [exportMemberId, setExportMemberId] = useState("");
 
@@ -168,70 +180,20 @@ export default function CashDistribution({
     ),
   }), [distributions]);
 
-  const periodRange = useMemo(() => {
-    if (periodMode === "daily") {
-      return {
-        from: selectedDay,
-        to: selectedDay,
-        label: selectedDay ? formatDate(selectedDay) : "",
-        invalid: !selectedDay,
-      };
-    }
-
-    if (periodMode === "monthly") {
-      const [year, month] = selectedMonth.split("-").map(Number);
-
-      return {
-        from: `${selectedMonth}-01`,
-        to: `${selectedMonth}-31`,
-        label:
-          year && month
-            ? new Date(year, month - 1, 1).toLocaleDateString("en-IN", {
-                month: "long",
-                year: "numeric",
-              })
-            : "",
-        invalid: !year || !month,
-      };
-    }
-
-    if (periodMode === "yearly") {
-      return {
-        from: `${selectedYear}-01-01`,
-        to: `${selectedYear}-12-31`,
-        label: selectedYear,
-        invalid: !selectedYear,
-      };
-    }
-
-    return {
-      from: customFrom,
-      to: customTo,
-      label:
-        customFrom && customTo
-          ? `${formatDate(customFrom)} to ${formatDate(customTo)}`
-          : "",
-      invalid: !customFrom || !customTo || customFrom > customTo,
-    };
-  }, [
-    periodMode,
-    selectedDay,
-    selectedMonth,
-    selectedYear,
-    customFrom,
-    customTo,
-  ]);
+  const periodRange = useMemo(
+    () =>
+      computePeriodRange(periodMode, {
+        day: selectedDay,
+        month: selectedMonth,
+        year: selectedYear,
+        from: customFrom,
+        to: customTo,
+      }),
+    [periodMode, selectedDay, selectedMonth, selectedYear, customFrom, customTo]
+  );
 
   const periodEvents = useMemo(
-    () =>
-      periodRange.invalid
-        ? []
-        : distributions.filter(
-            (event) =>
-              Boolean(event.eventAttendedDate) &&
-              event.eventAttendedDate >= periodRange.from &&
-              event.eventAttendedDate <= periodRange.to
-          ),
+    () => eventsInRange(distributions, periodRange),
     [distributions, periodRange]
   );
 
@@ -293,19 +255,41 @@ export default function CashDistribution({
     );
   }, [teamMembers, distributions]);
 
+  const exportPeriodValues = useMemo<PeriodValues>(
+    () => ({
+      day: exportDay,
+      month: exportMonth,
+      year: exportYear,
+      from: exportFrom,
+      to: exportTo,
+    }),
+    [exportDay, exportMonth, exportYear, exportFrom, exportTo]
+  );
+
+  const exportPeriodRange = useMemo(
+    () => computePeriodRange(exportPeriodMode, exportPeriodValues),
+    [exportPeriodMode, exportPeriodValues]
+  );
+
   const exportSelection = useMemo(
     () =>
-      scopeEvents(distributions, {
-        mode: exportMode,
-        category: exportCategory,
-        memberId: exportMemberId,
-        memberName: exportMemberOptions.find(
-          (person) => person.id === exportMemberId
-        )?.name,
-      }),
+      exportMode === "period"
+        ? {
+            events: eventsInRange(distributions, exportPeriodRange),
+            label: exportPeriodRange.label,
+          }
+        : scopeEvents(distributions, {
+            mode: exportMode,
+            category: exportCategory,
+            memberId: exportMemberId,
+            memberName: exportMemberOptions.find(
+              (person) => person.id === exportMemberId
+            )?.name,
+          }),
     [
       distributions,
       exportMode,
+      exportPeriodRange,
       exportCategory,
       exportMemberId,
       exportMemberOptions,
@@ -314,15 +298,23 @@ export default function CashDistribution({
 
   const exportNeedsChoice =
     (exportMode === "category" && !exportCategory) ||
-    (exportMode === "member" && !exportMemberId);
+    (exportMode === "member" && !exportMemberId) ||
+    (exportMode === "period" && exportPeriodRange.invalid);
 
   function runExport(kind: "excel" | "pdf" | "csv") {
     if (exportNeedsChoice) {
       showToast(
         exportMode === "category"
           ? "Pick a category to export."
-          : "Pick a team member to export."
+          : exportMode === "period"
+            ? `Choose a valid ${exportPeriodMode === "custom" ? "date range" : "period"} to export.`
+            : "Pick a team member to export."
       );
+      return;
+    }
+
+    if (exportMode === "period" && exportSelection.events.length === 0) {
+      showToast("No events were attended in this period.");
       return;
     }
 
@@ -2452,35 +2444,6 @@ export default function CashDistribution({
                 </p>
               )}
 
-              <div className="cash-period-exports">
-                <button
-                  type="button"
-                  className="cash-button"
-                  disabled={periodEvents.length === 0}
-                  onClick={() =>
-                    void exportCashDistributionExcel(periodEvents, periodRange.label)
-                  }
-                >
-                  Export Excel
-                </button>
-                <button
-                  type="button"
-                  className="cash-button"
-                  disabled={periodEvents.length === 0}
-                  onClick={() => void exportCSV(periodEvents, periodRange.label)}
-                >
-                  Export CSV
-                </button>
-                <button
-                  type="button"
-                  className="cash-button"
-                  disabled={periodEvents.length === 0}
-                  onClick={() => void exportPDF(periodEvents, periodRange.label)}
-                >
-                  Export PDF
-                </button>
-              </div>
-
               <div className="cash-report-kpis">
                 <div className="cash-report-kpi blue">
                   <div className="cash-report-kpi-label">▤ ALLOCATED</div>
@@ -2539,11 +2502,12 @@ export default function CashDistribution({
             <select id="cash-export-scope"
               className="cash-input"
               value={exportMode}
-              onChange={(e) => setExportMode(e.target.value as ExportScopeMode)}
+              onChange={(e) => setExportMode(e.target.value as ExportScopeMode | "period")}
             >
               <option value="all">All events</option>
               <option value="category">By category</option>
               <option value="member">By team member</option>
+              <option value="period">By period (day, month, year, custom)</option>
             </select>
           </div>
 
@@ -2583,7 +2547,100 @@ export default function CashDistribution({
               </select>
             </div>
           )}
+          {exportMode === "period" && (
+            <>
+              <div className="cash-field">
+                <label htmlFor="cash-export-period">Period</label>
+                <select
+                  id="cash-export-period"
+                  className="cash-input"
+                  value={exportPeriodMode}
+                  onChange={(e) => setExportPeriodMode(e.target.value as PeriodMode)}
+                >
+                  <option value="daily">Day</option>
+                  <option value="monthly">Month</option>
+                  <option value="yearly">Year</option>
+                  <option value="custom">Custom range</option>
+                </select>
+              </div>
+
+              {exportPeriodMode === "daily" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-day">Day</label>
+                  <input
+                    id="cash-export-day"
+                    className="cash-input"
+                    type="date"
+                    value={exportDay}
+                    onChange={(e) => setExportDay(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {exportPeriodMode === "monthly" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-month">Month</label>
+                  <input
+                    id="cash-export-month"
+                    className="cash-input"
+                    type="month"
+                    value={exportMonth}
+                    onChange={(e) => setExportMonth(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {exportPeriodMode === "yearly" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-year">Year</label>
+                  <select
+                    id="cash-export-year"
+                    className="cash-input"
+                    value={exportYear}
+                    onChange={(e) => setExportYear(e.target.value)}
+                  >
+                    {getYearOptions().map((year) => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {exportPeriodMode === "custom" && (
+                <>
+                  <div className="cash-field">
+                    <label htmlFor="cash-export-from">From</label>
+                    <input
+                      id="cash-export-from"
+                      className="cash-input"
+                      type="date"
+                      value={exportFrom}
+                      max={exportTo || undefined}
+                      onChange={(e) => setExportFrom(e.target.value)}
+                    />
+                  </div>
+                  <div className="cash-field">
+                    <label htmlFor="cash-export-to">To</label>
+                    <input
+                      id="cash-export-to"
+                      className="cash-input"
+                      type="date"
+                      value={exportTo}
+                      min={exportFrom || undefined}
+                      onChange={(e) => setExportTo(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
+
+        {exportMode === "period" && exportPeriodRange.invalid && (
+          <p className="cash-period-warning">
+            Choose a valid {exportPeriodMode === "custom" ? "date range" : "period"} to export.
+          </p>
+        )}
 
         {!exportNeedsChoice && (
           <div className="cash-muted" style={{ marginBottom: 12 }}>
