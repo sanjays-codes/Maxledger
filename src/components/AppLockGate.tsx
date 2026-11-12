@@ -98,14 +98,28 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
     promptOpen.current = true;
 
     try {
-      const outcome = await authenticateBiometric("Unlock to open your ledger");
+      const outcome = await authenticateBiometric(
+        "Unlock to open your ledger",
+        // With no PIN, the phone's screen lock is the fallback.
+        !infoRef.current?.hasPin
+      );
 
       if (outcome === "ok") {
         setLocked(false);
         setMessage("");
         setPin("");
+      } else if (outcome === "unavailable") {
+        setMessage(
+          infoRef.current?.hasPin
+            ? "Fingerprint is not available. Use your PIN."
+            : "Fingerprint is not available on this phone. Use \"Can't unlock?\" below."
+        );
       } else if (outcome === "failed") {
-        setMessage("Fingerprint not recognised. Use your PIN.");
+        setMessage(
+          infoRef.current?.hasPin
+            ? "Fingerprint not recognised. Use your PIN."
+            : "Fingerprint not recognised. Try again."
+        );
       }
     } finally {
       ignoreUntil.current = Date.now() + 1500;
@@ -154,7 +168,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
   const press = useCallback(
     (digit: string) => {
-      if (busy || wait > 0 || !info) return;
+      if (busy || wait > 0 || !info || !info.hasPin) return;
 
       const next = (pin + digit).slice(0, info.length);
       setPin(next);
@@ -179,8 +193,12 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
   async function forgot() {
     const ok = await confirmAction(
-      "Signing out removes the PIN from this phone. Your data stays safe in your cloud account and comes back when you sign in again.",
-      { title: "Forgot PIN?", confirmLabel: "Sign out", danger: true }
+      "Signing out turns off the app lock on this phone. Your data stays safe in your cloud account and comes back when you sign in again.",
+      {
+        title: info?.hasPin ? "Forgot PIN?" : "Can't unlock?",
+        confirmLabel: "Sign out",
+        danger: true
+      }
     );
 
     if (!ok) return;
@@ -208,8 +226,14 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
               <Lock size={22} />
             </span>
             <h2>MaxLedger is locked</h2>
-            <p>Enter your PIN to continue.</p>
+            <p>
+              {info.hasPin
+                ? "Enter your PIN to continue."
+                : "Use your fingerprint to continue."}
+            </p>
 
+            {info.hasPin ? (
+              <>
             <div className="app-lock-dots" aria-label={`${pin.length} of ${info.length} digits entered`}>
               {Array.from({ length: info.length }, (_, index) => (
                 <span key={index} className={index < pin.length ? "filled" : ""} />
@@ -240,10 +264,17 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
               </button>
             </div>
 
+              </>
+            ) : (
+              <p className="app-lock-message" role="status" aria-live="polite">
+                {message}
+              </p>
+            )}
+
             {fingerprintOn && (
               <button
                 type="button"
-                className="app-lock-fingerprint"
+                className={`app-lock-fingerprint${info.hasPin ? "" : " big"}`}
                 onClick={() => void tryFingerprint()}
               >
                 <Fingerprint size={20} /> Use fingerprint
@@ -251,7 +282,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
             )}
 
             <button type="button" className="app-lock-forgot" onClick={() => void forgot()}>
-              Forgot PIN?
+              {info.hasPin ? "Forgot PIN?" : "Can't unlock?"}
             </button>
           </div>
         </div>
