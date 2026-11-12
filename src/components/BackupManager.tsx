@@ -4,20 +4,18 @@ import {
   auth,
   createCloudBackup,
   getCloudBackups,
-  logout,
   restoreCloudBackup
 } from "../services/firebase";
 import type { AppData } from "../types";
 import {
   Cloud, CloudDownload, RefreshCw, ShieldCheck,
   Clock3, Database, HardDrive, CheckCircle2,
-  FileSpreadsheet, LogOut, Trash2
+  FileSpreadsheet
 } from "lucide-react";
 import { confirmAction } from "../services/confirm";
 import Skeleton from "./Skeleton";
 import { describeBackup, validateAppData } from "../services/restore";
 import { recordBackup } from "../services/backupReminder";
-import { deleteAccountPermanently } from "../services/accountDeletion";
 import { formatDateTime12 } from "../services/format";
 
 type BackupItem = {
@@ -85,84 +83,6 @@ export default function BackupManager({
   const [messageError, setMessageError] = useState(false);
 
   const userId = auth.currentUser?.uid;
-  const accountName =
-    auth.currentUser?.displayName || auth.currentUser?.email || "Signed in";
-  const accountEmail = auth.currentUser?.email || "";
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    const confirmed = await confirmAction(
-      "Your data stays saved in the cloud and on this device.",
-      { title: "Sign out of MaxLedger?", confirmLabel: "Sign out" }
-    );
-
-    if (!confirmed) return;
-
-    setSigningOut(true);
-
-    try {
-      await logout();
-    } catch (error) {
-      console.error("Sign out failed:", error);
-      setMessage("Sign out failed. Please try again.");
-      setMessageError(true);
-      setSigningOut(false);
-    }
-  }
-  const [deleting, setDeleting] = useState(false);
-
-  async function handleDeleteAccount() {
-    const first = await confirmAction(
-      `This permanently deletes ${accountEmail || accountName} and everything saved for it:\n\n` +
-        `- ${currentData.transactions.length.toLocaleString("en-IN")} transactions, pending payments, budgets and cash distribution events\n` +
-        "- every cloud backup\n" +
-        "- the copy stored on this device\n\n" +
-        "It cannot be undone. Download a backup file first if you may want this data again.",
-      {
-        title: "Delete this account?",
-        confirmLabel: "Continue",
-        danger: true
-      }
-    );
-
-    if (!first) return;
-
-    const second = await confirmAction(
-      "You will be asked to sign in with Google once more to confirm it is you. After that, the account and its data are gone for good.",
-      {
-        title: "Delete permanently?",
-        confirmLabel: "Delete account",
-        danger: true
-      }
-    );
-
-    if (!second) return;
-
-    setDeleting(true);
-    setMessage("");
-
-    try {
-      await deleteAccountPermanently();
-      // Signing-in state changes by itself and the sign-in screen appears.
-    } catch (error) {
-      console.error("Account deletion failed:", error);
-
-      const code = (error as { code?: string })?.code || "";
-      const cancelled =
-        code.includes("popup-closed") ||
-        code.includes("cancelled") ||
-        code.includes("canceled");
-
-      setMessage(
-        cancelled
-          ? "Account not deleted: sign-in was cancelled. Nothing was changed."
-          : "Account could not be deleted. Please check your connection and try again."
-      );
-      setMessageError(true);
-      setDeleting(false);
-    }
-  }
-
   const transactionCount = currentData.transactions.length;
   const pendingCount = currentData.pendingPayments.length;
 
@@ -429,37 +349,6 @@ export default function BackupManager({
         <ShieldCheck size={14} />
         Restoring creates a safety backup of your current data first.
       </p>
-
-      <div className="backup-account">
-        <span className="backup-kicker">ACCOUNT</span>
-
-        <div className="backup-account-info">
-          <strong>{accountName}</strong>
-          {accountEmail && accountEmail !== accountName && (
-            <span>{accountEmail}</span>
-          )}
-        </div>
-
-        <button
-          type="button"
-          className="backup-signout-button"
-          onClick={() => void handleSignOut()}
-          disabled={signingOut || busy}
-        >
-          <LogOut size={16} />
-          {signingOut ? "Signing out…" : "Sign out"}
-        </button>
-
-        <button
-          type="button"
-          className="backup-delete-account-button"
-          onClick={() => void handleDeleteAccount()}
-          disabled={deleting || signingOut || busy}
-        >
-          <Trash2 size={16} />
-          {deleting ? "Deleting account…" : "Delete account"}
-        </button>
-      </div>
     </section>
   );
 }
