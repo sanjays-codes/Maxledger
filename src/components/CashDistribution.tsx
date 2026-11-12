@@ -1794,197 +1794,6 @@ export default function CashDistribution({
         </section>
       )}
 
-      {/* Team member management */}
-      <section className="cash-section">
-        <h3>Team Management</h3>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-search-team-members">Search Team Members</label>
-          <input id="cash-search-team-members"
-            value={memberSearch}
-            onChange={(e) => setMemberSearch(e.target.value)}
-            placeholder="Search members"
-          />
-        </div>
-
-        <div className="cash-team-list">
-          {teamMembers
-            .filter((member) =>
-              member.name.toLowerCase().includes(
-                memberSearch.toLowerCase()
-              )
-            )
-            .map((member) => (
-              <div className="cash-team-row" key={member.id}>
-                {editingTeamMemberId === member.id ? (
-                  <>
-                    <input aria-label="Team member name"
-                      value={teamMemberEditName}
-                      onChange={(e) =>
-                        setTeamMemberEditName(e.target.value)
-                      }
-                    />
-                    <div className="cash-actions">
-                      <button
-                        className="cash-button cash-button-primary"
-                        onClick={() => saveTeamMemberEdit(member.id)}
-                      >
-                        Save
-                      </button>
-                      <button
-                        className="cash-button"
-                        onClick={() => setEditingTeamMemberId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <strong>{member.name}</strong>
-                    <div className="cash-actions">
-                      <button
-                        className="cash-button cash-button-small"
-                        onClick={() => {
-                          setEditingTeamMemberId(member.id);
-                          setTeamMemberEditName(member.name);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="cash-button cash-button-small cash-button-danger"
-                        onClick={() => deleteTeamMember(member.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-
-          {teamMembers.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Users size={18} />}
-              title="No team members yet"
-              hint="Add the people you share event money with."
-            />
-          )}
-        </div>
-      </section>
-      {/* Category management */}
-      <section className="cash-section">
-        <h3>Category Management</h3>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-new-category">Add Category</label>
-          <div className="cash-actions">
-            <input id="cash-new-category"
-              value={newCategoryName}
-              maxLength={MAX_CATEGORY_LENGTH}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") addCategory();
-              }}
-              placeholder="e.g. Birthday"
-            />
-            <button
-              className="cash-button cash-button-primary"
-              onClick={addCategory}
-            >
-              Add
-            </button>
-          </div>
-        </div>
-
-        <div className="cash-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="cash-search-categories">Search Categories</label>
-          <input id="cash-search-categories"
-            value={categorySearch}
-            onChange={(e) => setCategorySearch(e.target.value)}
-            placeholder="Search categories"
-          />
-        </div>
-
-        <div className="cash-team-list">
-          {[...eventCategories]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .filter((item) =>
-              item.name.toLowerCase().includes(
-                categorySearch.trim().toLowerCase()
-              )
-            )
-            .map((item) => {
-              const used = categoryCounts.get(item.name.toLowerCase()) || 0;
-
-              return (
-                <div className="cash-team-row" key={item.id}>
-                  {editingCategoryId === item.id ? (
-                    <>
-                      <input aria-label="Category name"
-                        value={categoryEditName}
-                        maxLength={MAX_CATEGORY_LENGTH}
-                        onChange={(e) => setCategoryEditName(e.target.value)}
-                      />
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-primary"
-                          onClick={() => saveCategoryEdit(item.id)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="cash-button"
-                          onClick={() => setEditingCategoryId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <strong>
-                        {item.name}{" "}
-                        <span className="cash-muted">
-                          ({used} event{used === 1 ? "" : "s"})
-                        </span>
-                      </strong>
-                      <div className="cash-actions">
-                        <button
-                          className="cash-button cash-button-small"
-                          onClick={() => {
-                            setEditingCategoryId(item.id);
-                            setCategoryEditName(item.name);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="cash-button cash-button-small cash-button-danger"
-                          onClick={() => void deleteCategory(item.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-
-          {eventCategories.length === 0 && (
-            <EmptyState
-              compact
-              icon={<Tag size={18} />}
-              title="No categories yet"
-              hint="Add categories like Wedding or Concert to group your events."
-            />
-          )}
-        </div>
-      </section>
-
             {/* EVENT HISTORY */}
       <section className="cash-section">
         <div className="cash-section-head">
@@ -2222,6 +2031,189 @@ export default function CashDistribution({
             })}
           </div>
         )}
+      </section>
+      {/* EXPORT (bottom of page) */}
+      <section className="cash-section">
+        <h3>Export</h3>
+        <div className="cash-muted" style={{ marginBottom: 12 }}>
+          Download events as Excel, PDF or CSV. Choose a period, and
+          optionally narrow it to one category or one team member.
+        </div>
+
+        <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+          <div className="cash-field">
+            <label htmlFor="cash-export-scope">Export</label>
+            <select id="cash-export-scope"
+              className="cash-input"
+              value={exportMode}
+              onChange={(e) => setExportMode(e.target.value as ExportScopeMode)}
+            >
+              <option value="all">All events</option>
+              <option value="category">By category</option>
+              <option value="member">By team member</option>
+            </select>
+          </div>
+
+          {exportMode === "category" && (
+            <div className="cash-field">
+              <label htmlFor="cash-export-category">Category</label>
+              <select id="cash-export-category"
+                className="cash-input"
+                value={exportCategory}
+                onChange={(e) => setExportCategory(e.target.value)}
+              >
+                <option value="">Select category</option>
+                {categoryChoices.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+                <option value={NO_CATEGORY}>No category</option>
+              </select>
+            </div>
+          )}
+
+          {exportMode === "member" && (
+            <div className="cash-field">
+              <label htmlFor="cash-export-member">Team member</label>
+              <select id="cash-export-member"
+                className="cash-input"
+                value={exportMemberId}
+                onChange={(e) => setExportMemberId(e.target.value)}
+              >
+                <option value="">Select team member</option>
+                {exportMemberOptions.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {(
+            <>
+              <div className="cash-field">
+                <label htmlFor="cash-export-period">Period</label>
+                <select
+                  id="cash-export-period"
+                  className="cash-input"
+                  value={exportPeriodChoice}
+                  onChange={(e) => setExportPeriodChoice(e.target.value as "all" | PeriodMode)}
+                >
+                  <option value="all">All time</option>
+                  <option value="daily">Day</option>
+                  <option value="monthly">Month</option>
+                  <option value="yearly">Year</option>
+                  <option value="custom">Custom range</option>
+                </select>
+              </div>
+
+              {exportPeriodChoice === "daily" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-day">Day</label>
+                  <input
+                    id="cash-export-day"
+                    className="cash-input"
+                    type="date"
+                    value={exportDay}
+                    onChange={(e) => setExportDay(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {exportPeriodChoice === "monthly" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-month">Month</label>
+                  <input
+                    id="cash-export-month"
+                    className="cash-input"
+                    type="month"
+                    value={exportMonth}
+                    onChange={(e) => setExportMonth(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {exportPeriodChoice === "yearly" && (
+                <div className="cash-field">
+                  <label htmlFor="cash-export-year">Year</label>
+                  <select
+                    id="cash-export-year"
+                    className="cash-input"
+                    value={exportYear}
+                    onChange={(e) => setExportYear(e.target.value)}
+                  >
+                    {getYearOptions().map((year) => (
+                      <option key={year} value={year}>{year}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {exportPeriodChoice === "custom" && (
+                <>
+                  <div className="cash-field">
+                    <label htmlFor="cash-export-from">From</label>
+                    <input
+                      id="cash-export-from"
+                      className="cash-input"
+                      type="date"
+                      value={exportFrom}
+                      max={exportTo || undefined}
+                      onChange={(e) => setExportFrom(e.target.value)}
+                    />
+                  </div>
+                  <div className="cash-field">
+                    <label htmlFor="cash-export-to">To</label>
+                    <input
+                      id="cash-export-to"
+                      className="cash-input"
+                      type="date"
+                      value={exportTo}
+                      min={exportFrom || undefined}
+                      onChange={(e) => setExportTo(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+
+        {exportPeriodInvalid && (
+          <p className="cash-period-warning">
+            Choose a valid {exportPeriodChoice === "custom" ? "date range" : "period"} to export.
+          </p>
+        )}
+
+        {!exportNeedsChoice && (
+          <div className="cash-muted" style={{ marginBottom: 12 }}>
+            {exportSelection.events.length}{" "}
+            {exportSelection.events.length === 1 ? "event" : "events"} will be
+            exported ({exportSelection.label}).
+          </div>
+        )}
+
+        <div className="cash-actions">
+          <button
+            className="cash-button"
+            onClick={() => runExport("excel")}
+          >
+            Export Excel
+          </button>
+          <button
+            className="cash-button"
+            onClick={() => runExport("pdf")}
+          >
+            Export PDF
+          </button>
+          <button
+            className="cash-button"
+            onClick={() => runExport("csv")}
+          >
+            Export CSV
+          </button>
+        </div>
       </section>
             {/* PREMIUM REPORTS & ANALYTICS */}
       <section className="cash-section cash-report-shell">
@@ -2493,189 +2485,197 @@ export default function CashDistribution({
           )}
         </div>
       </section>
-      {/* EXPORT (bottom of page) */}
+      {/* Team member management */}
       <section className="cash-section">
-        <h3>Export</h3>
-        <div className="cash-muted" style={{ marginBottom: 12 }}>
-          Download events as Excel, PDF or CSV. Choose a period, and
-          optionally narrow it to one category or one team member.
+        <h3>Team Management</h3>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-search-team-members">Search Team Members</label>
+          <input id="cash-search-team-members"
+            value={memberSearch}
+            onChange={(e) => setMemberSearch(e.target.value)}
+            placeholder="Search members"
+          />
         </div>
 
-        <div className="cash-form-grid" style={{ marginBottom: 12 }}>
-          <div className="cash-field">
-            <label htmlFor="cash-export-scope">Export</label>
-            <select id="cash-export-scope"
-              className="cash-input"
-              value={exportMode}
-              onChange={(e) => setExportMode(e.target.value as ExportScopeMode)}
-            >
-              <option value="all">All events</option>
-              <option value="category">By category</option>
-              <option value="member">By team member</option>
-            </select>
-          </div>
-
-          {exportMode === "category" && (
-            <div className="cash-field">
-              <label htmlFor="cash-export-category">Category</label>
-              <select id="cash-export-category"
-                className="cash-input"
-                value={exportCategory}
-                onChange={(e) => setExportCategory(e.target.value)}
-              >
-                <option value="">Select category</option>
-                {categoryChoices.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-                <option value={NO_CATEGORY}>No category</option>
-              </select>
-            </div>
-          )}
-
-          {exportMode === "member" && (
-            <div className="cash-field">
-              <label htmlFor="cash-export-member">Team member</label>
-              <select id="cash-export-member"
-                className="cash-input"
-                value={exportMemberId}
-                onChange={(e) => setExportMemberId(e.target.value)}
-              >
-                <option value="">Select team member</option>
-                {exportMemberOptions.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {(
-            <>
-              <div className="cash-field">
-                <label htmlFor="cash-export-period">Period</label>
-                <select
-                  id="cash-export-period"
-                  className="cash-input"
-                  value={exportPeriodChoice}
-                  onChange={(e) => setExportPeriodChoice(e.target.value as "all" | PeriodMode)}
-                >
-                  <option value="all">All time</option>
-                  <option value="daily">Day</option>
-                  <option value="monthly">Month</option>
-                  <option value="yearly">Year</option>
-                  <option value="custom">Custom range</option>
-                </select>
+        <div className="cash-team-list">
+          {teamMembers
+            .filter((member) =>
+              member.name.toLowerCase().includes(
+                memberSearch.toLowerCase()
+              )
+            )
+            .map((member) => (
+              <div className="cash-team-row" key={member.id}>
+                {editingTeamMemberId === member.id ? (
+                  <>
+                    <input aria-label="Team member name"
+                      value={teamMemberEditName}
+                      onChange={(e) =>
+                        setTeamMemberEditName(e.target.value)
+                      }
+                    />
+                    <div className="cash-actions">
+                      <button
+                        className="cash-button cash-button-primary"
+                        onClick={() => saveTeamMemberEdit(member.id)}
+                      >
+                        Save
+                      </button>
+                      <button
+                        className="cash-button"
+                        onClick={() => setEditingTeamMemberId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <strong>{member.name}</strong>
+                    <div className="cash-actions">
+                      <button
+                        className="cash-button cash-button-small"
+                        onClick={() => {
+                          setEditingTeamMemberId(member.id);
+                          setTeamMemberEditName(member.name);
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="cash-button cash-button-small cash-button-danger"
+                        onClick={() => deleteTeamMember(member.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
+            ))}
 
-              {exportPeriodChoice === "daily" && (
-                <div className="cash-field">
-                  <label htmlFor="cash-export-day">Day</label>
-                  <input
-                    id="cash-export-day"
-                    className="cash-input"
-                    type="date"
-                    value={exportDay}
-                    onChange={(e) => setExportDay(e.target.value)}
-                  />
-                </div>
-              )}
-
-              {exportPeriodChoice === "monthly" && (
-                <div className="cash-field">
-                  <label htmlFor="cash-export-month">Month</label>
-                  <input
-                    id="cash-export-month"
-                    className="cash-input"
-                    type="month"
-                    value={exportMonth}
-                    onChange={(e) => setExportMonth(e.target.value)}
-                  />
-                </div>
-              )}
-
-              {exportPeriodChoice === "yearly" && (
-                <div className="cash-field">
-                  <label htmlFor="cash-export-year">Year</label>
-                  <select
-                    id="cash-export-year"
-                    className="cash-input"
-                    value={exportYear}
-                    onChange={(e) => setExportYear(e.target.value)}
-                  >
-                    {getYearOptions().map((year) => (
-                      <option key={year} value={year}>{year}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {exportPeriodChoice === "custom" && (
-                <>
-                  <div className="cash-field">
-                    <label htmlFor="cash-export-from">From</label>
-                    <input
-                      id="cash-export-from"
-                      className="cash-input"
-                      type="date"
-                      value={exportFrom}
-                      max={exportTo || undefined}
-                      onChange={(e) => setExportFrom(e.target.value)}
-                    />
-                  </div>
-                  <div className="cash-field">
-                    <label htmlFor="cash-export-to">To</label>
-                    <input
-                      id="cash-export-to"
-                      className="cash-input"
-                      type="date"
-                      value={exportTo}
-                      min={exportFrom || undefined}
-                      onChange={(e) => setExportTo(e.target.value)}
-                    />
-                  </div>
-                </>
-              )}
-            </>
+          {teamMembers.length === 0 && (
+            <EmptyState
+              compact
+              icon={<Users size={18} />}
+              title="No team members yet"
+              hint="Add the people you share event money with."
+            />
           )}
-        </div>
-
-        {exportPeriodInvalid && (
-          <p className="cash-period-warning">
-            Choose a valid {exportPeriodChoice === "custom" ? "date range" : "period"} to export.
-          </p>
-        )}
-
-        {!exportNeedsChoice && (
-          <div className="cash-muted" style={{ marginBottom: 12 }}>
-            {exportSelection.events.length}{" "}
-            {exportSelection.events.length === 1 ? "event" : "events"} will be
-            exported ({exportSelection.label}).
-          </div>
-        )}
-
-        <div className="cash-actions">
-          <button
-            className="cash-button"
-            onClick={() => runExport("excel")}
-          >
-            Export Excel
-          </button>
-          <button
-            className="cash-button"
-            onClick={() => runExport("pdf")}
-          >
-            Export PDF
-          </button>
-          <button
-            className="cash-button"
-            onClick={() => runExport("csv")}
-          >
-            Export CSV
-          </button>
         </div>
       </section>
+      {/* Category management */}
+      <section className="cash-section">
+        <h3>Category Management</h3>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-new-category">Add Category</label>
+          <div className="cash-actions">
+            <input id="cash-new-category"
+              value={newCategoryName}
+              maxLength={MAX_CATEGORY_LENGTH}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addCategory();
+              }}
+              placeholder="e.g. Birthday"
+            />
+            <button
+              className="cash-button cash-button-primary"
+              onClick={addCategory}
+            >
+              Add
+            </button>
+          </div>
+        </div>
+
+        <div className="cash-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="cash-search-categories">Search Categories</label>
+          <input id="cash-search-categories"
+            value={categorySearch}
+            onChange={(e) => setCategorySearch(e.target.value)}
+            placeholder="Search categories"
+          />
+        </div>
+
+        <div className="cash-team-list">
+          {[...eventCategories]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .filter((item) =>
+              item.name.toLowerCase().includes(
+                categorySearch.trim().toLowerCase()
+              )
+            )
+            .map((item) => {
+              const used = categoryCounts.get(item.name.toLowerCase()) || 0;
+
+              return (
+                <div className="cash-team-row" key={item.id}>
+                  {editingCategoryId === item.id ? (
+                    <>
+                      <input aria-label="Category name"
+                        value={categoryEditName}
+                        maxLength={MAX_CATEGORY_LENGTH}
+                        onChange={(e) => setCategoryEditName(e.target.value)}
+                      />
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-primary"
+                          onClick={() => saveCategoryEdit(item.id)}
+                        >
+                          Save
+                        </button>
+                        <button
+                          className="cash-button"
+                          onClick={() => setEditingCategoryId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {item.name}{" "}
+                        <span className="cash-muted">
+                          ({used} event{used === 1 ? "" : "s"})
+                        </span>
+                      </strong>
+                      <div className="cash-actions">
+                        <button
+                          className="cash-button cash-button-small"
+                          onClick={() => {
+                            setEditingCategoryId(item.id);
+                            setCategoryEditName(item.name);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="cash-button cash-button-small cash-button-danger"
+                          onClick={() => void deleteCategory(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+
+          {eventCategories.length === 0 && (
+            <EmptyState
+              compact
+              icon={<Tag size={18} />}
+              title="No categories yet"
+              hint="Add categories like Wedding or Concert to group your events."
+            />
+          )}
+        </div>
+      </section>
+
 
             {/* PAYMENT MODAL */}
       {paymentOpen && (
