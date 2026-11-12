@@ -35,8 +35,23 @@ export default function AppLockSettings() {
     if (!info) return;
 
     if (info.biometric) {
-      await setAppLockBiometric(false);
-      showToast(info.hasPin ? "Fingerprint unlock turned off." : "App lock turned off.");
+      // Turning it off needs a fingerprint scan, so a stray tap can't do it.
+      // With no PIN, the phone's own screen lock is accepted as a fallback.
+      const outcome = await authenticateBiometric(
+        "Scan your fingerprint to turn this off",
+        !info.hasPin
+      );
+
+      // "unavailable" means no fingerprint is enrolled on the phone any more,
+      // so there is nothing to scan and the person must not get stuck.
+      if (outcome === "ok" || outcome === "unavailable") {
+        await setAppLockBiometric(false);
+        showToast(info.hasPin ? "Fingerprint unlock turned off." : "App lock turned off.");
+      } else if (outcome === "failed") {
+        showToast("Fingerprint not recognised. Fingerprint unlock is still on.");
+      } else {
+        showToast("Scan your fingerprint to turn it off. Fingerprint unlock is still on.");
+      }
       return;
     }
 
