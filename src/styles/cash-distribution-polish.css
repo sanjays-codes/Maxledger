@@ -1,0 +1,154 @@
+/* MAXLEDGER — CASH DISTRIBUTION POLISH
+   Loaded after cash-distribution-premium.css. Scoped to .cash-page-midnight so it
+   wins over the component's inline styles. Uses the colours from tokens.css. */
+
+/* ---------- Page rhythm ---------- */
+.cash-page-midnight {
+  scroll-behavior: smooth;
+}
+
+.cash-page-midnight .cash-section {
+  margin: 20px 0;
+  scroll-margin-top: 16px;
+}
+
+.cash-page-midnight .cash-header {
+  margin-bottom: 16px;
+}
+
+.cash-page-midnight .cash-header .cash-muted {
+  max-width: 46ch;
+  line-height: 1.45;
+}
+
+/* ---------- Stat cards: colour-coded ---------- */
+.cash-page-midnight .cash-stat {
+  position: relative;
+  overflow: hidden;
+}
+
+.cash-page-midnight .cash-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--blue);
+  opacity: .9;
+}
+
+.cash-page-midnight .cash-stat:nth-child(2)::before { background: var(--green); }
+.cash-page-midnight .cash-stat:nth-child(3)::before { background: var(--amber); }
+
+.cash-page-midnight .cash-pending { color: var(--amber); }
+
+/* ---------- Collection progress ---------- */
+.cash-collect {
+  margin: 14px 2px 4px;
+}
+
+.cash-collect-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cash-collect-row strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.cash-collect .cash-progress {
+  margin-top: 0;
+  height: 8px;
+}
+
+.cash-collect .cash-progress-bar {
+  transition: width var(--duration, 200ms) var(--ease, ease);
+}
+
+/* ---------- Active filter chips ---------- */
+.cash-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.cash-chip {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid rgba(66, 223, 152, .35);
+  border-radius: 999px;
+  background: var(--green-dark);
+  color: var(--green);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cash-chip:hover { background: rgba(50, 207, 132, .2); }
+
+.cash-chip-clear {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.cash-chip-clear:hover { color: var(--text); background: var(--surface-2); }
+
+/* ---------- Team and category rows ---------- */
+.cash-page-midnight .cash-team-list {
+  display: grid;
+  gap: 8px;
+}
+
+.cash-page-midnight .cash-team-row {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md, 14px);
+}
+
+.cash-page-midnight .cash-team-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Event cards ---------- */
+.cash-page-midnight .cash-event-card:hover {
+  border-color: rgba(66, 223, 152, .28);
+}
+
+/* ---------- Keyboard focus ---------- */
+.cash-page-midnight button:focus-visible,
+.cash-page-midnight select:focus-visible,
+.cash-page-midnight input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .cash-page-midnight {
+    padding: 14px;
+  }
+
+  .cash-page-midnight .cash-button,
+  .cash-page-midnight .cash-btn {
+    min-height: var(--tap-min, 44px);
+  }
+
+  .cash-page-midnight .cash-team-row {
+    flex-wrap: wrap;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash-page-midnight { scroll-behavior: auto; }
+  .cash-collect .cash-progress-bar { transition: none; }
+}
