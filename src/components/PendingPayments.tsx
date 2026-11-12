@@ -1,8 +1,12 @@
 
 import { useRef, useState, type FormEvent } from "react";
-import { Plus, Wallet, CheckCircle, X, Search, Trash2 } from "lucide-react";
+import { Plus, Wallet, CheckCircle, X, Search, Trash2, Pencil, FileText } from "lucide-react";
 import type { PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
+import { today } from "../services/format";
+import { pendingEditProblem, type PendingPaymentEdit } from "../services/pendingEdit";
+import { exportPendingReceiptPdf } from "../services/pendingReceipt";
+import { isValidIsoDate, parseMoney } from "../services/validation";
 import { useBackClose } from "../hooks/useBackClose";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
@@ -18,6 +22,8 @@ interface Props {
   payments: PendingPayment[];
   onChange: (payments: PendingPayment[]) => void;
   onReceive: (paymentId: string, receipt: PaymentReceipt) => void;
+  /** Corrects a payment's details. Money already received is not changed. */
+  onEdit: (paymentId: string, changes: PendingPaymentEdit) => void;
   /** Permanently removes a pending payment and the income it created. */
   onDelete: (paymentId: string) => void;
   onExportExcel?: () => void;
@@ -29,12 +35,15 @@ export default function PendingPayments({
   payments,
   onChange,
   onReceive,
+  onEdit,
   onDelete,
   onExportExcel,
   onExportPdf
 }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [receivingId, setReceivingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
@@ -42,6 +51,29 @@ export default function PendingPayments({
 
   useBackClose(showForm, () => setShowForm(false));
   useBackClose(receivingId !== null, () => setReceivingId(null));
+  useBackClose(editingId !== null, () => setEditingId(null));
+
+  // Only one form is open at a time, and each one starts without an old error.
+  function openAddForm() {
+    setFormError("");
+    setEditingId(null);
+    setReceivingId(null);
+    setShowForm(true);
+  }
+
+  function openReceiveForm(id: string) {
+    setFormError("");
+    setShowForm(false);
+    setEditingId(null);
+    setReceivingId(id);
+  }
+
+  function openEditForm(id: string) {
+    setFormError("");
+    setShowForm(false);
+    setReceivingId(null);
+    setEditingId(id);
+  }
 
   const remaining = remainingAmount;
   const getStatus = (payment: PendingPayment) => pendingStatusKey(payment);
@@ -56,16 +88,28 @@ export default function PendingPayments({
 
     const form = new FormData(event.currentTarget);
     const customerName = String(form.get("customerName") || "").trim();
-    const expectedAmount = Number(form.get("expectedAmount"));
+    const expectedAmount = parseMoney(form.get("expectedAmount"));
     const expectedDate = String(form.get("expectedDate") || "");
     const eventAttendedDate = String(form.get("eventAttendedDate") || "");
     const notes = String(form.get("notes") || "").trim();
 
+    if (!customerName) {
+      setFormError("Enter a name.");
+      return;
+    }
+
+    if (expectedAmount === null) {
+      setFormError("Enter an amount above 0.");
+      return;
+    }
+
     if (
-      !customerName ||
-      !Number.isFinite(expectedAmount) ||
-      expectedAmount <= 0
-    ) return;
+      (expectedDate && !isValidIsoDate(expectedDate)) ||
+      (eventAttendedDate && !isValidIsoDate(eventAttendedDate))
+    ) {
+      setFormError("Enter valid dates.");
+      return;
+    }
 
     const now = Date.now();
 
@@ -83,6 +127,7 @@ export default function PendingPayments({
     };
 
     onChange([payment, ...payments]);
+    setFormError("");
     setShowForm(false);
   }
 
@@ -92,26 +137,36 @@ export default function PendingPayments({
     if (!receivingId) return;
 
     const form = new FormData(event.currentTarget);
-    const amount = Number(form.get("amount"));
+    const amount = parseMoney(form.get("amount"));
     const method = String(form.get("method") || "Other");
     const notes = String(form.get("notes") || "").trim();
+    const receivedDate = String(form.get("receivedDate") || "");
 
     const payment = payments.find(item => item.id === receivingId);
 
-    if (
-      !payment ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
-      amount > remaining(payment)
-    ) return;
+    if (!payment) return;
+
+    if (amount === null) {
+      setFormError("Enter an amount above 0.");
+      return;
+    }
+
+    if (amount > remaining(payment)) {
+      setFormError(`Only ${money(remaining(payment))} is still due.`);
+      return;
+    }
+
+    // The money may have arrived earlier, but never in the future.
+    if (!isValidIsoDate(receivedDate) || receivedDate > today()) {
+      setFormError("Choose the date you received it. It cannot be in the future.");
+      return;
+    }
 
     const receipt: PaymentReceipt = {
       id: crypto.randomUUID(),
       amount,
       method,
-            receivedDate: new Date(
-        Date.now() - new Date().getTimezoneOffset() * 60000
-      ).toISOString().slice(0, 10),
+      receivedDate,
       notes
     };
 
@@ -122,7 +177,37 @@ export default function PendingPayments({
     }, 800);
 
     onReceive(receivingId, receipt);
+    setFormError("");
     setReceivingId(null);
+  }
+
+  function editPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const payment = payments.find(item => item.id === editingId);
+
+    if (!editingId || !payment) return;
+
+    const form = new FormData(event.currentTarget);
+
+    const changes: PendingPaymentEdit = {
+      customerName: String(form.get("customerName") || "").trim(),
+      expectedAmount: parseMoney(form.get("expectedAmount")) ?? 0,
+      expectedDate: String(form.get("expectedDate") || ""),
+      eventAttendedDate: String(form.get("eventAttendedDate") || ""),
+      notes: String(form.get("notes") || "").trim()
+    };
+
+    const problem = pendingEditProblem(payment, changes);
+
+    if (problem) {
+      setFormError(problem);
+      return;
+    }
+
+    onEdit(editingId, changes);
+    setFormError("");
+    setEditingId(null);
   }
 
   async function cancelPayment(id: string) {
@@ -242,7 +327,7 @@ export default function PendingPayments({
           <p>PAYMENT TRACKER</p>
         </div>
 
-        <button className="add-button" onClick={() => setShowForm(true)}>
+        <button className="add-button" onClick={openAddForm}>
           <Plus size={17} /> Add
         </button>
       </div>
@@ -278,13 +363,15 @@ export default function PendingPayments({
         <form className="transaction-form" onSubmit={addPayment}>
           <h3>New pending payment</h3>
 
+          {formError && <p className="form-error" role="alert">{formError}</p>}
+
           <label htmlFor="pending-customer-or-event-name">Customer or event name</label>
           <input id="pending-customer-or-event-name" name="customerName" required maxLength={100}
             placeholder="Customer / Event" />
 
           <label htmlFor="pending-expected-amount">Expected amount (₹)</label>
           <input id="pending-expected-amount" name="expectedAmount" type="number"
-            min="0.01" step="0.01" required />
+            min="0.01" step="0.01" inputMode="decimal" required />
 
           <label htmlFor="pending-event-attended-date">Event attended date</label>
           <input id="pending-event-attended-date" name="eventAttendedDate" type="date" />
@@ -299,7 +386,7 @@ export default function PendingPayments({
           <button className="submit-button">Save pending payment</button>
 
           <button type="button" className="cancel-button"
-            onClick={() => setShowForm(false)}>
+            onClick={() => { setFormError(""); setShowForm(false); }}>
             Cancel
           </button>
         </form>
@@ -342,7 +429,7 @@ export default function PendingPayments({
               title="No pending payments"
               hint="Add a payment to track money owed to you."
               actionLabel="Add payment"
-              onAction={() => setShowForm(true)}
+              onAction={openAddForm}
             />
           ) : (
             <EmptyState
@@ -396,9 +483,19 @@ export default function PendingPayments({
                 <details className="payment-history">
                   <summary>Payment history ({payment.receipts.length})</summary>
                   {payment.receipts.map(receipt => (
-                    <p key={receipt.id}>
-                      {receipt.receivedDate} · {receipt.method} · {money(receipt.amount)}
-                    </p>
+                    <div className="payment-history-row" key={receipt.id}>
+                      <p>
+                        {receipt.receivedDate} · {receipt.method} · {money(receipt.amount)}
+                      </p>
+                      <button
+                        type="button"
+                        className="receipt-button"
+                        aria-label={`Print receipt for ${money(receipt.amount)} received on ${receipt.receivedDate}`}
+                        onClick={() => void exportPendingReceiptPdf(payment, receipt)}
+                      >
+                        <FileText size={14} /> Receipt
+                      </button>
+                    </div>
                   ))}
                 </details>
               )}
@@ -406,7 +503,7 @@ export default function PendingPayments({
               {status !== "paid" && status !== "cancelled" && (
                 <div className="pending-actions">
                   <button className="add-button"
-                    onClick={() => setReceivingId(payment.id)}>
+                    onClick={() => openReceiveForm(payment.id)}>
                     <CheckCircle size={15} /> Record received
                   </button>
 
@@ -418,6 +515,17 @@ export default function PendingPayments({
               )}
 
               <div className="pending-actions">
+                {status !== "cancelled" && (
+                  <button
+                    type="button"
+                    className="cancel-button"
+                    aria-label={`Edit payment for ${payment.customerName}`}
+                    onClick={() => openEditForm(payment.id)}
+                  >
+                    <Pencil size={15} /> Edit
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className="cancel-button"
@@ -432,9 +540,15 @@ export default function PendingPayments({
                 <form className="transaction-form" onSubmit={receivePayment}>
                   <h3>Record received amount</h3>
 
+                  {formError && <p className="form-error" role="alert">{formError}</p>}
+
                   <label htmlFor="pending-amount-received">Amount received (₹)</label>
                   <input id="pending-amount-received" name="amount" type="number" min="0.01"
-                    max={remaining(payment)} step="0.01" required />
+                    max={remaining(payment)} step="0.01" inputMode="decimal" required />
+
+                  <label htmlFor="pending-date-received">Date received</label>
+                  <input id="pending-date-received" name="receivedDate" type="date"
+                    defaultValue={today()} max={today()} required />
 
                   <label htmlFor="pending-payment-method">Payment method</label>
                   <select id="pending-payment-method" name="method">
@@ -452,7 +566,47 @@ export default function PendingPayments({
                   </button>
 
                   <button type="button" className="cancel-button"
-                    onClick={() => setReceivingId(null)}>
+                    onClick={() => { setFormError(""); setReceivingId(null); }}>
+                    <X size={15} /> Close
+                  </button>
+                </form>
+              )}
+
+              {editingId === payment.id && (
+                <form className="transaction-form" onSubmit={editPayment}>
+                  <h3>Edit payment</h3>
+
+                  {formError && <p className="form-error" role="alert">{formError}</p>}
+
+                  <label htmlFor="pending-edit-name">Customer or event name</label>
+                  <input id="pending-edit-name" name="customerName" required maxLength={100}
+                    defaultValue={payment.customerName} />
+
+                  <label htmlFor="pending-edit-amount">Expected amount (₹)</label>
+                  <input id="pending-edit-amount" name="expectedAmount" type="number"
+                    min={Math.max(0.01, receivedTotal(payment))} step="0.01"
+                    inputMode="decimal" required defaultValue={payment.expectedAmount} />
+
+                  <label htmlFor="pending-edit-event-date">Event attended date</label>
+                  <input id="pending-edit-event-date" name="eventAttendedDate" type="date"
+                    defaultValue={payment.eventAttendedDate || ""} />
+
+                  <label htmlFor="pending-edit-expected-date">Expected receiving date (optional)</label>
+                  <input id="pending-edit-expected-date" name="expectedDate" type="date"
+                    defaultValue={payment.expectedDate || ""} />
+
+                  <label htmlFor="pending-edit-notes">Notes</label>
+                  <input id="pending-edit-notes" name="notes" maxLength={300}
+                    defaultValue={payment.notes || ""} />
+
+                  <p className="form-hint">
+                    Money already received is not changed.
+                  </p>
+
+                  <button className="submit-button">Save changes</button>
+
+                  <button type="button" className="cancel-button"
+                    onClick={() => { setFormError(""); setEditingId(null); }}>
                     <X size={15} /> Close
                   </button>
                 </form>
