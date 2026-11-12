@@ -15,6 +15,10 @@ import {
   resolveCategory,
 } from "../services/eventCategories";
 import { exportCashDistributionExcel, fileSafe } from "../services/excel";
+import {
+  scopeEvents,
+  type ExportScopeMode,
+} from "../services/cashExportScope";
 import { saveFileToDevice } from "../services/files";
 import { savePdfDocument } from "../services/pdf";
 import {
@@ -108,6 +112,10 @@ export default function CashDistribution({
     useState<PaymentFilter>("all");
   const [teamFilter, setTeamFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+
+  const [exportMode, setExportMode] = useState<ExportScopeMode>("all");
+  const [exportCategory, setExportCategory] = useState("");
+  const [exportMemberId, setExportMemberId] = useState("");
 
   const [newCategoryName, setNewCategoryName] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
@@ -264,6 +272,70 @@ export default function CashDistribution({
     () => countEventsByCategory(distributions),
     [distributions]
   );
+
+  // People who can be picked for a member export: the current team plus
+  // anyone who still appears in event history after being removed.
+  const exportMemberOptions = useMemo(() => {
+    const people = new Map<string, string>();
+
+    teamMembers.forEach((person) => people.set(person.id, person.name));
+
+    distributions.forEach((event) =>
+      event.members.forEach((member) => {
+        if (!people.has(member.teamMemberId)) {
+          people.set(member.teamMemberId, member.memberName);
+        }
+      })
+    );
+
+    return Array.from(people, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }, [teamMembers, distributions]);
+
+  const exportSelection = useMemo(
+    () =>
+      scopeEvents(distributions, {
+        mode: exportMode,
+        category: exportCategory,
+        memberId: exportMemberId,
+        memberName: exportMemberOptions.find(
+          (person) => person.id === exportMemberId
+        )?.name,
+      }),
+    [
+      distributions,
+      exportMode,
+      exportCategory,
+      exportMemberId,
+      exportMemberOptions,
+    ]
+  );
+
+  const exportNeedsChoice =
+    (exportMode === "category" && !exportCategory) ||
+    (exportMode === "member" && !exportMemberId);
+
+  function runExport(kind: "excel" | "pdf" | "csv") {
+    if (exportNeedsChoice) {
+      showToast(
+        exportMode === "category"
+          ? "Pick a category to export."
+          : "Pick a team member to export."
+      );
+      return;
+    }
+
+    const { events, label } = exportSelection;
+
+    if (kind === "excel") {
+      void exportCashDistributionExcel(events, label);
+    } else if (kind === "pdf") {
+      void exportPDF(events, label);
+    } else {
+      void exportCSV(events, label);
+    }
+  }
 
   const filteredEvents = useMemo(
     () => distributions.filter((event) => {
@@ -1000,7 +1072,7 @@ export default function CashDistribution({
 
     try {
       await savePdfDocument(
-        `MaxLedger-Cash-Distribution-${today()}.pdf`,
+        `MaxLedger-Cash-Distribution-${fileSafe(label)}-${today()}.pdf`,
         "navy",
         (writer) => drawCashDistributionReport(writer, source, label),
         () => buildCashDistributionReportHtml(source, label)
@@ -2457,28 +2529,88 @@ export default function CashDistribution({
       <section className="cash-section">
         <h3>Export</h3>
         <div className="cash-muted" style={{ marginBottom: 12 }}>
-          Download all events as a spreadsheet or PDF.
+          Download all events, one category, or one team member as Excel, PDF
+          or CSV.
         </div>
+
+        <div className="cash-form-grid" style={{ marginBottom: 12 }}>
+          <div className="cash-field">
+            <label htmlFor="cash-export-scope">Export</label>
+            <select id="cash-export-scope"
+              className="cash-input"
+              value={exportMode}
+              onChange={(e) => setExportMode(e.target.value as ExportScopeMode)}
+            >
+              <option value="all">All events</option>
+              <option value="category">By category</option>
+              <option value="member">By team member</option>
+            </select>
+          </div>
+
+          {exportMode === "category" && (
+            <div className="cash-field">
+              <label htmlFor="cash-export-category">Category</label>
+              <select id="cash-export-category"
+                className="cash-input"
+                value={exportCategory}
+                onChange={(e) => setExportCategory(e.target.value)}
+              >
+                <option value="">Select category</option>
+                {categoryChoices.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+                <option value={NO_CATEGORY}>No category</option>
+              </select>
+            </div>
+          )}
+
+          {exportMode === "member" && (
+            <div className="cash-field">
+              <label htmlFor="cash-export-member">Team member</label>
+              <select id="cash-export-member"
+                className="cash-input"
+                value={exportMemberId}
+                onChange={(e) => setExportMemberId(e.target.value)}
+              >
+                <option value="">Select team member</option>
+                {exportMemberOptions.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {!exportNeedsChoice && (
+          <div className="cash-muted" style={{ marginBottom: 12 }}>
+            {exportSelection.events.length}{" "}
+            {exportSelection.events.length === 1 ? "event" : "events"} will be
+            exported ({exportSelection.label}).
+          </div>
+        )}
+
         <div className="cash-actions">
           <button
             className="cash-button"
-            onClick={() => void exportCSV()}
-          >
-            Export CSV
-          </button>
-          <button
-            className="cash-button"
-            onClick={() =>
-              void exportCashDistributionExcel(distributions, "All events")
-            }
+            onClick={() => runExport("excel")}
           >
             Export Excel
           </button>
           <button
             className="cash-button"
-            onClick={() => void exportPDF()}
+            onClick={() => runExport("pdf")}
           >
             Export PDF
+          </button>
+          <button
+            className="cash-button"
+            onClick={() => runExport("csv")}
+          >
+            Export CSV
           </button>
         </div>
       </section>
