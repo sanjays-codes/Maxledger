@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Clock3, Cloud, Lock, ShieldCheck } from "lucide-react";
+import { Clock3, Cloud, ShieldCheck } from "lucide-react";
+import AppLockSettings from "./AppLockSettings";
 import { auth } from "../services/firebase";
 import { REMINDER_AFTER_DAYS, getLastBackupAt } from "../services/backupReminder";
 import { describeLastBackup, type BackupAge } from "../services/settingsInfo";
 
-/** What protects the data, in plain words. The app lock will be added here. */
+/** What protects the data, in plain words. Includes the PIN app lock. */
 export default function SecuritySettings() {
   const user = auth.currentUser;
   const [backupAge, setBackupAge] = useState<BackupAge | null>(null);
@@ -69,16 +70,7 @@ export default function SecuritySettings() {
           )}
         </li>
 
-        <li className="settings-row settings-row-disabled">
-          <span className="settings-row-icon">
-            <Lock size={18} />
-          </span>
-          <span className="settings-row-body">
-            <strong>App lock</strong>
-            <span>Ask for your fingerprint or PIN when the app opens.</span>
-          </span>
-          <span className="settings-badge">Coming soon</span>
-        </li>
+        <AppLockSettings />
       </ul>
     </section>
   );
