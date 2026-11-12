@@ -43,6 +43,9 @@ import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
 import { printFinancialReport } from "./services/report";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
+import { applyPendingEdit } from "./services/pendingEdit";
+import { today } from "./services/format";
+import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
 import {
   exportTransactionsExcel,
@@ -761,6 +764,15 @@ export default function App() {
         return current;
       }
 
+      // Money can be recorded for an earlier day, but the date must be a real
+      // day and not in the future.
+      if (
+        !isValidIsoDate(receipt.receivedDate) ||
+        receipt.receivedDate > today()
+      ) {
+        return current;
+      }
+
       const round2 = (value: number) => Math.round(value * 100) / 100;
 
       const amount = round2(receipt.amount);
@@ -1250,6 +1262,11 @@ export default function App() {
             payments={data.pendingPayments}
             onChange={handlePendingChange}
             onReceive={handleReceive}
+            onEdit={(paymentId, changes) =>
+              setData(current =>
+                applyPendingEdit(current, paymentId, changes, Date.now())
+              )
+            }
             onDelete={deletePendingPayment}
             onExportExcel={() =>
               void exportPendingPaymentsExcel(data.pendingPayments)
