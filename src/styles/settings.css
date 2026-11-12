@@ -1,0 +1,101 @@
+/* Settings screen: section cards for Security and Account */
+.settings-screen {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.settings-card h3 {
+  margin: 6px 0 14px;
+  font-size: 17px;
+}
+
+.settings-card .backup-message {
+  margin-bottom: 12px;
+}
+
+.settings-card .backup-signout-button,
+.settings-card .backup-delete-account-button {
+  margin-top: 10px;
+}
+
+.settings-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.settings-row-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--green);
+  background: var(--green-dark);
+}
+
+.settings-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-row-body strong {
+  font-size: 14px;
+}
+
+.settings-row-body span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.settings-badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-badge.good {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-dark);
+}
+
+.settings-badge.warn {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.settings-row-disabled {
+  opacity: 0.7;
+}
