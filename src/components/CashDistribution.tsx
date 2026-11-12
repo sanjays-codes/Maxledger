@@ -1,4 +1,5 @@
 import "../styles/cash-distribution-premium.css";
+import "../styles/cash-distribution-polish.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Tag, Users } from "lucide-react";
 import EmptyState from "./EmptyState";
@@ -231,6 +232,52 @@ export default function CashDistribution({
     () => categoryNames(eventCategories),
     [eventCategories]
   );
+
+  const activeFilters: { key: string; label: string; clear: () => void }[] = [];
+
+  if (eventSearch.trim()) {
+    activeFilters.push({
+      key: "search",
+      label: `Search: ${eventSearch.trim()}`,
+      clear: () => setEventSearch(""),
+    });
+  }
+  if (filterDate) {
+    activeFilters.push({
+      key: "date",
+      label: `Date: ${formatDate(filterDate)}`,
+      clear: () => setFilterDate(""),
+    });
+  }
+  if (paymentFilter !== "all") {
+    activeFilters.push({
+      key: "status",
+      label: `Status: ${statusLabel(paymentFilter)}`,
+      clear: () => setPaymentFilter("all"),
+    });
+  }
+  if (teamFilter !== "all") {
+    activeFilters.push({
+      key: "team",
+      label: `Member: ${teamMembers.find((m) => m.id === teamFilter)?.name || "Unknown"}`,
+      clear: () => setTeamFilter("all"),
+    });
+  }
+  if (categoryFilter !== "all") {
+    activeFilters.push({
+      key: "category",
+      label: `Category: ${categoryFilter === NO_CATEGORY ? "No category" : categoryFilter}`,
+      clear: () => setCategoryFilter("all"),
+    });
+  }
+
+  function clearAllFilters() {
+    setEventSearch("");
+    setFilterDate("");
+    setPaymentFilter("all");
+    setTeamFilter("all");
+    setCategoryFilter("all");
+  }
 
   const categoryCounts = useMemo(
     () => countEventsByCategory(distributions),
@@ -1584,6 +1631,27 @@ export default function CashDistribution({
         </div>
       </div>
 
+      <div className="cash-collect" aria-label="Collection progress">
+        <div className="cash-collect-row">
+          <span>Collected</span>
+          <strong>
+            {stats.allocated > 0
+              ? `${Math.min(100, (stats.paid / stats.allocated) * 100).toFixed(0)}%`
+              : "—"}
+          </strong>
+        </div>
+        <div className="cash-progress">
+          <div
+            className="cash-progress-bar"
+            style={{
+              width: `${stats.allocated > 0
+                ? Math.min(100, (stats.paid / stats.allocated) * 100)
+                : 0}%`,
+            }}
+          />
+        </div>
+      </div>
+
             {/* Event form */}
       {formOpen && (
         <section className="cash-section">
@@ -1795,7 +1863,7 @@ export default function CashDistribution({
       )}
 
             {/* EVENT HISTORY */}
-      <section className="cash-section">
+      <section className="cash-section" id="cash-history">
         <div className="cash-section-head">
           <div>
             <h2>Event History</h2>
@@ -1869,6 +1937,29 @@ export default function CashDistribution({
             <option value={NO_CATEGORY}>No category</option>
           </select>
         </div>
+
+        {activeFilters.length > 0 && (
+          <div className="cash-chips" role="group" aria-label="Active filters">
+            {activeFilters.map((chip) => (
+              <button
+                type="button"
+                key={chip.key}
+                className="cash-chip"
+                onClick={chip.clear}
+                aria-label={`Remove filter ${chip.label}`}
+              >
+                {chip.label} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="cash-chip cash-chip-clear"
+              onClick={clearAllFilters}
+            >
+              Clear all
+            </button>
+          </div>
+        )}
 
         {filteredEvents.length === 0 ? (
           distributions.length === 0 ? (
@@ -2033,7 +2124,7 @@ export default function CashDistribution({
         )}
       </section>
       {/* EXPORT (bottom of page) */}
-      <section className="cash-section">
+      <section className="cash-section" id="cash-export">
         <h3>Export</h3>
         <div className="cash-muted" style={{ marginBottom: 12 }}>
           Download events as Excel, PDF or CSV. Choose a period, and
@@ -2216,7 +2307,7 @@ export default function CashDistribution({
         </div>
       </section>
             {/* PREMIUM REPORTS & ANALYTICS */}
-      <section className="cash-section cash-report-shell">
+      <section className="cash-section cash-report-shell" id="cash-reports">
         <div className="cash-report-hero">
           <div>
             <div className="cash-report-eyebrow">✦ Insights dashboard</div>
@@ -2486,7 +2577,7 @@ export default function CashDistribution({
         </div>
       </section>
       {/* Team member management */}
-      <section className="cash-section">
+      <section className="cash-section" id="cash-team">
         <h3>Team Management</h3>
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
@@ -2566,7 +2657,7 @@ export default function CashDistribution({
         </div>
       </section>
       {/* Category management */}
-      <section className="cash-section">
+      <section className="cash-section" id="cash-categories">
         <h3>Category Management</h3>
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
