@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Lock } from "lucide-react";
 import {
   getAppLockInfo,
-  removeAppLock,
+  removeAppLockPin,
   setAppLockBiometric,
   setAppLockDelay,
   setAppLockPin,
@@ -36,12 +36,14 @@ export default function AppLockSettings() {
 
     if (info.biometric) {
       await setAppLockBiometric(false);
-      showToast("Fingerprint unlock turned off.");
+      showToast(info.hasPin ? "Fingerprint unlock turned off." : "App lock turned off.");
       return;
     }
 
     // Confirm the fingerprint works before relying on it.
-    const outcome = await authenticateBiometric("Confirm your fingerprint to turn this on");
+    const outcome = await authenticateBiometric(
+      "Confirm your fingerprint to turn this on"
+    );
 
     if (outcome === "ok") {
       await setAppLockBiometric(true);
@@ -92,8 +94,8 @@ export default function AppLockSettings() {
     }
 
     if (mode === "remove") {
-      await removeAppLock();
-      showToast("App lock turned off.");
+      await removeAppLockPin();
+      showToast(info?.biometric ? "PIN removed. Fingerprint lock is still on." : "App lock turned off.");
       close();
       return;
     }
@@ -132,8 +134,12 @@ export default function AppLockSettings() {
         <span className="settings-row-body">
           <strong>App lock</strong>
           <span>
-            Ask for a PIN{info?.biometric ? " or fingerprint" : ""} when the app opens or you
-            come back to it.
+            {info?.biometric && !info.hasPin
+              ? "Ask for your fingerprint"
+              : info?.biometric
+                ? "Ask for a PIN or fingerprint"
+                : "Ask for a PIN"}{" "}
+            when the app opens or you come back to it.
           </span>
         </span>
         <span className={`settings-badge${enabled ? " good" : ""}`}>{enabled ? "On" : "Off"}</span>
@@ -158,23 +164,35 @@ export default function AppLockSettings() {
           )}
 
           <div className="app-lock-buttons">
-            {enabled ? (
-              <>
-                {canFingerprint && (
-                  <button type="button" onClick={() => void toggleFingerprint()}>
-                    {info.biometric ? "Turn off fingerprint" : "Use fingerprint"}
-                  </button>
-                )}
-                <button type="button" onClick={() => setMode("change")}>
-                  Change PIN
-                </button>
-                <button type="button" className="danger" onClick={() => setMode("remove")}>
-                  Turn off
-                </button>
-              </>
-            ) : (
+            {!info.hasPin && (
               <button type="button" className="primary" onClick={() => setMode("set")}>
-                Set a PIN
+                {enabled ? "Add a PIN" : "Set a PIN"}
+              </button>
+            )}
+
+            {(canFingerprint || info.biometric) && (
+              <button
+                type="button"
+                className={enabled ? "" : "primary"}
+                onClick={() => void toggleFingerprint()}
+              >
+                {info.biometric
+                  ? "Turn off fingerprint"
+                  : enabled
+                    ? "Use fingerprint"
+                    : "Use fingerprint only"}
+              </button>
+            )}
+
+            {info.hasPin && (
+              <button type="button" onClick={() => setMode("change")}>
+                Change PIN
+              </button>
+            )}
+
+            {info.hasPin && (
+              <button type="button" className="danger" onClick={() => setMode("remove")}>
+                {info.biometric ? "Remove PIN" : "Turn off"}
               </button>
             )}
           </div>
