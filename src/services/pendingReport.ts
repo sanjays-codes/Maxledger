@@ -1,4 +1,5 @@
 import type { PendingPayment } from "../types";
+import { sumMoney } from "./money";
 import { escapeHtml, formatDate, formatDateTime12, money, today } from "./format";
 import { savePdfDocument } from "./pdf";
 import type { PdfWriter } from "./pdfWriter";
@@ -28,10 +29,10 @@ const sortPayments = (payments: PendingPayment[]) =>
   );
 
 const totalsFor = (payments: PendingPayment[]) => ({
-  expected: payments
-    .filter(item => item.status !== "cancelled")
-    .reduce((sum, item) => sum + item.expectedAmount, 0),
-  received: payments.reduce((sum, item) => sum + receivedTotal(item), 0),
+  expected: sumMoney(
+    payments.filter(item => item.status !== "cancelled").map(item => item.expectedAmount)
+  ),
+  received: sumMoney(payments.map(receivedTotal)),
   outstanding: outstandingAmount(payments)
 });
 
