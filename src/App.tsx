@@ -45,6 +45,7 @@ import { showToast, dismissToast } from "./services/toast";
 import { printFinancialReport } from "./services/report";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
+import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
 import { today } from "./services/format";
 import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
@@ -229,6 +230,28 @@ export default function App() {
         );
       });
   }, [data, loaded, retryTick]);
+
+  // Keeps phone reminders in step with the saved payments. A reminder is
+  // re-planned whenever payments change, and again when the app comes back to
+  // the front, so a new day's "overdue" list is never stale.
+  useEffect(() => {
+    if (!loaded) return;
+
+    void syncPaymentReminders(data.pendingPayments);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void syncPaymentReminders(dataRef.current.pendingPayments);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [data.pendingPayments, loaded]);
+
+  // Tapping a reminder opens the Pending tab.
+  useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
 
   // Leaving the app makes a pending delete final, so it is not left unsynced.
   useEffect(() => {
