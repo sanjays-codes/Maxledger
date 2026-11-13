@@ -1354,10 +1354,8 @@ export default function App() {
         <Analytics
           transactions={data.transactions}
           pendingPayments={data.pendingPayments}
-          onExportCSV={() => exportTransactionsCSV(data.transactions)}
-          onExportExcel={() =>
-            void exportTransactionsExcel(data.transactions)
-          }
+          onExportCSV={rows => void exportTransactionsCSV(rows)}
+          onExportExcel={rows => void exportTransactionsExcel(rows)}
         />
       )}
 
