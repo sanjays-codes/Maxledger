@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { describeBackup, readBackup, validateAppData } from "./restore";
+import { encodeLedger } from "./ledgerFormat";
 
 const NOW = new Date("2026-11-08T10:00:00Z").getTime();
 
@@ -332,9 +333,28 @@ describe("readBackup", () => {
   });
 
   it("rejects a backup made by a newer version", async () => {
-    await expect(readBackup(fakeFile(wrap({ version: 2 })))).rejects.toThrow(
+    await expect(readBackup(fakeFile(wrap({ version: 3 })))).rejects.toThrow(
       /newer version/
     );
+  });
+
+  it("reads a version 2 file, turning paise back into rupees", async () => {
+    const file = JSON.stringify({
+      app: "MaxLedger",
+      version: 2,
+      exportedAt: "2026-11-01T08:00:00Z",
+      ledger: encodeLedger(backupData())
+    });
+
+    const result = await readBackup(fakeFile(file));
+
+    expect(result.data.transactions[0].amount).toBe(12000);
+  });
+
+  it("refuses a version 2 file without a ledger, and an old app cannot read it either", async () => {
+    await expect(
+      readBackup(fakeFile(wrap({ version: 2, data: backupData() })))
+    ).rejects.toThrow(/not a valid MaxLedger backup/);
   });
 
   it("rejects a file that is too large", async () => {
