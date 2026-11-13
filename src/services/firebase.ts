@@ -17,6 +17,7 @@ import {
 import { Capacitor } from "@capacitor/core";
 import { validateAppData } from "./restore";
 import { packLedger, unpackLedger, storedBytes } from "./cloudCodec";
+import { decodeLedger, encodeLedger } from "./ledgerFormat";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
 import {
@@ -89,7 +90,7 @@ const FIRESTORE_DOC_LIMIT_BYTES = 1_000_000;
 async function prepareForCloud(
   data: unknown
 ): Promise<{ stored: unknown; bytes: number }> {
-  const stored = await packLedger(removeUndefined(data));
+  const stored = await packLedger(encodeLedger(removeUndefined(data)));
   const bytes = storedBytes(stored);
 
   if (bytes > FIRESTORE_DOC_LIMIT_BYTES) {
@@ -99,6 +100,28 @@ async function prepareForCloud(
   }
 
   return { stored, bytes };
+}
+
+/**
+ * Where the ledger lives in the cloud.
+ *
+ * Version 2 (amounts in whole paise) is saved to NEW places, so a phone still
+ * running an older MaxLedger never reads paise as rupees:
+ *   users/{uid}/ledger/main      the live ledger (v2)
+ *   users/{uid}/ledgerBackups    cloud backups (v2)
+ * The old users/{uid} document and users/{uid}/backups collection hold the old
+ * rupee copy. They are read (once, to move the data across) but never changed.
+ */
+const LEDGER_DOC = ["ledger", "main"] as const;
+const BACKUPS_V2 = "ledgerBackups";
+const BACKUPS_LEGACY = "backups";
+
+const legacyLedgerRef = (userId: string) => doc(db, "users", userId);
+const ledgerRef = (userId: string) => doc(db, "users", userId, ...LEDGER_DOC);
+
+/** A stored `data` value back into a ledger in rupees. Reads old and new data. */
+async function readStoredLedger(stored: unknown): Promise<unknown> {
+  return decodeLedger(await unpackLedger(stored));
 }
 
 const app = initializeApp(firebaseConfig);
@@ -149,14 +172,23 @@ export async function logout() {
 export { onAuthStateChanged };
 
 export async function getCloudData(userId: string) {
-  const userRef = doc(db, "users", userId);
-  const snapshot = await getDoc(userRef);
+  const snapshot = await getDoc(ledgerRef(userId));
 
-  if (!snapshot.exists()) return null;
+  if (snapshot.exists()) {
+    const record = snapshot.data();
 
-  const record = snapshot.data();
+    return { ...record, data: await readStoredLedger(record.data) };
+  }
 
-  return { ...record, data: await unpackLedger(record.data) };
+  // Not moved to the new cloud copy yet: read the old one. It is only read.
+  // The caller merges it with this phone's data and saves to the new copy.
+  const legacy = await getDoc(legacyLedgerRef(userId));
+
+  if (!legacy.exists()) return null;
+
+  const record = legacy.data();
+
+  return { ...record, data: await readStoredLedger(record.data) };
 }
 
 /**
@@ -169,7 +201,7 @@ export async function saveCloudDataMerged<T>(
   local: T,
   merge: (local: T, cloud: unknown) => T
 ): Promise<{ bytes: number; merged: T }> {
-  const userRef = doc(db, "users", userId);
+  const userRef = ledgerRef(userId);
 
   return runTransaction(db, async transaction => {
     const snapshot = await transaction.get(userRef);
@@ -177,7 +209,7 @@ export async function saveCloudDataMerged<T>(
     // If the cloud copy cannot be read, this throws and nothing is
     // overwritten.
     const merged = snapshot.exists()
-      ? merge(local, await unpackLedger(snapshot.data().data))
+      ? merge(local, await readStoredLedger(snapshot.data().data))
       : local;
 
     const { stored, bytes } = await prepareForCloud(merged);
@@ -195,7 +227,7 @@ export async function saveCloudData(
   userId: string,
   data: unknown
 ) {
-  const userRef = doc(db, "users", userId);
+  const userRef = ledgerRef(userId);
   const { stored, bytes } = await prepareForCloud(data);
 
   await setDoc(userRef, {
@@ -226,7 +258,7 @@ function stableStringify(value: unknown): string {
   );
 }
 async function trimCloudBackups(userId: string) {
-  const backupsRef = collection(db, "users", userId, "backups");
+  const backupsRef = collection(db, "users", userId, BACKUPS_V2);
 
   const backupsQuery = query(
     backupsRef,
@@ -246,7 +278,7 @@ export async function createCloudBackup(
   userId: string,
   data: unknown
 ) {
-  const backupsRef = collection(db, "users", userId, "backups");
+  const backupsRef = collection(db, "users", userId, BACKUPS_V2);
   const { stored } = await prepareForCloud(data);
 
   await addDoc(backupsRef, {
@@ -262,7 +294,7 @@ async function runAutomaticCloudBackup(
   userId: string,
   data: unknown
 ) {
-  const backupsRef = collection(db, "users", userId, "backups");
+  const backupsRef = collection(db, "users", userId, BACKUPS_V2);
 
   const latestQuery = query(
     backupsRef,
@@ -274,10 +306,11 @@ async function runAutomaticCloudBackup(
 
   if (!snapshot.empty) {
     try {
+      // Both sides in the stored (paise) form, so rounding cannot cause a mismatch.
       const latestData = await unpackLedger(snapshot.docs[0].data().data);
 
       if (
-        stableStringify(removeUndefined(data)) ===
+        stableStringify(encodeLedger(removeUndefined(data))) ===
         stableStringify(latestData)
       ) {
         return false;
@@ -315,29 +348,121 @@ export function createAutomaticCloudBackup(
   return run;
 }
 
+/**
+ * Copies the newest old cloud backups into the new (paise) backup collection.
+ * The originals are kept. Each copy gets a fixed id ("legacy-<old id>") and the
+ * original date, and an existing copy is skipped, so running this twice is safe.
+ * Returns how many were copied.
+ */
+export async function migrateLegacyBackups(userId: string): Promise<number> {
+  const legacySnapshot = await getDocs(
+    query(
+      collection(db, "users", userId, BACKUPS_LEGACY),
+      orderBy("createdAt", "desc"),
+      limit(30)
+    )
+  );
+
+  if (legacySnapshot.empty) return 0;
+
+  const currentSnapshot = await getDocs(
+    query(collection(db, "users", userId, BACKUPS_V2), limit(200))
+  );
+
+  const have = new Set(currentSnapshot.docs.map(item => item.id));
+  let copied = 0;
+
+  for (const item of legacySnapshot.docs) {
+    const newId = `legacy-${item.id}`;
+    if (have.has(newId)) continue;
+
+    try {
+      const ledger = await readStoredLedger(item.data().data);
+      const { stored } = await prepareForCloud(ledger);
+
+      await setDoc(doc(db, "users", userId, BACKUPS_V2, newId), {
+        data: stored,
+        createdAt: item.data().createdAt ?? serverTimestamp(),
+        kind: item.data().kind === "automatic" ? "automatic" : "manual"
+      });
+
+      copied += 1;
+    } catch (error) {
+      // One unreadable old backup must not stop the rest.
+      console.warn("Skipped an old backup while converting:", error);
+    }
+  }
+
+  return copied;
+}
+
+/** Backup ids are prefixed with where they live: "v2:" new, "v1:" old rupee copy. */
+const backupLocation = (id: string) =>
+  id.startsWith("v2:")
+    ? { collection: BACKUPS_V2, id: id.slice(3) }
+    : { collection: BACKUPS_LEGACY, id: id.startsWith("v1:") ? id.slice(3) : id };
+
+const createdMillis = (value: unknown): number =>
+  value && typeof (value as { toMillis?: unknown }).toMillis === "function"
+    ? (value as { toMillis: () => number }).toMillis()
+    : 0;
+
 export async function getCloudBackups(userId: string) {
-  const backupsRef = collection(db, "users", userId, "backups");
+  const readCollection = async (name: string, prefix: string) => {
+    const snapshot = await getDocs(
+      query(
+        collection(db, "users", userId, name),
+        orderBy("createdAt", "desc"),
+        limit(30)
+      )
+    );
 
-  const backupsQuery = query(
-    backupsRef,
-    orderBy("createdAt", "desc"),
-    limit(30)
+    return Promise.allSettled(
+      snapshot.docs.map(async item => ({
+        id: `${prefix}${item.id}`,
+        data: await readStoredLedger(item.data().data),
+        createdAt: item.data().createdAt,
+        kind: item.data().kind ?? "manual"
+      }))
+    );
+  };
+
+  // New backups must be readable. The old collection is a bonus: if it cannot
+  // be read, the new backups are still shown.
+  const current = await readCollection(BACKUPS_V2, "v2:");
+
+  let legacy: Awaited<ReturnType<typeof readCollection>> = [];
+
+  try {
+    legacy = await readCollection(BACKUPS_LEGACY, "v1:");
+  } catch (error) {
+    console.warn("Older cloud backups could not be read:", error);
+  }
+
+  // An old backup that has already been copied is shown once, from the new place.
+  const copiedFrom = new Set(
+    current.flatMap(result =>
+      result.status === "fulfilled" && result.value.id.startsWith("v2:legacy-")
+        ? [result.value.id.slice("v2:legacy-".length)]
+        : []
+    )
   );
 
-  const snapshot = await getDocs(backupsQuery);
+  const results = [
+    ...current,
+    ...legacy.filter(
+      result =>
+        result.status !== "fulfilled" ||
+        !copiedFrom.has(result.value.id.slice(3))
+    )
+  ];
 
-  const results = await Promise.allSettled(
-    snapshot.docs.map(async item => ({
-      id: item.id,
-      data: await unpackLedger(item.data().data),
-      createdAt: item.data().createdAt,
-      kind: item.data().kind ?? "manual"
-    }))
-  );
-
-  const readable = results.flatMap(result =>
-    result.status === "fulfilled" ? [result.value] : []
-  );
+  const readable = results
+    .flatMap(result =>
+      result.status === "fulfilled" ? [result.value] : []
+    )
+    .sort((a, b) => createdMillis(b.createdAt) - createdMillis(a.createdAt))
+    .slice(0, 30);
 
   // One damaged backup should not hide the rest. If none can be read,
   // say so instead of showing an empty list.
@@ -349,10 +474,8 @@ export async function getCloudBackups(userId: string) {
       : new Error("Cloud backups could not be read.");
   }
 
-  if (readable.length < results.length) {
-    console.warn(
-      `${results.length - readable.length} cloud backup(s) could not be read and were skipped.`
-    );
+  if (readable.length < results.length && results.some(r => r.status === "rejected")) {
+    console.warn("Some cloud backups could not be read and were skipped.");
   }
 
   return readable;
@@ -362,8 +485,9 @@ export async function restoreCloudBackup(
   userId: string,
   backupId: string
 ) {
-  const userRef = doc(db, "users", userId);
-  const backupRef = doc(db, "users", userId, "backups", backupId);
+  const userRef = ledgerRef(userId);
+  const location = backupLocation(backupId);
+  const backupRef = doc(db, "users", userId, location.collection, location.id);
 
   const backupSnapshot = await getDoc(backupRef);
 
@@ -377,7 +501,7 @@ export async function restoreCloudBackup(
     throw new Error("Backup data is empty.");
   }
 
-  const rawBackupData = await unpackLedger(storedBackupData);
+  const rawBackupData = await readStoredLedger(storedBackupData);
 
   // Check every record BEFORE anything is overwritten. A damaged snapshot
   // throws here and the current cloud data is left untouched.
@@ -388,7 +512,7 @@ export async function restoreCloudBackup(
   if (currentSnapshot.exists() && currentSnapshot.data().data) {
     await createCloudBackup(
       userId,
-      await unpackLedger(currentSnapshot.data().data)
+      await readStoredLedger(currentSnapshot.data().data)
     );
   }
 
@@ -458,20 +582,23 @@ export async function deleteAccountAndCloudData(): Promise<string> {
 
   await reauthenticateWithGoogle();
 
-  const backupsRef = collection(db, "users", userId, "backups");
-
   // Firestore allows 500 writes per batch. Repeat until none are left.
-  for (;;) {
-    const snapshot = await getDocs(query(backupsRef, limit(400)));
+  for (const name of [BACKUPS_V2, BACKUPS_LEGACY]) {
+    const backupsRef = collection(db, "users", userId, name);
 
-    if (snapshot.empty) break;
+    for (;;) {
+      const snapshot = await getDocs(query(backupsRef, limit(400)));
 
-    const batch = writeBatch(db);
-    snapshot.docs.forEach(item => batch.delete(item.ref));
-    await batch.commit();
+      if (snapshot.empty) break;
+
+      const batch = writeBatch(db);
+      snapshot.docs.forEach(item => batch.delete(item.ref));
+      await batch.commit();
+    }
   }
 
-  await deleteDoc(doc(db, "users", userId));
+  await deleteDoc(ledgerRef(userId));
+  await deleteDoc(legacyLedgerRef(userId));
 
   await deleteUser(user);
 
