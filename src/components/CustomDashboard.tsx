@@ -14,7 +14,9 @@ import {
   TrendingUp,
   TrendingDown,
   Clock3,
-  CircleDollarSign
+  CircleDollarSign,
+  Plus,
+  Minus
 } from "lucide-react";
 import type {
   Transaction,
@@ -34,6 +36,8 @@ interface Props {
   money: (amount: number) => string;
   preferences?: DashboardPreferences;
   onPreferencesChange: (next: DashboardPreferences) => void;
+  onAddIncome?: () => void;
+  onAddExpense?: () => void;
 }
 
 interface Preferences {
@@ -112,7 +116,9 @@ export default function CustomDashboard({
   pendingPayments,
   money,
   preferences: savedPreferences,
-  onPreferencesChange
+  onPreferencesChange,
+  onAddIncome,
+  onAddExpense
 }: Props) {
   const preferences = useMemo(
     () => normalizePreferences(savedPreferences),
@@ -215,6 +221,29 @@ export default function CustomDashboard({
     return total + Math.max(0, payment.expectedAmount - received);
   }, 0);
 
+  // This month, by local date.
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const monthName = now.toLocaleDateString("en-IN", { month: "long" });
+
+  let monthIncome = 0;
+  let monthExpenses = 0;
+
+  for (const item of transactions) {
+    if (!item.date.startsWith(monthKey)) continue;
+
+    if (item.type === "income") monthIncome += item.amount;
+    else monthExpenses += item.amount;
+  }
+
+  const monthNet = monthIncome - monthExpenses;
+  const spentShare =
+    monthIncome > 0
+      ? Math.min(100, Math.round((monthExpenses / monthIncome) * 100))
+      : monthExpenses > 0
+        ? 100
+        : 0;
+
   const recent = [...transactions]
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 5);
@@ -267,7 +296,15 @@ export default function CustomDashboard({
               {money(balance)}
             </h2>
 
-            <div className="premium-balance-divider" />
+            <span
+              className={`premium-month-chip ${monthNet >= 0 ? "up" : "down"}`}
+            >
+              {monthNet >= 0
+                ? <TrendingUp size={13} />
+                : <TrendingDown size={13} />}
+              {monthNet >= 0 ? "+" : "−"}
+              {money(Math.abs(monthNet))} in {monthName}
+            </span>
 
             <div className="premium-balance-stats">
               <div className="premium-stat">
@@ -275,7 +312,7 @@ export default function CustomDashboard({
                   <TrendingUp size={15} />
                 </span>
                 <div>
-                  <span className="premium-stat-label">Income</span>
+                  <span className="premium-stat-label">Total income</span>
                   <strong>{money(income)}</strong>
                 </div>
               </div>
@@ -285,16 +322,57 @@ export default function CustomDashboard({
                   <TrendingDown size={15} />
                 </span>
                 <div>
-                  <span className="premium-stat-label">Expenses</span>
+                  <span className="premium-stat-label">Total expenses</span>
                   <strong>{money(expenses)}</strong>
                 </div>
               </div>
             </div>
 
             {size === "expanded" && (
-              <div className="premium-balance-extra">
-                <span>Available balance</span>
-                <strong>{money(balance)}</strong>
+              <div className="premium-month-card">
+                <div className="premium-month-head">
+                  <span>{monthName} so far</span>
+                  <strong>{spentShare}% spent</strong>
+                </div>
+
+                <div
+                  className="premium-month-bar"
+                  role="img"
+                  aria-label={`${spentShare}% of this month's income spent`}
+                >
+                  <span
+                    className={spentShare >= 90 ? "hot" : ""}
+                    style={{ width: `${spentShare}%` }}
+                  />
+                </div>
+
+                <div className="premium-month-foot">
+                  <span>In <strong>{money(monthIncome)}</strong></span>
+                  <span>Out <strong>{money(monthExpenses)}</strong></span>
+                </div>
+              </div>
+            )}
+
+            {!editing && (onAddIncome || onAddExpense) && (
+              <div className="premium-quick-actions">
+                {onAddIncome && (
+                  <button
+                    type="button"
+                    className="quick-income"
+                    onClick={onAddIncome}
+                  >
+                    <Plus size={16} /> Income
+                  </button>
+                )}
+                {onAddExpense && (
+                  <button
+                    type="button"
+                    className="quick-expense"
+                    onClick={onAddExpense}
+                  >
+                    <Minus size={16} /> Expense
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -407,9 +485,6 @@ export default function CustomDashboard({
         <div>
           <span className="premium-label">YOUR FINANCES</span>
           <h2>Dashboard</h2>
-          <p className="premium-dashboard-subtitle">
-            A clear view of your money.
-          </p>
         </div>
 
         <button
