@@ -21,10 +21,18 @@ interface Props {
   data: AppData;
   onRestore: (data: AppData) => void;
   onExportExcel?: () => void;
+  onBackupFile?: () => void;
+  onRestoreFile?: () => void;
 }
 
 /** One place for backup, security and account. */
-export default function SettingsScreen({ data, onRestore, onExportExcel }: Props) {
+export default function SettingsScreen({
+  data,
+  onRestore,
+  onExportExcel,
+  onBackupFile,
+  onRestoreFile
+}: Props) {
   const [section, setSection] = useState<Section>("backup");
 
   // Reminders can only be scheduled in the installed app.
@@ -44,6 +52,8 @@ export default function SettingsScreen({ data, onRestore, onExportExcel }: Props
           currentData={data}
           onRestore={onRestore}
           onExportExcel={onExportExcel}
+          onBackupFile={onBackupFile}
+          onRestoreFile={onRestoreFile}
         />
       )}
       {section === "reminders" && <PaymentReminderSettings payments={data.pendingPayments} />}
