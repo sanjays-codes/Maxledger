@@ -33,10 +33,6 @@ interface Props {
   pendingPayments: PendingPayment[];
   onExportCSV: () => void;
   onExportExcel: () => void;
-  onDownloadPDF: () => void;
-  onDownloadExcelReport: () => void;
-  onBackup: () => void;
-  onRestore: () => void;
 }
 
 type ReportMode = "monthly" | "yearly" | "custom";
@@ -106,11 +102,7 @@ export default function Analytics({
   transactions,
   pendingPayments,
   onExportCSV,
-  onExportExcel,
-  onDownloadPDF,
-  onDownloadExcelReport,
-  onBackup,
-  onRestore
+  onExportExcel
 }: Props) {
   const [mode, setMode] = useState<ReportMode>("monthly");
 
@@ -763,7 +755,7 @@ export default function Analytics({
       <section className="export-panel">
         <div>
           <h3>Data & reports</h3>
-          <p>Export, download or protect your ledger data.</p>
+          <p>Export your ledger data.</p>
         </div>
 
         <button
@@ -782,39 +774,6 @@ export default function Analytics({
           disabled={transactions.length === 0}
         >
           ↓ Export Excel
-        </button>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onDownloadPDF}
-        >
-          ↓ Download PDF
-        </button>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onDownloadExcelReport}
-          disabled={transactions.length === 0}
-        >
-          ↓ Download Excel report
-        </button>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onBackup}
-        >
-          ↓ Backup data
-        </button>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onRestore}
-        >
-          ↑ Restore backup
         </button>
       </section>
     </section>
