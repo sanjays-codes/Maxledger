@@ -42,7 +42,6 @@ import { exportBackup } from "./services/backup";
 import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
 import { showToast, dismissToast } from "./services/toast";
-import { printFinancialReport } from "./services/report";
 import { exportPendingPaymentsPdf } from "./services/pendingReport";
 import { applyPendingEdit } from "./services/pendingEdit";
 import { onReminderTapped, syncPaymentReminders } from "./services/paymentReminders";
@@ -51,7 +50,6 @@ import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
 import {
   exportTransactionsExcel,
-  exportFinancialReportExcel,
   exportPendingPaymentsExcel,
   exportBudgetsExcel,
   exportFullDataExcel
@@ -1360,12 +1358,6 @@ export default function App() {
           onExportExcel={() =>
             void exportTransactionsExcel(data.transactions)
           }
-          onDownloadPDF={() => printFinancialReport(data)}
-          onDownloadExcelReport={() =>
-            void exportFinancialReportExcel(data.transactions, "All time")
-          }
-          onBackup={() => exportBackup(data)}
-          onRestore={() => backupInputRef.current?.click()}
         />
       )}
 
@@ -1422,6 +1414,8 @@ export default function App() {
           <SettingsScreen
             data={data}
             onExportExcel={() => void exportFullDataExcel(data)}
+            onBackupFile={() => exportBackup(data)}
+            onRestoreFile={() => backupInputRef.current?.click()}
             onRestore={restoredData => {
               setData({
                 ...restoredData,
