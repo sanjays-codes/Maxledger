@@ -22,7 +22,35 @@ service cloud.firestore {
       // Only the owner can delete their ledger (the "Delete account" button).
       allow delete: if isOwner(userId);
 
-      // Cloud backups: users/{uid}/backups/{id}  ->  { data, createdAt, kind }
+      // The live ledger, version 2 (amounts in whole paise):
+      // users/{uid}/ledger/main  ->  { data: {...}, updatedAt }
+      match /ledger/{docId} {
+        allow read: if isOwner(userId);
+
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['data'])
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is map;
+
+        allow delete: if isOwner(userId);
+      }
+
+      // Cloud backups, version 2: users/{uid}/ledgerBackups/{id}
+      match /ledgerBackups/{backupId} {
+        allow read: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['data', 'kind'])
+          && request.resource.data.keys().hasOnly(['data', 'createdAt', 'kind'])
+          && request.resource.data.data is map
+          && request.resource.data.kind in ['manual', 'automatic'];
+
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+
+      // Cloud backups, old rupee copy (phones on an older MaxLedger still use it):
+      // users/{uid}/backups/{id}  ->  { data, createdAt, kind }
       match /backups/{backupId} {
         allow read: if isOwner(userId);
 
