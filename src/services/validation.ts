@@ -1,7 +1,9 @@
+import { round2 } from "./money";
+
 /** Largest amount the app accepts, the same limit the transaction form uses. */
 export const MAX_AMOUNT = 999_999_999_999;
 
-export const round2 = (value: number): number => Math.round(value * 100) / 100;
+export { round2 };
 
 /** True for a real calendar date written as YYYY-MM-DD (not 2026-02-31). */
 export function isValidIsoDate(value: string): boolean {
