@@ -14,6 +14,7 @@ import "./styles/tokens.css";
 import "./styles.css";
 import "./styles/premium-ui.css";
 import "./styles/ux-upgrade.css";
+import "./styles/home-polish.css";
 
 void startCrashReporting();
 
