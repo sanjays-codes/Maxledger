@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Clock3, Cloud, ShieldCheck } from "lucide-react";
 import AppLockSettings from "./AppLockSettings";
+import CrashReportSettings from "./CrashReportSettings";
 import { auth } from "../services/firebase";
 import { REMINDER_AFTER_DAYS, getLastBackupAt } from "../services/backupReminder";
 import { describeLastBackup, type BackupAge } from "../services/settingsInfo";
@@ -71,6 +72,7 @@ export default function SecuritySettings() {
         </li>
 
         <AppLockSettings />
+        <CrashReportSettings />
       </ul>
     </section>
   );
