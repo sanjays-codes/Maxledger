@@ -31,9 +31,8 @@ interface Props {
   transactions: Transaction[];
   /** Included in the PDF report so it shows what is still to be collected. */
   pendingPayments: PendingPayment[];
-  /** Receive exactly the rows chosen by the period and category filters. */
+  /** Receives exactly the rows chosen by the period and category filters. */
   onExportCSV: (transactions: Transaction[]) => void;
-  onExportExcel: (transactions: Transaction[]) => void;
 }
 
 type ReportMode = "monthly" | "yearly" | "custom";
@@ -104,8 +103,7 @@ const ALL_CATEGORIES = "__all__";
 export default function Analytics({
   transactions,
   pendingPayments,
-  onExportCSV,
-  onExportExcel
+  onExportCSV
 }: Props) {
   const [mode, setMode] = useState<ReportMode>("monthly");
 
