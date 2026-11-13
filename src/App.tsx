@@ -49,7 +49,6 @@ import { today } from "./services/format";
 import { isValidIsoDate } from "./services/validation";
 import { calculateTotals } from "./services/totals";
 import {
-  exportTransactionsExcel,
   exportPendingPaymentsExcel,
   exportBudgetsExcel,
   exportFullDataExcel
@@ -1355,7 +1354,6 @@ export default function App() {
           transactions={data.transactions}
           pendingPayments={data.pendingPayments}
           onExportCSV={rows => void exportTransactionsCSV(rows)}
-          onExportExcel={rows => void exportTransactionsExcel(rows)}
         />
       )}
 
