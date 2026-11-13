@@ -1,7 +1,9 @@
 import type {
   AppData,
+  CashDistribution,
   Category,
   DashboardPreferences,
+  DistributionPayment,
   PaymentReceipt,
   PendingPayment
 } from "../types";
@@ -227,6 +229,67 @@ export function mergePendingPayments(
   });
 }
 
+/** Ids of every payment recorded inside the given cash distribution events. */
+export function distributionPaymentIds(
+  events: CashDistribution[] | undefined
+): string[] {
+  return (events || []).flatMap(event =>
+    event.members.flatMap(member => (member.payments || []).map(payment => payment.id))
+  );
+}
+
+/**
+ * Merges two copies of the cash distribution events.
+ *
+ * The newer copy of an event decides its own fields and its list of members,
+ * but the payments of each member are combined by id. Without this, two
+ * devices that each record a payment on the same event would overwrite each
+ * other and one payment, which is real money, would silently disappear.
+ *
+ * Payments listed in `removedPaymentIds` were deleted on some device, so a
+ * device that has not synced yet cannot bring them back.
+ */
+export function mergeCashDistributions(
+  local: CashDistribution[],
+  cloud: CashDistribution[],
+  removedPaymentIds: ReadonlySet<string> = new Set()
+): CashDistribution[] {
+  const localById = new Map(local.map(event => [event.id, event]));
+  const cloudById = new Map(cloud.map(event => [event.id, event]));
+
+  return mergeRecords(local, cloud).map(newest => {
+    const fromLocal = localById.get(newest.id);
+    const fromCloud = cloudById.get(newest.id);
+    const other = newest === fromLocal ? fromCloud : fromLocal;
+
+    const members = newest.members.map(member => {
+      const otherMember = other?.members.find(item => item.id === member.id);
+      const seen = new Set<string>();
+      const payments: DistributionPayment[] = [];
+
+      for (const payment of [...(member.payments || []), ...(otherMember?.payments || [])]) {
+        if (seen.has(payment.id) || removedPaymentIds.has(payment.id)) continue;
+
+        seen.add(payment.id);
+        payments.push(payment);
+      }
+
+      // Oldest first, so every device shows the same history in the same order.
+      payments.sort(
+        (a, b) => a.paidDate.localeCompare(b.paidDate) || a.createdAt - b.createdAt
+      );
+
+      return { ...member, payments };
+    });
+
+    return {
+      ...newest,
+      members,
+      updatedAt: Math.max(stamp(newest), other ? stamp(other) : 0)
+    };
+  });
+}
+
 function newerPreferences(
   a?: DashboardPreferences,
   b?: DashboardPreferences
@@ -298,9 +361,10 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
             )
           ),
     cashDistributions: keep(
-      mergeRecords(
+      mergeCashDistributions(
         local.cashDistributions || [],
-        cloud.cashDistributions || []
+        cloud.cashDistributions || [],
+        deletedIds
       )
     ),
     deletedTransactionIds: Array.from(deletedIds),
