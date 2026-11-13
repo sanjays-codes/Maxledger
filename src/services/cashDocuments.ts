@@ -7,6 +7,7 @@ import type {
   DistributionMember,
   DistributionPayment,
 } from "../types";
+import { subMoney, sumMoney } from "./money";
 import {
   eventAllocated,
   eventPaid,
@@ -48,9 +49,9 @@ export function buildCashDistributionReportHtml(
   label: string
 ): string {
   const totals = {
-    allocated: source.reduce((sum, event) => sum + eventAllocated(event), 0),
-    paid: source.reduce((sum, event) => sum + eventPaid(event), 0),
-    pending: source.reduce((sum, event) => sum + eventPending(event), 0),
+    allocated: sumMoney(source.map(eventAllocated)),
+    paid: sumMoney(source.map(eventPaid)),
+    pending: sumMoney(source.map(eventPending)),
   };
 
   const overview =
@@ -159,13 +160,12 @@ export function buildPaymentReceiptHtml(
 ): string {
   const payments = member.payments || [];
   const paymentIndex = payments.findIndex((item) => item.id === payment.id);
-  const cumulativePaid = payments
-    .slice(0, paymentIndex >= 0 ? paymentIndex + 1 : payments.length)
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const remainingBalance = Math.max(
-    0,
-    Number(member.allocatedAmount || 0) - cumulativePaid
+  const cumulativePaid = sumMoney(
+    payments
+      .slice(0, paymentIndex >= 0 ? paymentIndex + 1 : payments.length)
+      .map(item => item.amount)
   );
+  const remainingBalance = Math.max(0, subMoney(member.allocatedAmount, cumulativePaid));
 
   const detail = (label: string, value: string) =>
     row([escapeHtml(label), escapeHtml(value)]);
