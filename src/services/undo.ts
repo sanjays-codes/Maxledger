@@ -1,4 +1,5 @@
 import type { AppData } from "../types";
+import { distributionPaymentIds } from "./dataMerge";
 
 /**
  * Undo support for deletes.
@@ -132,6 +133,9 @@ export function revertDelete(
     current.cashDistributions
   );
 
+  // A payment put back inside its event is no longer deleted.
+  const restoredPayments = new Set(distributionPaymentIds(cashDistributions.items));
+
   const restored = new Set([
     ...transactions.restoredIds,
     ...pendingPayments.restoredIds,
@@ -153,7 +157,7 @@ export function revertDelete(
     cashDistributions: cashDistributions.items,
     // The delete marked these ids as deleted; an undone delete must not be.
     deletedTransactionIds: (current.deletedTransactionIds || []).filter(
-      id => !restored.has(id)
+      id => !restored.has(id) && !restoredPayments.has(id)
     )
   };
 }
