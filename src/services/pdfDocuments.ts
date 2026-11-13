@@ -20,6 +20,7 @@ import {
   statusLabel,
 } from "./distributionMath";
 import { formatDate, formatTime12, money, moneyFixed, today } from "./format";
+import { addMoney, subMoney, sumMoney } from "./money";
 import { PdfWriter, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
 import {
@@ -116,8 +117,8 @@ export function drawLedgerReport(
     for (const item of sorted) {
       const month = item.date.slice(0, 7);
       months[month] ??= { income: 0, expenses: 0 };
-      if (item.type === "income") months[month].income += item.amount;
-      else months[month].expenses += item.amount;
+      if (item.type === "income") months[month].income = addMoney(months[month].income, item.amount);
+      else months[month].expenses = addMoney(months[month].expenses, item.amount);
     }
 
     w.heading("Monthly Summary");
@@ -285,9 +286,9 @@ export function drawCashDistributionReport(
   label: string
 ): void {
   const totals = {
-    allocated: source.reduce((sum, event) => sum + eventAllocated(event), 0),
-    paid: source.reduce((sum, event) => sum + eventPaid(event), 0),
-    pending: source.reduce((sum, event) => sum + eventPending(event), 0),
+    allocated: sumMoney(source.map(eventAllocated)),
+    paid: sumMoney(source.map(eventPaid)),
+    pending: sumMoney(source.map(eventPending)),
   };
 
   w.banner(
@@ -382,10 +383,10 @@ export function drawPaymentReceipt(
 ): void {
   const payments = member.payments || [];
   const index = payments.findIndex((item) => item.id === payment.id);
-  const cumulativePaid = payments
-    .slice(0, index >= 0 ? index + 1 : payments.length)
-    .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const remaining = Math.max(0, Number(member.allocatedAmount || 0) - cumulativePaid);
+  const cumulativePaid = sumMoney(
+    payments.slice(0, index >= 0 ? index + 1 : payments.length).map(item => item.amount)
+  );
+  const remaining = Math.max(0, subMoney(member.allocatedAmount, cumulativePaid));
 
   w.brandHeader(
     "Event cash distribution",
