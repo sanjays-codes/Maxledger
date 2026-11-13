@@ -3,13 +3,16 @@ import AccountSettings from "./AccountSettings";
 import BackupManager from "./BackupManager";
 import FilterChips, { type FilterChip } from "./FilterChips";
 import SecuritySettings from "./SecuritySettings";
+import PaymentReminderSettings from "./PaymentReminderSettings";
+import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
 import "../styles/settings.css";
 
-type Section = "backup" | "security" | "account";
+type Section = "backup" | "reminders" | "security" | "account";
 
 const SECTIONS: FilterChip<Section>[] = [
   { id: "backup", label: "Backup" },
+  { id: "reminders", label: "Reminders" },
   { id: "security", label: "Security" },
   { id: "account", label: "Account" }
 ];
@@ -24,10 +27,13 @@ interface Props {
 export default function SettingsScreen({ data, onRestore, onExportExcel }: Props) {
   const [section, setSection] = useState<Section>("backup");
 
+  // Reminders can only be scheduled in the installed app.
+  const sections = SECTIONS.filter(item => item.id !== "reminders" || paymentRemindersAvailable());
+
   return (
     <div className="settings-screen">
       <FilterChips
-        chips={SECTIONS}
+        chips={sections}
         value={section}
         onChange={setSection}
         label="Settings sections"
@@ -40,6 +46,7 @@ export default function SettingsScreen({ data, onRestore, onExportExcel }: Props
           onExportExcel={onExportExcel}
         />
       )}
+      {section === "reminders" && <PaymentReminderSettings payments={data.pendingPayments} />}
       {section === "security" && <SecuritySettings />}
       {section === "account" && <AccountSettings currentData={data} />}
     </div>
