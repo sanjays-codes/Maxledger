@@ -1,6 +1,7 @@
 import type { AppData } from "../types";
 import { saveFileToDevice } from "./files";
 import { recordBackup } from "./backupReminder";
+import { encodeLedger } from "./ledgerFormat";
 import { showToast } from "./toast";
 
 /** Returns true when the backup file was saved. */
@@ -8,9 +9,11 @@ export async function exportBackup(data: AppData): Promise<boolean> {
   try {
     const backup = {
       app: "MaxLedger",
-      version: 1,
+      // Version 2 files hold amounts in whole paise under `ledger`. Older app
+      // versions look for `data` and refuse the file instead of misreading it.
+      version: 2,
       exportedAt: new Date().toISOString(),
-      data
+      ledger: encodeLedger(data)
     };
 
     const filename = `MaxLedger-Backup-${new Date()
