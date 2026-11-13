@@ -4503,3 +4503,9 @@ select:focus-visible {
   font-size: 11px;
   word-break: break-all;
 }
+
+.backup-file-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
