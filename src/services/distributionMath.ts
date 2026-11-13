@@ -1,21 +1,16 @@
 import type { CashDistribution, DistributionMember } from "../types";
+import { subMoney, sumMoney } from "./money";
 
 export type PaymentFilter = "all" | "paid" | "partial" | "unpaid";
 
 export const memberPaid = (member: DistributionMember): number =>
-  (member.payments || []).reduce(
-    (sum, payment) => sum + Number(payment.amount || 0),
-    0
-  );
+  sumMoney((member.payments || []).map(payment => payment.amount));
 
 export const memberPending = (member: DistributionMember): number =>
-  Math.max(
-    0,
-    Number(member.allocatedAmount || 0) - memberPaid(member)
-  );
+  Math.max(0, subMoney(member.allocatedAmount, memberPaid(member)));
 
 export const memberStatus = (member: DistributionMember): PaymentFilter => {
-  if (memberPending(member) <= 0.009) return "paid";
+  if (memberPending(member) <= 0) return "paid";
   if (memberPaid(member) > 0) return "partial";
   return "unpaid";
 };
@@ -28,19 +23,16 @@ export const statusLabel = (status: PaymentFilter): string => {
 };
 
 export const eventAllocated = (event: CashDistribution): number =>
-  event.members.reduce(
-    (sum, member) => sum + Number(member.allocatedAmount || 0),
-    0
-  );
+  sumMoney(event.members.map(member => member.allocatedAmount));
 
 export const eventPaid = (event: CashDistribution): number =>
-  event.members.reduce((sum, member) => sum + memberPaid(member), 0);
+  sumMoney(event.members.map(memberPaid));
 
 export const eventPending = (event: CashDistribution): number =>
-  event.members.reduce((sum, member) => sum + memberPending(member), 0);
+  sumMoney(event.members.map(memberPending));
 
 export const eventStatus = (event: CashDistribution): PaymentFilter => {
-  if (eventPending(event) <= 0.009) return "paid";
+  if (eventPending(event) <= 0) return "paid";
   if (eventPaid(event) > 0) return "partial";
   return "unpaid";
 };
