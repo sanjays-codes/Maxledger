@@ -835,7 +835,8 @@ export default function App() {
 
   function handleReceive(
     paymentId: string,
-    receipt: PaymentReceipt
+    receipt: PaymentReceipt,
+    category?: string
   ) {
     setData(current => {
       const payment = current.pendingPayments.find(
@@ -897,7 +898,7 @@ export default function App() {
       const incomeTransaction: Transaction = {
         id: crypto.randomUUID(),
         title: `Payment received - ${payment.customerName}`,
-        category: "Pending payment",
+        category: category?.trim() || "Pending payment",
         amount,
         type: "income",
         date: safeReceipt.receivedDate,
@@ -1431,6 +1432,7 @@ export default function App() {
 
           <PendingPayments
             payments={data.pendingPayments}
+            categories={data.categories}
             onChange={handlePendingChange}
             onReceive={handleReceive}
             onEdit={(paymentId, changes) =>
