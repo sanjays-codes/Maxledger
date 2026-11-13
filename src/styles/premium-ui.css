@@ -2231,3 +2231,34 @@ textarea:focus-visible {
 .pending-page .cash-report-hero {
   background: none;
 }
+
+/* SPENDING INSIGHTS */
+
+.insight-block {
+  margin-top: 18px;
+}
+
+.insight-block h4 {
+  margin: 0 0 8px;
+  color: #a9b8ae;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.insight-block .analytics-category-row span {
+  flex: 1;
+  min-width: 0;
+}
+
+.insight-block .expense-text {
+  color: #ff8989;
+}
+
+.insight-note {
+  margin: 10px 0 0;
+  color: #a9b8ae;
+  font-size: 11px;
+  line-height: 1.5;
+}
