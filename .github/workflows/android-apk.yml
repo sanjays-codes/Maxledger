@@ -59,6 +59,14 @@ jobs:
           </paths>
           XML
       
+      - name: Allow payment reminder notifications (Android 13+)
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.POST_NOTIFICATIONS" "$MANIFEST"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' "$MANIFEST"
+          fi
+          grep -n "POST_NOTIFICATIONS" "$MANIFEST"
+
       - name: Generate MaxLedger app icon
         run: npx --yes @capacitor/assets generate --android
 
