@@ -31,8 +31,9 @@ interface Props {
   transactions: Transaction[];
   /** Included in the PDF report so it shows what is still to be collected. */
   pendingPayments: PendingPayment[];
-  onExportCSV: () => void;
-  onExportExcel: () => void;
+  /** Receive exactly the rows chosen by the period and category filters. */
+  onExportCSV: (transactions: Transaction[]) => void;
+  onExportExcel: (transactions: Transaction[]) => void;
 }
 
 type ReportMode = "monthly" | "yearly" | "custom";
@@ -98,6 +99,8 @@ const monthKey = (date: Date) =>
 
 const currentDate = new Date();
 
+const ALL_CATEGORIES = "__all__";
+
 export default function Analytics({
   transactions,
   pendingPayments,
@@ -105,6 +108,8 @@ export default function Analytics({
   onExportExcel
 }: Props) {
   const [mode, setMode] = useState<ReportMode>("monthly");
+
+  const [exportCategory, setExportCategory] = useState(ALL_CATEGORIES);
 
   const [selectedMonth, setSelectedMonth] = useState(
     monthKey(currentDate)
@@ -310,12 +315,46 @@ export default function Analytics({
     };
   }, [mode, transactions, selectedMonth]);
 
+  // Categories that exist in the chosen period, for the export filter.
+  const exportCategories = useMemo(
+    () =>
+      [...new Set(filteredTransactions.map(item => item.category))]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b)),
+    [filteredTransactions]
+  );
+
+  // A category that is not in the new period falls back to "all".
+  const activeCategory = exportCategories.includes(exportCategory)
+    ? exportCategory
+    : ALL_CATEGORIES;
+
+  const exportRows = useMemo(
+    () =>
+      activeCategory === ALL_CATEGORIES
+        ? filteredTransactions
+        : filteredTransactions.filter(item => item.category === activeCategory),
+    [filteredTransactions, activeCategory]
+  );
+
+  const exportLabel =
+    activeCategory === ALL_CATEGORIES
+      ? periodLabel
+      : `${periodLabel} - ${activeCategory}`;
+
+  const canExport = !invalidRange && exportRows.length > 0;
+
   const exportPDF = () => {
-    printPeriodFinancialReport(filteredTransactions, periodLabel, pendingPayments);
+    printPeriodFinancialReport(
+      exportRows,
+      exportLabel,
+      // Pending payments have no category, so only add them to the full report.
+      activeCategory === ALL_CATEGORIES ? pendingPayments : []
+    );
   };
 
   const exportExcel = () => {
-    void exportFinancialReportExcel(filteredTransactions, periodLabel);
+    void exportFinancialReportExcel(exportRows, exportLabel);
   };
 
   return (
@@ -328,8 +367,8 @@ export default function Analytics({
 
       <section className="analytics-panel">
         <div className="analytics-heading">
-          <h3>Report period</h3>
-          <p>Choose what you want to analyse</p>
+          <h3>Report period &amp; export</h3>
+          <p>Pick a period, then analyse it or export it.</p>
         </div>
 
         <div className="filter-tabs">
@@ -405,6 +444,59 @@ export default function Analytics({
             </label>
           </div>
         )}
+
+        <div className="analytics-export">
+          <label className="analytics-date-control">
+            Category
+            <select
+              value={activeCategory}
+              onChange={event => setExportCategory(event.target.value)}
+              disabled={invalidRange}
+            >
+              <option value={ALL_CATEGORIES}>All categories</option>
+              {exportCategories.map(name => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <p className="analytics-export-count" aria-live="polite">
+            {invalidRange
+              ? "Fix the date range to export."
+              : `${exportRows.length} transaction${
+                  exportRows.length === 1 ? "" : "s"
+                } · ${exportLabel}`}
+          </p>
+
+          <div className="analytics-export-buttons">
+            <button
+              type="button"
+              className="add-button analytics-export-primary"
+              onClick={exportPDF}
+              disabled={!canExport}
+            >
+              ↓ PDF
+            </button>
+            <button
+              type="button"
+              className="add-button"
+              onClick={exportExcel}
+              disabled={!canExport}
+            >
+              ↓ Excel
+            </button>
+            <button
+              type="button"
+              className="add-button"
+              onClick={() => onExportCSV(exportRows)}
+              disabled={!canExport}
+            >
+              ↓ CSV
+            </button>
+          </div>
+        </div>
       </section>
 
       {invalidRange ? (
@@ -419,42 +511,6 @@ export default function Analytics({
             <span>FINANCIAL SUMMARY</span>
             <h3>{periodLabel}</h3>
           </div>
-
-          <button
-            type="button"
-            onClick={exportPDF}
-            style={{
-              width: "100%",
-              padding: "13px",
-              marginBottom: "18px",
-              borderRadius: "10px",
-              border: "1px solid #34d399",
-              background: "#173b2d",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer"
-            }}
-          >
-            ↓ Export PDF Report
-          </button>
-
-          <button
-            type="button"
-            onClick={exportExcel}
-            style={{
-              width: "100%",
-              padding: "13px",
-              marginBottom: "18px",
-              borderRadius: "10px",
-              border: "1px solid #34d399",
-              background: "transparent",
-              color: "#34d399",
-              fontWeight: 700,
-              cursor: "pointer"
-            }}
-          >
-            ↓ Export Excel Report
-          </button>
 
           <div className="analytics-summary">
             <article className="analytics-card">
@@ -751,31 +807,6 @@ export default function Analytics({
           </section>
         </>
       )}
-
-      <section className="export-panel">
-        <div>
-          <h3>Data & reports</h3>
-          <p>Export your ledger data.</p>
-        </div>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onExportCSV}
-          disabled={transactions.length === 0}
-        >
-          ↓ Export CSV
-        </button>
-
-        <button
-          type="button"
-          className="add-button"
-          onClick={onExportExcel}
-          disabled={transactions.length === 0}
-        >
-          ↓ Export Excel
-        </button>
-      </section>
     </section>
   );
 }
