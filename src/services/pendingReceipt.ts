@@ -6,7 +6,7 @@ import type { PaymentReceipt, PendingPayment } from "../types";
 import { escapeHtml, formatDate, money, today } from "./format";
 import { savePdfDocument } from "./pdf";
 import type { PdfWriter } from "./pdfWriter";
-import { round2 } from "./validation";
+import { subMoney, sumMoney } from "./money";
 import { brandHeader, footer, htmlDocument, row } from "./reportTemplate";
 import { showToast } from "./toast";
 
@@ -47,14 +47,12 @@ export function pendingReceiptSummary(
   const position = ordered.findIndex(item => item.id === receipt.id);
   const counted = position >= 0 ? ordered.slice(0, position + 1) : ordered;
 
-  const receivedSoFar = round2(
-    counted.reduce((sum, item) => sum + item.amount, 0)
-  );
+  const receivedSoFar = sumMoney(counted.map(item => item.amount));
 
   return {
     expected: payment.expectedAmount,
     receivedSoFar,
-    remaining: Math.max(0, round2(payment.expectedAmount - receivedSoFar))
+    remaining: Math.max(0, subMoney(payment.expectedAmount, receivedSoFar))
   };
 }
 
