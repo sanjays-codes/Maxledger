@@ -111,6 +111,7 @@ export default function CashDistribution({
   const [teamMemberEditName, setTeamMemberEditName] = useState("");
 
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
+  const [moreMenuEventId, setMoreMenuEventId] = useState<string | null>(null);
   const [eventSearch, setEventSearch] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [paymentFilter, setPaymentFilter] =
@@ -1184,6 +1185,15 @@ export default function CashDistribution({
     return Array.from(years).sort((a, b) => b.localeCompare(a));
   }
 
+  function scrollToExport() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    document.getElementById("cash-export")?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+
   // Reusable team-member row inside an event
   function renderEventMember(
     event: CashDistribution,
@@ -1221,7 +1231,7 @@ export default function CashDistribution({
             className="cash-button cash-button-small"
             onClick={() => openPayment(event, member)}
           >
-            Record Payment
+            Pay
           </button>
         )}
 
@@ -1612,6 +1622,13 @@ export default function CashDistribution({
             onClick={startNew}
           >
             + New Event
+          </button>
+          <button
+            type="button"
+            className="cash-button"
+            onClick={scrollToExport}
+          >
+            Export
           </button>
         </div>
       </header>
@@ -2058,32 +2075,60 @@ export default function CashDistribution({
                     />
                   </div>
 
-                                    <div className="cash-event-actions">
-                    <button
-                      className="cash-btn cash-btn-secondary"
-                      type="button"
-                      onClick={() => openEditEvent(event)}
-                    >
-                      Edit
-                    </button>
+                  <div className="cash-badges">
+                    {(["paid", "partial", "unpaid"] as const).map((key) => {
+                      const count = event.members.filter(
+                        (member) => memberStatus(member) === key
+                      ).length;
 
-                    <button
-                      className="cash-btn cash-btn-secondary"
-                      type="button"
-                      onClick={() => duplicateEvent(event)}
-                    >
-                      Duplicate
-                    </button>
+                      return count > 0 ? (
+                        <span
+                          key={key}
+                          className={`cash-badge cash-badge-${key}`}
+                        >
+                          {count} {statusLabel(key).toLowerCase()}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
 
-                    <button
-                      className="cash-btn cash-btn-secondary"
-                      type="button"
-                      onClick={() => exportEventReceipt(event)}
-                    >
-                      Event Receipt PDF
-                    </button>
+                  {!expanded && pending > 0.009 && (
+                    <div className="cash-quickpay">
+                      {event.members
+                        .filter((member) => memberPending(member) > 0.009)
+                        .slice(0, 3)
+                        .map((member) => (
+                          <div className="cash-quickpay-row" key={member.id}>
+                            <div>
+                              <strong>{member.memberName}</strong>
+                              <span>Owed {money(memberPending(member))}</span>
+                            </div>
+                            <button
+                              type="button"
+                              className="cash-button cash-button-small"
+                              aria-label={`Record payment for ${member.memberName}`}
+                              onClick={() => openPayment(event, member)}
+                            >
+                              Pay
+                            </button>
+                          </div>
+                        ))}
+                      {event.members.filter(
+                        (member) => memberPending(member) > 0.009
+                      ).length > 3 && (
+                        <button
+                          type="button"
+                          className="cash-quickpay-more"
+                          onClick={() => setExpandedEventId(event.id)}
+                        >
+                          See everyone owed
+                        </button>
+                      )}
+                    </div>
+                  )}
 
-                    {pending > 0 && (
+                  <div className="cash-event-actions">
+                    {pending > 0.009 && (
                       <button
                         className="cash-btn cash-btn-primary"
                         type="button"
@@ -2093,13 +2138,67 @@ export default function CashDistribution({
                       </button>
                     )}
 
-                    <button
-                      className="cash-btn cash-btn-danger"
-                      type="button"
-                      onClick={() => deleteEvent(event.id)}
-                    >
-                      Delete
-                    </button>
+                    <div className="cash-more">
+                      <button
+                        className="cash-btn cash-btn-secondary"
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={moreMenuEventId === event.id}
+                        onClick={() =>
+                          setMoreMenuEventId(
+                            moreMenuEventId === event.id ? null : event.id
+                          )
+                        }
+                      >
+                        More ▾
+                      </button>
+
+                      {moreMenuEventId === event.id && (
+                        <div className="cash-more-menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuEventId(null);
+                              openEditEvent(event);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuEventId(null);
+                              duplicateEvent(event);
+                            }}
+                          >
+                            Duplicate
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuEventId(null);
+                              exportEventReceipt(event);
+                            }}
+                          >
+                            Event Receipt PDF
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="cash-more-danger"
+                            onClick={() => {
+                              setMoreMenuEventId(null);
+                              deleteEvent(event.id);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {expanded && (
