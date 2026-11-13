@@ -101,19 +101,19 @@ type Filter = "all" | "income" | "expense";
 type Tab =
   | "home"
   | "pending"
-  | "categories"
-  | "budgets"
   | "analytics"
   | "distribution"
+  | "budgets"
+  | "categories"
   | "settings";
 
 const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
   { id: "home", label: "Home", Icon: LayoutDashboard },
   { id: "pending", label: "Pending", Icon: Clock },
-  { id: "categories", label: "Categories", Icon: Tags },
-  { id: "budgets", label: "Budgets", Icon: Wallet },
   { id: "analytics", label: "Analytics", Icon: BarChart3 },
   { id: "distribution", label: "Distribution", Icon: Users },
+  { id: "budgets", label: "Budgets", Icon: Wallet },
+  { id: "categories", label: "Categories", Icon: Tags },
   { id: "settings", label: "Settings", Icon: Settings }
 ];
 
