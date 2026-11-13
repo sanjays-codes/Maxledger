@@ -16,6 +16,7 @@ import type {
   UpiAccount
 } from "../types";
 import { formatDateTime12 } from "./format";
+import { decodeLedger } from "./ledgerFormat";
 
 /**
  * Backup validation.
@@ -607,17 +608,28 @@ export async function readBackup(file: File): Promise<ValidatedBackup> {
     throw new Error("This file is not a readable backup (it is not valid JSON).");
   }
 
-  if (!isObj(parsed) || parsed.app !== "MaxLedger" || !isObj(parsed.data)) {
+  if (!isObj(parsed) || parsed.app !== "MaxLedger") {
     throw new Error("This is not a valid MaxLedger backup.");
   }
 
-  if (finiteNumber(parsed.version) && parsed.version > 1) {
+  if (finiteNumber(parsed.version) && parsed.version > 2) {
     throw new Error(
       "This backup was made by a newer version of MaxLedger. Update the app and try again."
     );
   }
 
-  const result = validateAppData(parsed.data);
+  // Version 2 files hold paise under `ledger`. Version 1 files hold rupees under `data`.
+  let ledger: unknown;
+
+  if (parsed.version === 2) {
+    if (!isObj(parsed.ledger)) throw new Error("This is not a valid MaxLedger backup.");
+    ledger = decodeLedger(parsed.ledger);
+  } else {
+    if (!isObj(parsed.data)) throw new Error("This is not a valid MaxLedger backup.");
+    ledger = parsed.data;
+  }
+
+  const result = validateAppData(ledger);
 
   return {
     ...result,
