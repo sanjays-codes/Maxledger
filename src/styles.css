@@ -4509,3 +4509,33 @@ select:focus-visible {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+.analytics-export {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.analytics-export-count {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.analytics-export-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.analytics-export-buttons .add-button {
+  justify-content: center;
+  width: 100%;
+}
+
+.analytics-export-buttons .add-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
