@@ -10,9 +10,9 @@ import {
 
 import {
   Wallet, Clock, Plus, Eye, EyeOff,
-  LayoutDashboard, ArrowDownLeft, ArrowUpRight, Pencil, Trash2,
+  LayoutDashboard, ArrowDownLeft, ArrowUpRight, Trash2,
   Search, X, Tags, BarChart3, Settings, Users,
-  Cloud, CloudOff, RefreshCw, AlertTriangle
+  Cloud, CloudOff, RefreshCw, AlertTriangle, SlidersHorizontal
 } from "lucide-react";
 
 import EmptyState from "./components/EmptyState";
@@ -125,6 +125,31 @@ const SYNC_LABELS: Record<SyncState, string> = {
   error: "Sync failed · tap to retry"
 };
 
+function dayLabel(date: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date || "No date";
+
+  const now = new Date();
+  const iso = (value: Date) =>
+    [
+      value.getFullYear(),
+      String(value.getMonth() + 1).padStart(2, "0"),
+      String(value.getDate()).padStart(2, "0")
+    ].join("-");
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+
+  if (date === iso(now)) return "Today";
+  if (date === iso(yesterday)) return "Yesterday";
+
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+}
+
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [loaded, setLoaded] = useState(false);
@@ -156,6 +181,8 @@ export default function App() {
   const [retryTick, setRetryTick] = useState(0);
   const syncRunRef = useRef(0);
   const savingRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   // The latest data, readable from event handlers without waiting for a render.
   const dataRef = useRef<AppData>(data);
@@ -339,6 +366,28 @@ export default function App() {
 
   const activePreset = presetForRange(dateFrom, dateTo);
 
+  const activeFilterCount =
+    (categoryFilter !== "all" ? 1 : 0) +
+    (dateFrom !== "" || dateTo !== "" ? 1 : 0) +
+    (amountMin !== "" || amountMax !== "" ? 1 : 0) +
+    (sortOrder !== "newest" ? 1 : 0);
+
+  const groupedTransactions = useMemo(() => {
+    const groups: { date: string; items: Transaction[] }[] = [];
+
+    for (const item of visibleTransactions) {
+      const last = groups[groups.length - 1];
+
+      if (last && last.date === item.date) {
+        last.items.push(item);
+      } else {
+        groups.push({ date: item.date, items: [item] });
+      }
+    }
+
+    return groups;
+  }, [visibleTransactions]);
+
   const hasActiveFilters =
     search.trim() !== "" ||
     filter !== "all" ||
@@ -380,16 +429,20 @@ export default function App() {
         })}`
       : "₹••••••";
 
-  function openAddForm() {
+  function openAddFormOfType(type: TransactionType) {
     const firstCategory = data.categories.find(
-      category => category.type === "income"
+      category => category.type === type
     );
 
     setFormError("");
     setEditingId(null);
-    setFormType("income");
+    setFormType(type);
     setSelectedCategory(firstCategory?.name || "");
     setShowForm(true);
+  }
+
+  function openAddForm() {
+    openAddFormOfType("income");
   }
 
   function openEditForm(item: Transaction) {
@@ -867,6 +920,12 @@ export default function App() {
     });
   }
 
+  useEffect(() => {
+    if (showForm) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [showForm, editingId]);
+
   const editingTransaction = data.transactions.find(
     item => item.id === editingId
   );
@@ -955,22 +1014,32 @@ export default function App() {
             money={money}
             preferences={data.dashboardPreferences}
             onPreferencesChange={handleDashboardPreferences}
+            onAddIncome={() => openAddFormOfType("income")}
+            onAddExpense={() => openAddFormOfType("expense")}
           />
 
-          <section className="section-heading">
+          <section className="home-section-head">
             <div>
-              <p>ACTIVITY</p>
               <h2>Transactions</h2>
+              <p>
+                {data.transactions.length}{" "}
+                {data.transactions.length === 1 ? "entry" : "entries"}
+              </p>
             </div>
 
-            <button className="add-button" onClick={openAddForm}>
+            <button
+              type="button"
+              className="home-add-button"
+              onClick={openAddForm}
+            >
               <Plus size={17} /> Add
             </button>
           </section>
 
           {showForm && (
             <form
-              className="transaction-form"
+              ref={formRef}
+              className="transaction-form home-form"
               onSubmit={saveTransaction}
               onChange={() => formError && setFormError("")}
             >
@@ -997,6 +1066,52 @@ export default function App() {
                 </p>
               )}
 
+              <input
+                type="hidden"
+                name="type"
+                value={formType}
+                disabled={linkedLock}
+              />
+
+              <div
+                className="type-toggle"
+                role="group"
+                aria-label="Transaction type"
+              >
+                <button
+                  type="button"
+                  className={formType === "income" ? "active income" : ""}
+                  aria-pressed={formType === "income"}
+                  disabled={linkedLock}
+                  onClick={() => changeFormType("income")}
+                >
+                  <ArrowDownLeft size={16} /> Income
+                </button>
+                <button
+                  type="button"
+                  className={formType === "expense" ? "active expense" : ""}
+                  aria-pressed={formType === "expense"}
+                  disabled={linkedLock}
+                  onClick={() => changeFormType("expense")}
+                >
+                  <ArrowUpRight size={16} /> Expense
+                </button>
+              </div>
+
+              <label htmlFor="tx-amount">Amount (₹)</label>
+              <input id="tx-amount"
+                className="home-amount-input"
+                name="amount"
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                defaultValue={editingTransaction?.amount ?? ""}
+                disabled={linkedLock}
+                required
+              />
+
               <label htmlFor="tx-transaction-name">Transaction name</label>
               <input id="tx-transaction-name"
                 name="title"
@@ -1006,68 +1121,49 @@ export default function App() {
                 required
               />
 
-              <label htmlFor="tx-type">Type</label>
-              <select id="tx-type"
-                name="type"
-                value={formType}
-                disabled={linkedLock}
-                onChange={event =>
-                  changeFormType(event.target.value as TransactionType)
-                }
-              >
-                <option value="income">Income</option>
-                <option value="expense">Expense</option>
-              </select>
+              <div className="form-two-col">
+                <div>
+                  <label htmlFor="tx-category">Category</label>
+                  <select id="tx-category"
+                    name="category"
+                    value={selectedCategory}
+                    disabled={linkedLock}
+                    onChange={event => setSelectedCategory(event.target.value)}
+                    required
+                  >
+                    {editingTransaction &&
+                      !availableCategories.some(
+                        category => category.name === editingTransaction.category
+                      ) && (
+                        <option value={editingTransaction.category}>
+                          {editingTransaction.category}
+                        </option>
+                      )}
 
-              <label htmlFor="tx-category">Category</label>
-              <select id="tx-category"
-                name="category"
-                value={selectedCategory}
-                disabled={linkedLock}
-                onChange={event => setSelectedCategory(event.target.value)}
-                required
-              >
-                {editingTransaction &&
-                  !availableCategories.some(
-                    category => category.name === editingTransaction.category
-                  ) && (
-                    <option value={editingTransaction.category}>
-                      {editingTransaction.category}
-                    </option>
-                  )}
+                    {availableCategories.map(category => (
+                      <option key={category.id} value={category.name}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                {availableCategories.map(category => (
-                  <option key={category.id} value={category.name}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-
-              <label htmlFor="tx-amount">Amount (₹)</label>
-              <input id="tx-amount"
-                name="amount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="Enter amount"
-                defaultValue={editingTransaction?.amount ?? ""}
-                disabled={linkedLock}
-                required
-              />
-
-              <label htmlFor="tx-date">Date</label>
-              <input id="tx-date"
-                name="date"
-                type="date"
-                disabled={linkedLock}
-                defaultValue={
-                  editingTransaction?.date ||
-                  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-                    .toISOString()
-                    .slice(0, 10)
-                }
-                required
-              />
+                <div>
+                  <label htmlFor="tx-date">Date</label>
+                  <input id="tx-date"
+                    name="date"
+                    type="date"
+                    disabled={linkedLock}
+                    defaultValue={
+                      editingTransaction?.date ||
+                      new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+                        .toISOString()
+                        .slice(0, 10)
+                    }
+                    required
+                  />
+                </div>
+              </div>
 
               {formType === "income" && (
                 <>
@@ -1093,104 +1189,134 @@ export default function App() {
             </form>
           )}
 
-          <div className="transaction-search">
-            <Search size={18} />
-            <input aria-label="Search transactions"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Search transactions"
-            />
+          <div className="home-search-row">
+            <div className="home-search">
+              <Search size={18} />
+              <input aria-label="Search transactions"
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Search name or category"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="home-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={`home-filter-toggle${
+                showFilters || activeFilterCount > 0 ? " active" : ""
+              }`}
+              aria-expanded={showFilters}
+              aria-label="Filters"
+              onClick={() => setShowFilters(value => !value)}
+            >
+              <SlidersHorizontal size={18} />
+              {activeFilterCount > 0 && (
+                <span className="home-filter-badge">{activeFilterCount}</span>
+              )}
+            </button>
           </div>
-          <FilterChips
-            label="Quick date range"
-            chips={RANGE_PRESETS}
-            value={activePreset}
-            onChange={applyDatePreset}
-          />
 
-          <div className="transaction-advanced-filters">
-  <select aria-label="Filter by category"
-    value={categoryFilter}
-    onChange={e => setCategoryFilter(e.target.value)}
-  >
-    <option value="all">All categories</option>
-    {[...new Set(data.transactions.map(item => item.category))]
-      .sort()
-      .map(category => (
-        <option key={category} value={category}>
-          {category}
-        </option>
-      ))}
-  </select>
+          {showFilters && (
+            <div className="home-filter-panel">
+              <FilterChips
+                label="Quick date range"
+                chips={RANGE_PRESETS}
+                value={activePreset}
+                onChange={applyDatePreset}
+              />
 
-  <label className="filter-date-field">
-  <span>From</span>
-  <input
-    type="date"
-    aria-label="From date"
-    value={dateFrom}
-    onChange={e => setDateFrom(e.target.value)}
-  />
-</label>
+              <div className="transaction-advanced-filters">
+                <select aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={e => setCategoryFilter(e.target.value)}
+                >
+                  <option value="all">All categories</option>
+                  {[...new Set(data.transactions.map(item => item.category))]
+                    .sort()
+                    .map(category => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                </select>
 
-  <label className="filter-date-field">
-  <span>To</span>
-  <input
-    type="date"
-    aria-label="To date"
-    value={dateTo}
-    onChange={e => setDateTo(e.target.value)}
-  />
-</label>
+                <select aria-label="Sort transactions"
+                  value={sortOrder}
+                  onChange={e => setSortOrder(e.target.value as "newest" | "oldest")}
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
 
-  <input
-    type="number"
-    min="0"
-    placeholder="Min ₹"
-    aria-label="Minimum amount"
-    value={amountMin}
-    onChange={e => setAmountMin(e.target.value)}
-  />
+                <label className="filter-date-field">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    aria-label="From date"
+                    value={dateFrom}
+                    onChange={e => setDateFrom(e.target.value)}
+                  />
+                </label>
 
-  <input
-    type="number"
-    min="0"
-    placeholder="Max ₹"
-    aria-label="Maximum amount"
-    value={amountMax}
-    onChange={e => setAmountMax(e.target.value)}
-  />
+                <label className="filter-date-field">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    aria-label="To date"
+                    value={dateTo}
+                    onChange={e => setDateTo(e.target.value)}
+                  />
+                </label>
 
-  <select aria-label="Sort transactions"
-    value={sortOrder}
-    onChange={e => setSortOrder(e.target.value as "newest" | "oldest")}
-  >
-    <option value="newest">Newest first</option>
-    <option value="oldest">Oldest first</option>
-  </select>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  placeholder="Min ₹"
+                  aria-label="Minimum amount"
+                  value={amountMin}
+                  onChange={e => setAmountMin(e.target.value)}
+                />
 
-  <button
-    type="button"
-    onClick={() => {
-      setCategoryFilter("all");
-      setDateFrom("");
-      setDateTo("");
-      setAmountMin("");
-      setAmountMax("");
-      setSortOrder("newest");
-      setSearch("");
-      setFilter("all");
-    }}
-  >
-    Clear filters
-  </button>
-</div>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  placeholder="Max ₹"
+                  aria-label="Maximum amount"
+                  value={amountMax}
+                  onChange={e => setAmountMax(e.target.value)}
+                />
+              </div>
 
-          <div className="filter-tabs">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="home-clear-filters"
+                  onClick={clearTransactionFilters}
+                >
+                  <X size={14} /> Clear all filters
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="home-segmented" role="group" aria-label="Transaction type">
             {(["all", "income", "expense"] as Filter[]).map(option => (
               <button
                 key={option}
-                className={filter === option ? "filter-active" : ""}
+                type="button"
+                className={filter === option ? "active" : ""}
+                aria-pressed={filter === option}
                 onClick={() => setFilter(option)}
               >
                 {option === "all"
@@ -1203,17 +1329,17 @@ export default function App() {
           </div>
 
           {hasActiveFilters && (
-            <p className="filter-summary" aria-live="polite">
+            <p className="filter-summary home-summary" aria-live="polite">
               <span>
                 <strong>{visibleTransactions.length}</strong>{" "}
                 {visibleTransactions.length === 1 ? "transaction" : "transactions"}
               </span>
-              <span>Income <strong>{money(visibleIncome)}</strong></span>
-              <span>Expenses <strong>{money(visibleExpenses)}</strong></span>
+              <span className="in">+{money(visibleIncome)}</span>
+              <span className="out">−{money(visibleExpenses)}</span>
             </p>
           )}
 
-          <section className="transactions">
+          <section className="transactions home-transactions">
             {visibleTransactions.length === 0 ? (
               data.transactions.length === 0 ? (
                 <EmptyState
@@ -1237,47 +1363,59 @@ export default function App() {
                 />
               )
             ) : (
-              visibleTransactions.map(item => (
-                <article className="transaction-row" key={item.id}>
-                  <div className={`transaction-icon ${item.type}`}>
-                    {item.type === "income" ? <ArrowDownLeft /> : <ArrowUpRight />}
+              groupedTransactions.map(group => (
+                <div className="tx-day-group" key={group.date}>
+                  <h3 className="tx-day">
+                    {dayLabel(group.date)}
+                    <span>{group.items.length}</span>
+                  </h3>
+
+                  <div className="tx-card">
+                    {group.items.map(item => (
+                      <article className="tx-row" key={item.id}>
+                        <button
+                          type="button"
+                          className="tx-main"
+                          aria-label={`Edit ${item.title}`}
+                          onClick={() => openEditForm(item)}
+                        >
+                          <span className={`tx-icon ${item.type}`}>
+                            {item.type === "income"
+                              ? <ArrowDownLeft size={18} />
+                              : <ArrowUpRight size={18} />}
+                          </span>
+
+                          <span className="tx-body">
+                            <span className="tx-title">{item.title}</span>
+                            <span className="tx-meta">
+                              <span className="tx-cat">{item.category}</span>
+                              {item.type === "income" && item.eventAttendedDate && (
+                                <span>Event {item.eventAttendedDate}</span>
+                              )}
+                              {item.type === "income" && item.paymentDate && (
+                                <span>Paid {item.paymentDate}</span>
+                              )}
+                            </span>
+                          </span>
+
+                          <span className={`tx-amount ${item.type}`}>
+                            {item.type === "income" ? "+" : "−"}
+                            {money(item.amount)}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="tx-delete"
+                          aria-label={`Delete ${item.title}`}
+                          onClick={() => deleteTransaction(item.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </article>
+                    ))}
                   </div>
-
-                  <div className="transaction-info">
-                    <h3>{item.title}</h3>
-                    <p>{item.category} · {item.date}</p>
-                    {item.type === "income" &&
-                      (item.eventAttendedDate || item.paymentDate) && (
-                        <p className="transaction-dates">
-                          {item.eventAttendedDate &&
-                            `Event: ${item.eventAttendedDate}`}
-                          {item.eventAttendedDate && item.paymentDate && " · "}
-                          {item.paymentDate && `Paid: ${item.paymentDate}`}
-                        </p>
-                      )}
-                  </div>
-
-                  <strong className={item.type}>
-                    {item.type === "income" ? "+" : "-"}
-                    {money(item.amount)}
-                  </strong>
-
-                  <button
-                    className="row-action"
-                    aria-label="Edit transaction"
-                    onClick={() => openEditForm(item)}
-                  >
-                    <Pencil size={16} />
-                  </button>
-
-                  <button
-                    className="row-action delete-action"
-                    aria-label="Delete transaction"
-                    onClick={() => deleteTransaction(item.id)}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </article>
+                </div>
               ))
             )}
           </section>
