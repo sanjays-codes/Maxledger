@@ -1,4 +1,5 @@
 import type { AppData } from "../types";
+import { addMoney } from "./money";
 import { escapeHtml, formatDate, formatDateTime12, moneyFixed as money, today } from "./format";
 import { PENDING_STATUS_LABELS, receivedTotal, remainingAmount } from "./pendingMath";
 import { summarizePending } from "./pendingSummary";
@@ -66,9 +67,12 @@ function getMonthlyRows(transactions: Transactions): string {
     }
 
     if (item.type === "income") {
-      monthlyTotals[month].income += item.amount;
+      monthlyTotals[month].income = addMoney(monthlyTotals[month].income, item.amount);
     } else {
-      monthlyTotals[month].expenses += item.amount;
+      monthlyTotals[month].expenses = addMoney(
+        monthlyTotals[month].expenses,
+        item.amount
+      );
     }
   });
 
