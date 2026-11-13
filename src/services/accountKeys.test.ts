@@ -8,6 +8,7 @@ describe("localKeysForUser", () => {
     expect(keys.length).toBeGreaterThanOrEqual(4);
     expect(keys.every((key) => key.endsWith("abc123"))).toBe(true);
     expect(keys).toContain("maxledger_data_v1_abc123");
+    expect(keys).toContain("maxledger_data_v2_abc123");
   });
 
   it("never touches another account's keys", () => {
