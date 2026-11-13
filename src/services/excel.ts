@@ -9,6 +9,7 @@ import type {
 
 import { saveFileToDevice } from "./files";
 import { formatDateTime12, formatTime12 } from "./format";
+import { addMoney, round2, subMoney, sumMoney } from "./money";
 import { buildXlsx, type SheetDefinition } from "./xlsx";
 import { showToast } from "./toast";
 
@@ -79,16 +80,13 @@ export async function saveWorkbook(
 /* Shared helpers                                                      */
 /* ------------------------------------------------------------------ */
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
-
-const sum = (values: number[]) =>
-  round2(values.reduce((total, value) => total + value, 0));
+const sum = sumMoney;
 
 const memberPaid = (member: DistributionMember) =>
   sum((member.payments || []).map(payment => Number(payment.amount || 0)));
 
 const memberPending = (member: DistributionMember) =>
-  Math.max(0, round2(Number(member.allocatedAmount || 0) - memberPaid(member)));
+  Math.max(0, subMoney(member.allocatedAmount, memberPaid(member)));
 
 const eventAllocated = (event: CashDistribution) =>
   sum(event.members.map(member => Number(member.allocatedAmount || 0)));
@@ -100,7 +98,7 @@ const eventPending = (event: CashDistribution) =>
   sum(event.members.map(memberPending));
 
 function statusFor(allocated: number, paid: number): string {
-  if (allocated - paid <= 0.009) return "Paid";
+  if (subMoney(allocated, paid) <= 0) return "Paid";
   if (paid > 0) return "Partially paid";
   return "Unpaid";
 }
@@ -176,7 +174,7 @@ export function financialReportSheets(
         transactions.length,
         income,
         expenses,
-        round2(income - expenses),
+        subMoney(income, expenses),
         income > 0 ? round2(((income - expenses) / income) * 100) : 0
       ]
     ],
@@ -189,8 +187,8 @@ export function financialReportSheets(
     const month = item.date.slice(0, 7);
     monthly[month] = monthly[month] || { income: 0, expenses: 0 };
 
-    if (item.type === "income") monthly[month].income += item.amount;
-    else monthly[month].expenses += item.amount;
+    if (item.type === "income") monthly[month].income = addMoney(monthly[month].income, item.amount);
+    else monthly[month].expenses = addMoney(monthly[month].expenses, item.amount);
   });
 
   const monthlyRows = Object.entries(monthly)
@@ -199,7 +197,7 @@ export function financialReportSheets(
       month,
       round2(values.income),
       round2(values.expenses),
-      round2(values.income - values.expenses)
+      subMoney(values.income, values.expenses)
     ]);
 
   const monthlySheet: SheetDefinition = {
@@ -208,7 +206,7 @@ export function financialReportSheets(
     rows: monthlyRows.length
       ? [
           ...monthlyRows,
-          ["Total", income, expenses, round2(income - expenses)]
+          ["Total", income, expenses, subMoney(income, expenses)]
         ]
       : [],
     moneyColumns: [1, 2, 3],
@@ -229,7 +227,7 @@ export function financialReportSheets(
       count: 0
     };
 
-    categoryTotals[key].total += item.amount;
+    categoryTotals[key].total = addMoney(categoryTotals[key].total, item.amount);
     categoryTotals[key].count += 1;
   });
 
@@ -274,7 +272,7 @@ export function financialReportSheets(
 
 function pendingStatus(payment: PendingPayment): string {
   const received = sum(payment.receipts.map(receipt => receipt.amount));
-  const remaining = Math.max(0, round2(payment.expectedAmount - received));
+  const remaining = Math.max(0, subMoney(payment.expectedAmount, received));
 
   if (payment.status === "cancelled") return "Cancelled";
   if (remaining === 0) return "Paid";
@@ -316,7 +314,7 @@ export function pendingPaymentSheets(
           payment.customerName,
           payment.expectedAmount,
           received,
-          Math.max(0, round2(payment.expectedAmount - received)),
+          Math.max(0, subMoney(payment.expectedAmount, received)),
           payment.expectedDate,
           payment.eventAttendedDate || "",
           pendingStatus(payment),
@@ -376,7 +374,7 @@ export function budgetsSheet(
         budget.category === "Overall" ? "Overall budget" : budget.category,
         budget.amount,
         spent,
-        round2(budget.amount - spent),
+        subMoney(budget.amount, spent),
         budget.amount > 0 ? round2((spent / budget.amount) * 100) : 0
       ];
     });
@@ -533,8 +531,8 @@ export function cashDistributionSheets(
       };
 
       people[key].events += 1;
-      people[key].allocated += Number(member.allocatedAmount || 0);
-      people[key].paid += memberPaid(member);
+      people[key].allocated = addMoney(people[key].allocated, member.allocatedAmount);
+      people[key].paid = addMoney(people[key].paid, memberPaid(member));
     })
   );
 
@@ -548,7 +546,7 @@ export function cashDistributionSheets(
         person.events,
         round2(person.allocated),
         round2(person.paid),
-        Math.max(0, round2(person.allocated - person.paid)),
+        Math.max(0, subMoney(person.allocated, person.paid)),
         statusFor(person.allocated, person.paid)
       ]),
     moneyColumns: [2, 3, 4]
