@@ -2,6 +2,7 @@
 import { Preferences } from "@capacitor/preferences";
 import type { AppData } from "../types";
 import { showToast } from "./toast";
+import { decodeLedger, encodeLedger } from "./ledgerFormat";
 import {
   DEFAULT_CATEGORIES,
   isValidData,
@@ -15,7 +16,8 @@ import {
   getCloudData,
   saveCloudData,
   saveCloudDataMerged,
-  createAutomaticCloudBackup
+  createAutomaticCloudBackup,
+  migrateLegacyBackups
 } from "./firebase";
 
 const CLOUD_SIZE_WARNING_BYTES = 800_000;
@@ -36,7 +38,19 @@ const EMPTY_DATA: AppData = {
   deletedTransactionIds: []
 };
 
+/**
+ * Amounts are stored as whole paise under the v2 key. The v1 key holds the old
+ * rupee copy. It is read once to move the data across and is never changed, so
+ * an older app version on this phone keeps reading its own copy.
+ */
 function getStorageKey(): string {
+  const user = auth.currentUser;
+  return user
+    ? `maxledger_data_v2_${user.uid}`
+    : "maxledger_data_v2_guest";
+}
+
+function getLegacyStorageKey(): string {
   const user = auth.currentUser;
   return user
     ? `maxledger_data_v1_${user.uid}`
@@ -48,7 +62,7 @@ async function readFromKey(key: string): Promise<AppData | null> {
     const result = await Preferences.get({ key });
 
     if (result.value) {
-      const parsed: unknown = JSON.parse(result.value);
+      const parsed = decodeLedger(JSON.parse(result.value));
       if (isValidData(parsed)) return migrateData(parsed);
     }
   } catch (error) {
@@ -59,7 +73,7 @@ async function readFromKey(key: string): Promise<AppData | null> {
     const saved = localStorage.getItem(key);
 
     if (saved) {
-      const parsed: unknown = JSON.parse(saved);
+      const parsed = decodeLedger(JSON.parse(saved));
       if (isValidData(parsed)) return migrateData(parsed);
     }
   } catch (error) {
@@ -97,6 +111,20 @@ async function readLocalData(): Promise<AppData> {
 
   if (accountData) return accountData;
 
+  // First run after the paise change: move the old rupee copy across. The old
+  // copy is left where it is.
+  const legacyData = await readFromKey(getLegacyStorageKey());
+
+  if (legacyData) {
+    try {
+      await writeLocalData(legacyData);
+    } catch (error) {
+      console.warn("Could not copy data to the new format yet:", error);
+    }
+
+    return legacyData;
+  }
+
   return {
     ...EMPTY_DATA,
     categories: [...DEFAULT_CATEGORIES],
@@ -108,7 +136,7 @@ async function readLocalData(): Promise<AppData> {
 
 async function writeLocalData(data: AppData): Promise<void> {
   const key = getStorageKey();
-  const serialized = JSON.stringify(migrateData(data));
+  const serialized = JSON.stringify(encodeLedger(migrateData(data)));
 
   try {
     await Preferences.set({ key, value: serialized });
@@ -121,6 +149,29 @@ async function writeLocalData(data: AppData): Promise<void> {
     localStorage.setItem(key, serialized);
   } catch (error) {
     throw new Error("Unable to save MaxLedger data: " + String(error));
+  }
+}
+
+/** Old cloud backups are converted once per account on this phone. */
+async function convertOldBackupsOnce(uid: string): Promise<void> {
+  const key = `maxledger_backups_converted_v1_${uid}`;
+
+  try {
+    if (localStorage.getItem(key)) return;
+  } catch {
+    // Storage unavailable: try the conversion anyway. It is safe to repeat.
+  }
+
+  try {
+    await migrateLegacyBackups(uid);
+
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      // Not remembered, so it is checked again next time. Harmless.
+    }
+  } catch (error) {
+    console.warn("Old cloud backups were not converted yet:", error);
   }
 }
 
@@ -154,6 +205,9 @@ export async function loadData(): Promise<AppData> {
     );
 
     await writeLocalData(result.merged);
+
+    // Best effort, in the background. It never delays or blocks loading.
+    void convertOldBackupsOnce(user.uid);
 
     return result.merged;
   } catch (error) {
@@ -236,8 +290,8 @@ export async function saveData(
 }
 
 export async function clearLocalData(): Promise<void> {
-  const key = getStorageKey();
-
-  await Preferences.remove({ key });
-  localStorage.removeItem(key);
+  for (const key of [getStorageKey(), getLegacyStorageKey()]) {
+    await Preferences.remove({ key });
+    localStorage.removeItem(key);
+  }
 }
