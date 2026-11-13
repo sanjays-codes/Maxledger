@@ -8,11 +8,14 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { auth, onAuthStateChanged } from "./services/firebase";
+import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles.css";
 import "./styles/premium-ui.css";
 import "./styles/ux-upgrade.css";
+
+void startCrashReporting();
 
 function Root() {
   const [user, setUser] = useState<typeof auth.currentUser>(null);
