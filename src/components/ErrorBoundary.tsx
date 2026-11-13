@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { saveRescueCopy } from "../services/rescue";
+import { reportError } from "../services/crashReporting";
 
 interface Props {
   children: ReactNode;
@@ -30,6 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error("MaxLedger screen crashed:", error, info.componentStack);
+    reportError(error, this.props.scope);
   }
 
   componentDidUpdate(previous: Props) {
