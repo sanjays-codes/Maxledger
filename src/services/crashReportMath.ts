@@ -11,7 +11,10 @@ const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const LONG_NUMBER = /\d[\d,.\s]{2,}\d/g;
 
 export function scrubText(text: string, max: number): string {
-  return text.replace(EMAIL, "[email]").replace(LONG_NUMBER, "[number]").slice(0, max);
+  return text
+    .replace(EMAIL, "[email]")
+    .replace(LONG_NUMBER, "[number]")
+    .slice(0, max);
 }
 
 export interface CleanError {
@@ -20,11 +23,14 @@ export interface CleanError {
 }
 
 export function cleanError(error: unknown, scope: string): CleanError {
-  const err = error instanceof Error ? error : new Error(String(error ?? "Unknown error"));
+  const err =
+    error instanceof Error ? error : new Error(String(error ?? "Unknown error"));
   const name = err.name && err.name !== "Error" ? `${err.name}: ` : "";
 
+  const text = scrubText(`${name}${err.message || "(no message)"}`, MAX_MESSAGE);
+
   return {
-    message: `[${scope}] ${scrubText(`${name}${err.message || "(no message)"}`, MAX_MESSAGE)}`,
+    message: `[${scope}] ${text}`,
     // Stack lines hold file names and line numbers, not user data.
     stack: scrubText(err.stack ?? "", MAX_STACK)
   };
