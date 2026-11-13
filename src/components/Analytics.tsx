@@ -18,6 +18,14 @@ import type { PendingPayment, Transaction } from "../types";
 import EmptyState from "./EmptyState";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
+import {
+  categoryIncreases,
+  forecastMonthEnd,
+  monthKeyOf,
+  monthOverMonth,
+  previousMonthKey,
+  type Change
+} from "../services/insights";
 
 interface Props {
   transactions: Transaction[];
@@ -48,6 +56,38 @@ const currency = (amount: number) =>
   `₹${amount.toLocaleString("en-IN", {
     maximumFractionDigits: 0
   })}`;
+
+/** Rupees with the minus sign in front: -₹3,000. */
+const signedCurrency = (amount: number) =>
+  amount < 0 ? `-${currency(-amount)}` : currency(amount);
+
+const monthName = (month: string) => {
+  const [year, mon] = month.split("-").map(Number);
+
+  return new Date(year, mon - 1, 1).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric"
+  });
+};
+
+/** "▲ ₹200 (20%)", "▼ ₹250 (25%)", "▲ ₹300 (new)" or "No change". */
+function describeChange(item: Change): string {
+  if (item.change === 0) return "No change";
+
+  const arrow = item.change > 0 ? "▲" : "▼";
+  const size = currency(Math.abs(item.change));
+  const percent =
+    item.percent === null ? "new" : `${Math.abs(item.percent).toFixed(0)}%`;
+
+  return `${arrow} ${size} (${percent})`;
+}
+
+/** Colour for a change. For expenses, going up is the bad direction. */
+function changeTone(item: Change, upIsGood: boolean): string {
+  if (item.change === 0) return "";
+
+  return item.change > 0 === upIsGood ? "income" : "expense";
+}
 
 const compactCurrency = (amount: number) => {
   if (amount >= 10000000) return `₹${+(amount / 10000000).toFixed(1)}Cr`;
@@ -259,6 +299,25 @@ export default function Analytics({
     [transactions, selectedYear]
   );
 
+  const insights = useMemo(() => {
+    if (mode !== "monthly") return null;
+
+    const change = monthOverMonth(transactions, selectedMonth);
+    if (!change.hasData) return null;
+
+    const now = new Date();
+
+    return {
+      previousLabel: monthName(previousMonthKey(selectedMonth)),
+      change,
+      increases: categoryIncreases(transactions, selectedMonth),
+      forecast:
+        selectedMonth === monthKeyOf(now)
+          ? forecastMonthEnd(transactions, now)
+          : null
+    };
+  }, [mode, transactions, selectedMonth]);
+
   const exportPDF = () => {
     printPeriodFinancialReport(filteredTransactions, periodLabel, pendingPayments);
   };
@@ -426,6 +485,86 @@ export default function Analytics({
               <h3>{savingsRate.toFixed(1)}%</h3>
             </article>
           </div>
+
+          {insights && (
+            <section className="analytics-panel" aria-label="Spending insights">
+              <div className="analytics-heading">
+                <h3>Spending insights</h3>
+                <p>Compared with {insights.previousLabel}</p>
+              </div>
+
+              <div className="analytics-summary">
+                <article className="analytics-card">
+                  <span>Income</span>
+                  <h3 className={changeTone(insights.change.income, true)}>
+                    {describeChange(insights.change.income)}
+                  </h3>
+                </article>
+
+                <article className="analytics-card">
+                  <span>Expenses</span>
+                  <h3 className={changeTone(insights.change.expenses, false)}>
+                    {describeChange(insights.change.expenses)}
+                  </h3>
+                </article>
+
+                <article className="analytics-card">
+                  <span>Net savings</span>
+                  <h3 className={changeTone(insights.change.savings, true)}>
+                    {describeChange(insights.change.savings)}
+                  </h3>
+                </article>
+              </div>
+
+              <div className="insight-block">
+                <h4>Biggest increases</h4>
+
+                {insights.increases.length === 0 ? (
+                  <p className="insight-note">
+                    No category cost more than last month.
+                  </p>
+                ) : (
+                  <div className="analytics-category-list">
+                    {insights.increases.map(item => (
+                      <div className="analytics-category-row" key={item.category}>
+                        <span>{item.category}</span>
+                        <strong className="expense-text">
+                          {describeChange(item)}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {insights.forecast && (
+                <div className="insight-block">
+                  <h4>Month-end forecast</h4>
+
+                  <div className="analytics-card">
+                    <span>Expected balance on the last day</span>
+                    <h3
+                      className={
+                        insights.forecast.projectedEndBalance < 0 ? "expense" : ""
+                      }
+                    >
+                      {signedCurrency(insights.forecast.projectedEndBalance)}
+                    </h3>
+                  </div>
+
+                  <p className="insight-note">
+                    Balance today {signedCurrency(insights.forecast.balanceNow)}, minus about{" "}
+                    {currency(insights.forecast.projectedExpenses)} more spending
+                    ({currency(insights.forecast.dailySpend)} a day for the{" "}
+                    {insights.forecast.daysLeft} days left). New income is not
+                    guessed.
+                    {insights.forecast.early &&
+                      " It is early in the month, so this is a rough guess."}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
 
           {mode === "yearly" && (
             <section className="analytics-panel">
