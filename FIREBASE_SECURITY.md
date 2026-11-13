@@ -53,3 +53,14 @@ for Firestore, so only your genuine app can call the database.
 
 The keys above are meant to be public, but if the repo ever held anything else
 sensitive, rotate it. Also keep keystores and `.jks` files out of git.
+
+## Paise update: publish the new rules first
+
+Amounts are now saved as whole paise in new places: `users/{uid}/ledger/main`
+and `users/{uid}/ledgerBackups`. The old `users/{uid}` document and
+`users/{uid}/backups` are only read, never changed, so phones on an older
+MaxLedger keep working on their own copy.
+
+Before opening the new app, copy `firestore.rules` into Firebase Console >
+Firestore Database > Rules and press Publish. Without it, cloud sync and
+cloud backups fail with a permission error (your data on the phone stays safe).
