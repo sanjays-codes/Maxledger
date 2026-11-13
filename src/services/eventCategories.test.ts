@@ -64,6 +64,7 @@ describe("resolveCategory", () => {
 });
 
 import {
+  categoryNames,
   clearCategoryOnEvents,
   countEventsByCategory,
   ensureEventCategories,
@@ -105,5 +106,21 @@ describe("saved category list", () => {
     expect(matchesCategoryFilter(events[2], NO_CATEGORY)).toBe(true);
     expect(matchesCategoryFilter(events[0], "PARTY")).toBe(true);
     expect(matchesCategoryFilter(events[0], "all")).toBe(true);
+  });
+
+  it("sorts category names A to Z", () => {
+    const names = categoryNames([
+      { id: "1", name: "Wedding", createdAt: 0, updatedAt: 0 },
+      { id: "2", name: "Auction", createdAt: 0, updatedAt: 0 },
+      { id: "3", name: "Party", createdAt: 0, updatedAt: 0 },
+    ]);
+    expect(names).toEqual(["Auction", "Party", "Wedding"]);
+  });
+
+  it("falls back to a stable hash id when the name has no letters or digits", () => {
+    const id = stableCategoryId("!!!");
+    expect(id).toMatch(/^event-category-[0-9a-z]+$/);
+    expect(stableCategoryId(" !!! ")).toBe(id);
+    expect(stableCategoryId("???")).not.toBe(id);
   });
 });
