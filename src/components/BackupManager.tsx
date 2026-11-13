@@ -10,7 +10,7 @@ import type { AppData } from "../types";
 import {
   Cloud, CloudDownload, RefreshCw, ShieldCheck,
   Clock3, Database, HardDrive, CheckCircle2,
-  FileSpreadsheet
+  FileSpreadsheet, Download, Upload
 } from "lucide-react";
 import { confirmAction } from "../services/confirm";
 import Skeleton from "./Skeleton";
@@ -29,6 +29,10 @@ type Props = {
   currentData: AppData;
   onRestore: (data: AppData) => void;
   onExportExcel?: () => void;
+  /** Download a backup file to this device. */
+  onBackupFile?: () => void;
+  /** Pick a backup file from this device and restore it. */
+  onRestoreFile?: () => void;
 };
 
 /** Firestore timestamps have toDate(); older records may hold a string or number. */
@@ -74,7 +78,9 @@ function isAppData(value: unknown): value is AppData {
 export default function BackupManager({
   currentData,
   onRestore,
-  onExportExcel
+  onExportExcel,
+  onBackupFile,
+  onRestoreFile
 }: Props) {
   const [backups, setBackups] = useState<BackupItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -252,6 +258,31 @@ export default function BackupManager({
             <FileSpreadsheet size={17} />
             Export all data to Excel
           </button>
+        )}
+
+        {(onBackupFile || onRestoreFile) && (
+          <div className="backup-file-actions">
+            {onBackupFile && (
+              <button
+                type="button"
+                className="backup-create-button backup-excel-button"
+                onClick={onBackupFile}
+              >
+                <Download size={17} />
+                Backup data
+              </button>
+            )}
+            {onRestoreFile && (
+              <button
+                type="button"
+                className="backup-create-button backup-excel-button"
+                onClick={onRestoreFile}
+              >
+                <Upload size={17} />
+                Restore backup
+              </button>
+            )}
+          </div>
         )}
       </div>
 
