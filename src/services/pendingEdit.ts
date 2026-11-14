@@ -10,6 +10,8 @@ export interface PendingPaymentEdit {
   expectedDate: string;
   /** An empty string means no event date. */
   eventAttendedDate: string;
+  /** Income category. Left out or empty keeps the current category. */
+  category?: string;
   notes: string;
 }
 
@@ -63,6 +65,8 @@ export function applyPendingEdit(
   const customerName = edit.customerName.trim();
   const expectedAmount = parseMoney(edit.expectedAmount) as number;
   const eventAttendedDate = edit.eventAttendedDate || undefined;
+  const category = edit.category?.trim() || payment.category;
+  const categoryChanged = category !== payment.category;
 
   const updated: PendingPayment = {
     ...payment,
@@ -70,6 +74,7 @@ export function applyPendingEdit(
     expectedAmount,
     expectedDate: edit.expectedDate,
     eventAttendedDate,
+    category,
     notes: edit.notes.trim(),
     updatedAt: now
   };
@@ -90,6 +95,8 @@ export function applyPendingEdit(
         // Only rename an entry that still has the automatic title.
         title: item.title === oldTitle ? newTitle : item.title,
         eventAttendedDate,
+        // Income already received follows the payment's category.
+        category: categoryChanged && category ? category : item.category,
         updatedAt: now
       };
     })
