@@ -17,6 +17,7 @@ import "./styles/ux-upgrade.css";
 import "./styles/home-polish.css";
 import "./styles/pending-polish.css";
 import "./styles/analytics-polish.css";
+import "./styles/cash-ui-polish.css";
 
 void startCrashReporting();
 
