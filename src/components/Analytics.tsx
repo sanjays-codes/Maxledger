@@ -13,7 +13,16 @@ import {
   CartesianGrid,
   LabelList
 } from "recharts";
-import { BarChart3, CalendarDays, Wallet } from "lucide-react";
+import {
+  BarChart3,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  TrendingDown,
+  TrendingUp,
+  Wallet
+} from "lucide-react";
 import type { PendingPayment, Transaction } from "../types";
 import EmptyState from "./EmptyState";
 import { printPeriodFinancialReport } from "../services/report";
@@ -355,6 +364,17 @@ export default function Analytics({
     void exportFinancialReportExcel(exportRows, exportLabel);
   };
 
+  // Step the chosen month back or forward. A cleared month input is ignored.
+  const shiftMonth = (delta: number) => {
+    const [year, month] = selectedMonth.split("-").map(Number);
+
+    if (!year || !month) return;
+
+    setSelectedMonth(monthKey(new Date(year, month - 1 + delta, 1)));
+  };
+
+  const isCurrentMonth = selectedMonth >= monthKey(currentDate);
+
   return (
     <section className="analytics-page">
       <div className="welcome">
@@ -365,8 +385,8 @@ export default function Analytics({
 
       <section className="analytics-panel">
         <div className="analytics-heading">
-          <h3>Report period &amp; export</h3>
-          <p>Pick a period, then analyse it or export it.</p>
+          <h3>Report period</h3>
+          <p>Pick a period to analyse or export.</p>
         </div>
 
         <div className="filter-tabs">
@@ -393,14 +413,33 @@ export default function Analytics({
         </div>
 
         {mode === "monthly" && (
-          <label className="analytics-date-control">
-            Select month
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={event => setSelectedMonth(event.target.value)}
-            />
-          </label>
+          <div className="an-month-nav">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => shiftMonth(-1)}
+            >
+              <ChevronLeft size={20} />
+            </button>
+
+            <label className="analytics-date-control">
+              Select month
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={event => setSelectedMonth(event.target.value)}
+              />
+            </label>
+
+            <button
+              type="button"
+              aria-label="Next month"
+              disabled={isCurrentMonth}
+              onClick={() => shiftMonth(1)}
+            >
+              <ChevronRight size={20} />
+            </button>
+          </div>
         )}
 
         {mode === "yearly" && (
@@ -443,6 +482,12 @@ export default function Analytics({
           </div>
         )}
 
+        <details className="an-export">
+          <summary>
+            <Download size={16} aria-hidden="true" /> Export report
+            <span>{canExport ? `${exportRows.length} rows` : "Nothing to export"}</span>
+          </summary>
+
         <div className="analytics-export">
           <label className="analytics-date-control">
             Category
@@ -475,7 +520,7 @@ export default function Analytics({
               onClick={exportPDF}
               disabled={!canExport}
             >
-              ↓ PDF
+              <Download size={15} aria-hidden="true" /> PDF
             </button>
             <button
               type="button"
@@ -483,7 +528,7 @@ export default function Analytics({
               onClick={exportExcel}
               disabled={!canExport}
             >
-              ↓ Excel
+              <Download size={15} aria-hidden="true" /> Excel
             </button>
             <button
               type="button"
@@ -491,10 +536,11 @@ export default function Analytics({
               onClick={() => onExportCSV(exportRows)}
               disabled={!canExport}
             >
-              ↓ CSV
+              <Download size={15} aria-hidden="true" /> CSV
             </button>
           </div>
         </div>
+        </details>
       </section>
 
       {invalidRange ? (
@@ -505,32 +551,43 @@ export default function Analytics({
         />
       ) : (
         <>
-          <div className="analytics-month">
-            <span>FINANCIAL SUMMARY</span>
-            <h3>{periodLabel}</h3>
-          </div>
+          <section className="an-hero" aria-label="Financial summary">
+            <span className="an-eyebrow">{periodLabel} · Net savings</span>
+            <h3 className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}>
+              {signedCurrency(savings)}
+            </h3>
 
-          <div className="analytics-summary">
-            <article className="analytics-card">
-              <span>Total income</span>
-              <h3 className="income">{currency(totalIncome)}</h3>
-            </article>
+            <div
+              className="an-rate"
+              role="progressbar"
+              aria-label="Savings rate"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(100, Math.max(0, savingsRate)))}
+            >
+              <span style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }} />
+            </div>
 
-            <article className="analytics-card">
-              <span>Total expenses</span>
-              <h3 className="expense">{currency(totalExpenses)}</h3>
-            </article>
+            <p className="an-rate-text">
+              {totalIncome > 0
+                ? `Saving ${savingsRate.toFixed(1)}% of income`
+                : "No income in this period"}
+            </p>
 
-            <article className="analytics-card">
-              <span>Net savings</span>
-              <h3>{currency(savings)}</h3>
-            </article>
+            <div className="an-flows">
+              <div className="an-flow an-flow-in">
+                <TrendingUp size={16} aria-hidden="true" />
+                <span>Income</span>
+                <strong>{currency(totalIncome)}</strong>
+              </div>
 
-            <article className="analytics-card">
-              <span>Savings rate</span>
-              <h3>{savingsRate.toFixed(1)}%</h3>
-            </article>
-          </div>
+              <div className="an-flow an-flow-out">
+                <TrendingDown size={16} aria-hidden="true" />
+                <span>Expenses</span>
+                <strong>{currency(totalExpenses)}</strong>
+              </div>
+            </div>
+          </section>
 
           {insights && (
             <section className="analytics-panel" aria-label="Spending insights">
@@ -539,24 +596,24 @@ export default function Analytics({
                 <p>Compared with {insights.previousLabel}</p>
               </div>
 
-              <div className="analytics-summary">
-                <article className="analytics-card">
+              <div className="an-deltas">
+                <article className="an-delta">
                   <span>Income</span>
-                  <h3 className={changeTone(insights.change.income, true)}>
+                  <h3 className={`an-tone-${changeTone(insights.change.income, true) || "flat"}`}>
                     {describeChange(insights.change.income)}
                   </h3>
                 </article>
 
-                <article className="analytics-card">
+                <article className="an-delta">
                   <span>Expenses</span>
-                  <h3 className={changeTone(insights.change.expenses, false)}>
+                  <h3 className={`an-tone-${changeTone(insights.change.expenses, false) || "flat"}`}>
                     {describeChange(insights.change.expenses)}
                   </h3>
                 </article>
 
-                <article className="analytics-card">
+                <article className="an-delta">
                   <span>Net savings</span>
-                  <h3 className={changeTone(insights.change.savings, true)}>
+                  <h3 className={`an-tone-${changeTone(insights.change.savings, true) || "flat"}`}>
                     {describeChange(insights.change.savings)}
                   </h3>
                 </article>
@@ -587,7 +644,7 @@ export default function Analytics({
                 <div className="insight-block">
                   <h4>Month-end forecast</h4>
 
-                  <div className="analytics-card">
+                  <div className="an-delta an-forecast">
                     <span>Expected balance on the last day</span>
                     <h3
                       className={
@@ -620,17 +677,17 @@ export default function Analytics({
               </div>
 
               <div className="analytics-summary">
-                <article className="analytics-card">
+                <article className="an-delta">
                   <span>Yearly income</span>
                   <h3 className="income">{currency(yearlyIncome)}</h3>
                 </article>
 
-                <article className="analytics-card">
+                <article className="an-delta">
                   <span>Yearly expenses</span>
                   <h3 className="expense">{currency(yearlyExpenses)}</h3>
                 </article>
 
-                <article className="analytics-card">
+                <article className="an-delta">
                   <span>Yearly net savings</span>
                   <h3>{currency(yearlyIncome - yearlyExpenses)}</h3>
                 </article>
@@ -744,7 +801,7 @@ export default function Analytics({
               />
             ) : (
               <>
-                <div className="analytics-chart">
+                <div className="analytics-chart an-donut">
                   <ResponsiveContainer width="100%" height={260}>
                     <PieChart>
                       <Pie
@@ -778,27 +835,36 @@ export default function Analytics({
                         labelStyle={{ color: "#e8f1ec" }}
                       />
 
-                      <Legend />
                     </PieChart>
                   </ResponsiveContainer>
+
+                  <div className="an-donut-center">
+                    <span>Total spent</span>
+                    <strong>{currency(totalExpenses)}</strong>
+                  </div>
                 </div>
 
-                <div className="analytics-category-list">
-                  {categoryData.map((item, index) => (
-                    <div
-                      className="analytics-category-row"
-                      key={item.name}
-                    >
-                      <span
-                        className="analytics-dot"
-                        style={{
-                          background: COLORS[index % COLORS.length]
-                        }}
-                      />
-                      <span>{item.name}</span>
-                      <strong>{currency(item.value)}</strong>
-                    </div>
-                  ))}
+                <div className="an-cat-list">
+                  {categoryData.map((item, index) => {
+                    const share =
+                      totalExpenses > 0 ? (item.value / totalExpenses) * 100 : 0;
+                    const color = COLORS[index % COLORS.length];
+
+                    return (
+                      <div className="an-cat-row" key={item.name}>
+                        <div className="an-cat-line">
+                          <span className="an-dot" style={{ background: color }} />
+                          <span className="an-cat-name">{item.name}</span>
+                          <span className="an-cat-share">{share.toFixed(0)}%</span>
+                          <strong>{currency(item.value)}</strong>
+                        </div>
+
+                        <div className="an-cat-bar">
+                          <span style={{ width: `${share}%`, background: color }} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}
