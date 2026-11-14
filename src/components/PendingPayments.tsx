@@ -47,6 +47,8 @@ interface Props {
   onExportExcel?: () => void;
   /** Receives the payments currently shown and a label describing the filters. */
   onExportPdf?: (payments: PendingPayment[], label: string) => void;
+  /** Receives the payments currently shown. */
+  onExportCsv?: (payments: PendingPayment[]) => void;
 }
 
 const dayNumber = (iso: string): number => {
@@ -96,7 +98,8 @@ export default function PendingPayments({
   onEdit,
   onDelete,
   onExportExcel,
-  onExportPdf
+  onExportPdf,
+  onExportCsv
 }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [receivingId, setReceivingId] = useState<string | null>(null);
@@ -143,6 +146,16 @@ export default function PendingPayments({
       .map(item => item.name)
   ];
 
+  // A name that is not in the list falls back to the default.
+  const pickCategory = (name: string) =>
+    incomeCategoryNames.includes(name) ? name : DEFAULT_INCOME_CATEGORY;
+
+  // Keeps a payment's saved category in the list even if that category was deleted later.
+  const categoryOptionsFor = (payment: PendingPayment) =>
+    payment.category && !incomeCategoryNames.includes(payment.category)
+      ? [...incomeCategoryNames, payment.category]
+      : incomeCategoryNames;
+
   const remaining = remainingAmount;
   const getStatus = (payment: PendingPayment) => pendingStatusKey(payment);
 
@@ -160,6 +173,7 @@ export default function PendingPayments({
     const expectedDate = String(form.get("expectedDate") || "");
     const eventAttendedDate = String(form.get("eventAttendedDate") || "");
     const notes = String(form.get("notes") || "").trim();
+    const category = pickCategory(String(form.get("category") || ""));
 
     if (!customerName) {
       setFormError("Enter a name.");
@@ -187,6 +201,7 @@ export default function PendingPayments({
       expectedAmount,
       expectedDate,
       eventAttendedDate: eventAttendedDate || undefined,
+      category,
       status: "pending",
       receipts: [],
       notes,
@@ -209,10 +224,7 @@ export default function PendingPayments({
     const method = String(form.get("method") || "Other");
     const notes = String(form.get("notes") || "").trim();
     const receivedDate = String(form.get("receivedDate") || "");
-    const chosenCategory = String(form.get("category") || "");
-    const category = incomeCategoryNames.includes(chosenCategory)
-      ? chosenCategory
-      : DEFAULT_INCOME_CATEGORY;
+    const category = pickCategory(String(form.get("category") || ""));
 
     const payment = payments.find(item => item.id === receivingId);
 
@@ -267,6 +279,7 @@ export default function PendingPayments({
       expectedAmount: parseMoney(form.get("expectedAmount")) ?? 0,
       expectedDate: String(form.get("expectedDate") || ""),
       eventAttendedDate: String(form.get("eventAttendedDate") || ""),
+      category: String(form.get("category") || "").trim(),
       notes: String(form.get("notes") || "").trim()
     };
 
@@ -458,6 +471,14 @@ export default function PendingPayments({
           <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
           <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
 
+          <label htmlFor="pending-income-category-new">Income category</label>
+          <select id="pending-income-category-new" name="category"
+            defaultValue={DEFAULT_INCOME_CATEGORY}>
+            {incomeCategoryNames.map(name => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+
           <label htmlFor="pending-notes">Notes</label>
           <input id="pending-notes" name="notes" maxLength={300}
             placeholder="Optional notes" />
@@ -515,6 +536,16 @@ export default function PendingPayments({
               disabled={payments.length === 0}
             >
               <Download size={14} /> Excel
+            </button>
+          )}
+
+          {onExportCsv && (
+            <button
+              type="button"
+              onClick={() => onExportCsv(filteredPayments)}
+              disabled={filteredPayments.length === 0}
+            >
+              <Download size={14} /> CSV
             </button>
           )}
 
@@ -580,6 +611,8 @@ export default function PendingPayments({
                 </div>
                 <span className={`payment-status ${status}`}>{statusLabels[status]}</span>
               </div>
+
+              <p className="pp-category">{payment.category || DEFAULT_INCOME_CATEGORY}</p>
 
               {payment.notes && <p className="pp-notes">{payment.notes}</p>}
 
@@ -696,8 +729,8 @@ export default function PendingPayments({
 
                   <label htmlFor="pending-income-category">Income category</label>
                   <select id="pending-income-category" name="category"
-                    defaultValue={DEFAULT_INCOME_CATEGORY}>
-                    {incomeCategoryNames.map(name => (
+                    defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
+                    {categoryOptionsFor(payment).map(name => (
                       <option key={name} value={name}>{name}</option>
                     ))}
                   </select>
@@ -746,6 +779,14 @@ export default function PendingPayments({
                   <label htmlFor="pending-edit-expected-date">Expected receiving date (optional)</label>
                   <input id="pending-edit-expected-date" name="expectedDate" type="date"
                     defaultValue={payment.expectedDate || ""} />
+
+                  <label htmlFor="pending-edit-category">Income category</label>
+                  <select id="pending-edit-category" name="category"
+                    defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
+                    {categoryOptionsFor(payment).map(name => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
 
                   <label htmlFor="pending-edit-notes">Notes</label>
                   <input id="pending-edit-notes" name="notes" maxLength={300}
