@@ -113,6 +113,7 @@ export default function CashDistribution({
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [moreMenuEventId, setMoreMenuEventId] = useState<string | null>(null);
   const [eventSearch, setEventSearch] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const [filterDate, setFilterDate] = useState("");
   const [paymentFilter, setPaymentFilter] =
     useState<PaymentFilter>("all");
@@ -1891,7 +1892,7 @@ export default function CashDistribution({
           </span>
         </div>
 
-        <div className="cash-filter-grid">
+        <div className="cash-searchbar">
           <input aria-label="Search events by name, location, category or member"
             className="cash-input"
             placeholder="Search event, location, category..."
@@ -1899,6 +1900,22 @@ export default function CashDistribution({
             onChange={(e) => setEventSearch(e.target.value)}
           />
 
+          <button
+            type="button"
+            className="cash-filter-toggle"
+            aria-expanded={showFilters}
+            aria-controls="cash-filter-panel"
+            onClick={() => setShowFilters((open) => !open)}
+          >
+            Filters
+            {activeFilters.length > 0 && (
+              <span className="cash-filter-count">{activeFilters.length}</span>
+            )}
+          </button>
+        </div>
+
+        {showFilters && (
+        <div id="cash-filter-panel" className="cash-filter-grid">
           <input aria-label="Filter by event date"
             className="cash-input"
             type="date"
@@ -1954,6 +1971,7 @@ export default function CashDistribution({
             <option value={NO_CATEGORY}>No category</option>
           </select>
         </div>
+        )}
 
         {activeFilters.length > 0 && (
           <div className="cash-chips" role="group" aria-label="Active filters">
@@ -2011,7 +2029,10 @@ export default function CashDistribution({
               const expanded = expandedEventId === event.id;
 
               return (
-                <article className="cash-event-card" key={event.id}>
+                <article
+                  className={`cash-event-card cash-event-${eventStatus(event)}`}
+                  key={event.id}
+                >
                   <div className="cash-event-top">
                     <div>
                       <div className="cash-event-title-row">
