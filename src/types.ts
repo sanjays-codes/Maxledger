@@ -16,6 +16,58 @@ export interface Transaction {
   accountId?: string;
   paymentId?: string;
   receiptId?: string;
+  /** Set only on transactions created from a recurring entry. */
+  recurringId?: string;
+  /** The due date (YYYY-MM-DD) of the occurrence this transaction was created for. */
+  recurringDueDate?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type RecurrenceFrequency =
+  | "daily"
+  | "weekly"
+  | "monthly"
+  | "quarterly"
+  | "half_yearly"
+  | "yearly"
+  | "custom";
+
+export type RecurrenceUnit = "days" | "weeks" | "months" | "years";
+
+export type RecurringStatus = "active" | "paused" | "completed";
+
+/** "automatic" creates the transaction when due; "manual" asks the person to confirm. */
+export type RecurringMode = "automatic" | "manual";
+
+/**
+ * A template for money that repeats. It is NOT a transaction: it is never
+ * counted in income, expenses or reports until a real transaction is created
+ * from it.
+ */
+export interface RecurringEntry {
+  id: string;
+  name: string;
+  type: TransactionType;
+  /** Rupees inside the app; stored as paise like every other amount. */
+  amount: number;
+  category: string;
+  accountId?: string;
+  notes?: string;
+  frequency: RecurrenceFrequency;
+  /** Only used when frequency is "custom": repeat every `interval` x `intervalUnit`. */
+  interval?: number;
+  intervalUnit?: RecurrenceUnit;
+  /** First occurrence. Its day of the month is the anchor for month-end handling. */
+  startDate: string;
+  /** Optional last date. No occurrence after it is created. */
+  endDate?: string;
+  mode: RecurringMode;
+  status: RecurringStatus;
+  /** The next occurrence not yet created or confirmed. Empty once completed. */
+  nextDueDate: string;
+  /** Due date of the most recent occurrence created or confirmed. */
+  lastGeneratedDate?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -141,6 +193,8 @@ export interface AppData {
   /** Undefined until first used; then the starter categories are added. */
   eventCategories?: EventCategory[];
   cashDistributions?: CashDistribution[];
+  /** Undefined in data saved before recurring entries existed. */
+  recurringEntries?: RecurringEntry[];
   deletedTransactionIds?: string[];
   /** Set when a backup is restored. The side with the newer value wins the sync outright, so deleted items cannot come back from another device. */
   restoreEpoch?: number;
