@@ -1,0 +1,103 @@
+/* Recurring entries (Budgets tab, below the budgets). Uses the design tokens only. */
+.app-shell .rec {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.app-shell .rec-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  border: 1px solid rgba(66, 223, 152, 0.35);
+  border-radius: var(--radius-md);
+  color: var(--green);
+  background: var(--green-dark);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-shell .rec-add[aria-expanded="true"] {
+  color: var(--muted);
+  border-color: var(--border);
+  background: transparent;
+}
+
+.app-shell .rec-form {
+  margin: 0;
+  border: 1px solid rgba(66, 223, 152, 0.3);
+  border-radius: var(--radius-lg);
+}
+
+.app-shell .rec-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.app-shell .rec-row > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-shell .rec-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-shell .rec-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .rec-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.app-shell .rec-item-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-shell .rec-item-text strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .rec-item-text span {
+  font-size: 11px;
+}
+
+.app-shell .rec-amount {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.app-shell .rec-income {
+  color: var(--green);
+}
+
+.app-shell .rec-expense {
+  color: var(--red);
+}
