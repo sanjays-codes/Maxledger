@@ -79,7 +79,9 @@ export function toPdfText(value: unknown): { text: string; supported: boolean } 
     .replace(/[\u00a0\u202f]/g, " ")
     .replace(/\r/g, "")
     // Emoji and invisible marks cannot be drawn in Helvetica; drop them.
-    .replace(/[\u200b-\u200f\u2060\ufe0e\ufe0f\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/gu, "")
+    .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/gu, "")
+    .replace(/\ufe0e|\ufe0f/g, "")
+    .replace(/\u200b|\u200c|\u200d|\u200e|\u200f|\u2060/g, "")
     .replace(/ {2,}/g, " ");
 
   // Printable ASCII, newline, and Latin-1 letters are safe in Helvetica.
