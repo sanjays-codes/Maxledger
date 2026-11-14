@@ -37,7 +37,7 @@ import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from 
 import CashDistribution from "./components/CashDistribution";
 import { distributionPaymentIds } from "./services/dataMerge";
 
-import { exportTransactionsCSV } from "./services/export";
+import { exportPendingPaymentsCSV, exportTransactionsCSV } from "./services/export";
 import { exportBackup } from "./services/backup";
 import { readBackup, describeBackup } from "./services/restore";
 import { revertDelete, describeRemoval } from "./services/undo";
@@ -898,7 +898,7 @@ export default function App() {
       const incomeTransaction: Transaction = {
         id: crypto.randomUUID(),
         title: `Payment received - ${payment.customerName}`,
-        category: category?.trim() || "Pending payment",
+        category: category?.trim() || payment.category || "Pending payment",
         amount,
         type: "income",
         date: safeReceipt.receivedDate,
@@ -1447,6 +1447,7 @@ export default function App() {
             onExportPdf={(items, label) =>
               void exportPendingPaymentsPdf({ payments: items, label })
             }
+            onExportCsv={items => void exportPendingPaymentsCSV(items)}
           />
         </section>
       )}
