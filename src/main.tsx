@@ -16,6 +16,7 @@ import "./styles/premium-ui.css";
 import "./styles/ux-upgrade.css";
 import "./styles/home-polish.css";
 import "./styles/pending-polish.css";
+import "./styles/analytics-polish.css";
 
 void startCrashReporting();
 
