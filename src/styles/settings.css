@@ -99,3 +99,45 @@
 .settings-row-disabled {
   opacity: 0.7;
 }
+
+/* Cloud storage usage bar (Backup section) */
+.storage-usage-text {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.storage-usage-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.storage-usage-fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.storage-usage-fill.watch {
+  background: var(--amber);
+}
+
+.storage-usage-fill.full {
+  background: var(--red);
+}
+
+.storage-usage-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.storage-usage-note.watch {
+  color: var(--amber);
+}
+
+.storage-usage-note.full {
+  color: var(--red);
+}
