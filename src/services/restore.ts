@@ -267,6 +267,7 @@ function makePaymentChecker(issues: Collector) {
         : undefined,
       status: item.status as PaymentStatus,
       receipts: checkReceipts(item.receipts, issues, item.customerName),
+      category: optString(item.category),
       notes: optString(item.notes),
       createdAt: created,
       updatedAt: timestampOr(item.updatedAt, created)
