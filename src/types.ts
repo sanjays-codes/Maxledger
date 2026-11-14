@@ -41,6 +41,8 @@ export interface PendingPayment {
   /** Optional. An empty string means no expected date was set. */
   expectedDate: string;
   eventAttendedDate?: string;
+  /** Income category the money is filed under. Missing means "Pending payment". */
+  category?: string;
   status: PaymentStatus;
   receipts: PaymentReceipt[];
   notes?: string;
