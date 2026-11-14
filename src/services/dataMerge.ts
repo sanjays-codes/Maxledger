@@ -367,6 +367,13 @@ export function mergeData(local: AppData, cloud: AppData): AppData {
         deletedIds
       )
     ),
+    // Left undefined when neither side has any, so old data stays unchanged.
+    recurringEntries:
+      local.recurringEntries === undefined && cloud.recurringEntries === undefined
+        ? undefined
+        : keep(
+            mergeRecords(local.recurringEntries || [], cloud.recurringEntries || [])
+          ),
     deletedTransactionIds: Array.from(deletedIds),
     // Keep the restore marker so it is not wiped by the next ordinary save.
     restoreEpoch: localEpoch || undefined,
