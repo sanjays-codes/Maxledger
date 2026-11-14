@@ -45,6 +45,14 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Add the Downloads plugin (saves exports to the Downloads folder)
+        run: |
+          DIR=android/app/src/main/java/com/sanjays/maxledger/full
+          mkdir -p "$DIR"
+          cp native/android/DownloadsPlugin.java "$DIR/DownloadsPlugin.java"
+          cp native/android/MainActivity.java "$DIR/MainActivity.java"
+          ls -la "$DIR"
+
       - name: Allow opening exported files (FileProvider paths)
         run: |
           mkdir -p android/app/src/main/res/xml
