@@ -298,28 +298,26 @@ export function pendingPaymentSheets(
     {
       name: "Pending Payments",
       headers: [
-        "Customer",
+        "Category",
         "Expected Amount",
         "Received",
         "Remaining",
         "Expected Date",
         "Event Attended Date",
         "Status",
-        "Category",
         "Notes"
       ],
       rows: sorted.map(payment => {
         const received = sum(payment.receipts.map(item => item.amount));
 
         return [
-          payment.customerName,
+          payment.category || "Pending payment",
           payment.expectedAmount,
           received,
           Math.max(0, subMoney(payment.expectedAmount, received)),
           payment.expectedDate,
           payment.eventAttendedDate || "",
           pendingStatus(payment),
-          payment.category || "Pending payment",
           payment.notes || ""
         ];
       }),
@@ -328,10 +326,10 @@ export function pendingPaymentSheets(
     },
     {
       name: "Receipts",
-      headers: ["Customer", "Received Date", "Amount", "Method", "Notes"],
+      headers: ["Category", "Received Date", "Amount", "Method", "Notes"],
       rows: sorted.flatMap(payment =>
         payment.receipts.map(receipt => [
-          payment.customerName,
+          payment.category || "Pending payment",
           receipt.receivedDate,
           receipt.amount,
           receipt.method,
