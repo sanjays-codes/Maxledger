@@ -28,6 +28,12 @@ const TARGETS: SaveTarget[] = [
     directory: Directory.Documents,
     path: fileName => `MaxLedger/${fileName}`,
     label: "Documents/MaxLedger"
+  },
+  {
+    // App-owned folder: always writable on every Android version.
+    directory: Directory.External,
+    path: fileName => `MaxLedger/${fileName}`,
+    label: "app storage (MaxLedger folder)"
   }
 ];
 
@@ -144,6 +150,7 @@ export async function saveFileToDevice(
 
   if (await writeTo(TARGETS[0], fileName, payload, mimeType)) return;
   if (await writeTo(TARGETS[1], fileName, payload, mimeType)) return;
+  if (await writeTo(TARGETS[2], fileName, payload, mimeType)) return;
 
   const file = await Filesystem.writeFile({
     path: fileName,
