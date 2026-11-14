@@ -101,9 +101,14 @@ export default function AccountSettings({ currentData }: Props) {
         </div>
       )}
 
-      <div className="backup-account-info">
-        <strong>{accountName}</strong>
-        {accountEmail && accountEmail !== accountName && <span>{accountEmail}</span>}
+      <div className="st-account">
+        <span className="st-avatar" aria-hidden="true">
+          {(accountName || accountEmail || "?").trim().charAt(0).toUpperCase()}
+        </span>
+        <div className="backup-account-info">
+          <strong>{accountName}</strong>
+          {accountEmail && accountEmail !== accountName && <span>{accountEmail}</span>}
+        </div>
       </div>
 
       <button
