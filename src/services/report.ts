@@ -133,13 +133,13 @@ export function buildReportHtml({
             tableOrEmpty(
               {
                 headers: [
-                  "Customer", "Event date", "Expected on",
+                  "Category", "Event date", "Expected on",
                   "Expected", "Received", "Remaining", "Status"
                 ],
                 rows: pending.open
                   .map(item =>
                     row([
-                      escapeHtml(item.customerName),
+                      escapeHtml(item.category || "Pending payment"),
                       escapeHtml(item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"),
                       escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
                       money(item.expectedAmount),
