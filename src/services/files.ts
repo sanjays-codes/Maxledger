@@ -3,6 +3,7 @@ import { FileOpener } from "@capawesome-team/capacitor-file-opener";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
+import { Downloads, downloadsAvailable } from "./downloads";
 import { showToast } from "./toast";
 
 export interface FilePayload {
@@ -111,6 +112,53 @@ async function writeTo(
   }
 }
 
+/** Saves into Downloads/MaxLedger through MediaStore. Returns false if it cannot. */
+async function saveViaMediaStore(
+  fileName: string,
+  payload: FilePayload,
+  mimeType: string
+): Promise<boolean> {
+  if (!downloadsAvailable()) return false;
+
+  try {
+    let base64 = payload.base64;
+
+    if (base64 === undefined) {
+      let binary = "";
+      new TextEncoder().encode(payload.text ?? "").forEach(byte => {
+        binary += String.fromCharCode(byte);
+      });
+      base64 = btoa(binary);
+    }
+
+    const { uri } = await Downloads.saveToDownloads({ fileName, base64, mimeType });
+
+    showToast(`Saved to Downloads/MaxLedger: ${fileName}`, {
+      actions: [
+        {
+          label: "Open",
+          onClick: () =>
+            Downloads.openFile({ uri, mimeType }).catch(() =>
+              showToast(
+                "No app found to open this file. Use Share, or open it from your Files app."
+              )
+            )
+        },
+        {
+          label: "Share",
+          onClick: () => Downloads.shareFile({ uri, mimeType }).catch(() => undefined)
+        }
+      ]
+    });
+
+    return true;
+  } catch (error) {
+    console.warn("Could not save with MediaStore:", error);
+
+    return false;
+  }
+}
+
 /**
  * Saves a file straight to the device (Downloads, then Documents) without
  * opening the share sheet. If storage is not writable it falls back to the
@@ -139,6 +187,7 @@ export async function saveFileToDevice(
     return;
   }
 
+  if (await saveViaMediaStore(fileName, payload, mimeType)) return;
   if (await writeTo(TARGETS[0], fileName, payload, mimeType)) return;
 
   // Older Android versions may need the storage permission first.
