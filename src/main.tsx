@@ -21,6 +21,7 @@ import "./styles/cash-ui-polish.css";
 import "./styles/budget-polish.css";
 import "./styles/category-polish.css";
 import "./styles/settings-polish.css";
+import "./styles/recurring.css";
 
 void startCrashReporting();
 
