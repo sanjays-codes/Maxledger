@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Bell, Cloud, ShieldCheck, User } from "lucide-react";
 import AccountSettings from "./AccountSettings";
 import BackupManager from "./BackupManager";
-import FilterChips, { type FilterChip } from "./FilterChips";
 import SecuritySettings from "./SecuritySettings";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
@@ -10,11 +10,11 @@ import "../styles/settings.css";
 
 type Section = "backup" | "reminders" | "security" | "account";
 
-const SECTIONS: FilterChip<Section>[] = [
-  { id: "backup", label: "Backup" },
-  { id: "reminders", label: "Reminders" },
-  { id: "security", label: "Security" },
-  { id: "account", label: "Account" }
+const SECTIONS: { id: Section; label: string; icon: ReactNode }[] = [
+  { id: "backup", label: "Backup", icon: <Cloud size={20} /> },
+  { id: "reminders", label: "Reminders", icon: <Bell size={20} /> },
+  { id: "security", label: "Security", icon: <ShieldCheck size={20} /> },
+  { id: "account", label: "Account", icon: <User size={20} /> }
 ];
 
 interface Props {
@@ -40,12 +40,25 @@ export default function SettingsScreen({
 
   return (
     <div className="settings-screen">
-      <FilterChips
-        chips={sections}
-        value={section}
-        onChange={setSection}
-        label="Settings sections"
-      />
+      <div
+        className="st-tabs"
+        role="group"
+        aria-label="Settings sections"
+        style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}
+      >
+        {sections.map(item => (
+          <button
+            type="button"
+            key={item.id}
+            className={section === item.id ? "active" : ""}
+            aria-pressed={section === item.id}
+            onClick={() => setSection(item.id)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
 
       {section === "backup" && (
         <BackupManager
