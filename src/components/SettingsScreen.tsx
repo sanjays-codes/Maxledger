@@ -3,6 +3,7 @@ import { Bell, Cloud, ShieldCheck, User } from "lucide-react";
 import AccountSettings from "./AccountSettings";
 import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
+import StorageUsage from "./StorageUsage";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
@@ -60,6 +61,7 @@ export default function SettingsScreen({
         ))}
       </div>
 
+      {section === "backup" && <StorageUsage data={data} />}
       {section === "backup" && (
         <BackupManager
           currentData={data}
