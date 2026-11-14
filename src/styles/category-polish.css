@@ -1,0 +1,257 @@
+/* ===== MaxLedger Categories polish — loaded last, scoped under .category-manager.cm ===== */
+
+.category-manager.cm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+/* ---------- Hero ---------- */
+.category-manager.cm .cm-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid rgba(66, 223, 152, 0.28);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(66, 223, 152, 0.2), transparent 55%),
+    linear-gradient(150deg, #15271d, #0d1410 85%);
+}
+
+.category-manager.cm .cm-hero-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--green);
+  background: var(--green-dark);
+}
+
+.category-manager.cm .cm-hero-copy { flex: 1; min-width: 0; }
+
+.category-manager.cm .cm-hero-copy span,
+.category-manager.cm .category-kicker {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.category-manager.cm .cm-hero-copy h2 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+
+.category-manager.cm .cm-hero-total {
+  display: grid;
+  justify-items: center;
+  min-width: 52px;
+}
+
+.category-manager.cm .cm-hero-total strong { color: var(--text); font-size: 24px; }
+.category-manager.cm .cm-hero-total span { color: var(--muted); font-size: 11px; }
+
+/* ---------- Tabs ---------- */
+.category-manager.cm .cm-tabs,
+.category-manager.cm .cm-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.category-manager.cm .cm-tabs button,
+.category-manager.cm .cm-type button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 11px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-tabs button span {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+}
+
+.category-manager.cm .cm-tabs button.active,
+.category-manager.cm .cm-type button.active {
+  color: #04140c;
+  background: var(--green);
+  font-weight: 800;
+}
+
+.category-manager.cm .cm-tabs button.active span { background: rgba(4, 20, 12, 0.18); }
+
+.category-manager.cm .transaction-search { margin: 0; }
+
+/* ---------- Add button and form ---------- */
+.category-manager.cm .cm-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  border: 1px solid rgba(66, 223, 152, 0.35);
+  border-radius: var(--radius-md);
+  color: var(--green);
+  background: var(--green-dark);
+  font-weight: 800;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-form {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  scroll-margin-top: 12px;
+  border: 1px solid rgba(66, 223, 152, 0.3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.category-manager.cm .cm-form-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.category-manager.cm .cm-form-head h3 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.category-manager.cm .cm-close {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -8px -8px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-label,
+.category-manager.cm .cm-form label {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.category-manager.cm .cm-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.category-manager.cm .cm-swatches button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-swatches button.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface-2) inset;
+}
+
+.category-manager.cm .cm-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+}
+
+/* ---------- List ---------- */
+.category-manager.cm .cm-list {
+  display: grid;
+  gap: 8px;
+}
+
+.category-manager.cm .cm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
+}
+
+.category-manager.cm .cm-dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.category-manager.cm .cm-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-manager.cm .cm-info strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.category-manager.cm .cm-info span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.category-manager.cm .cm-actions { display: flex; flex: 0 0 auto; }
+
+.category-manager.cm .cm-actions button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.category-manager.cm .cm-actions button.cm-danger { color: var(--red); }
+
+.category-manager.cm button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
