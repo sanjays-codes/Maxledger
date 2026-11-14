@@ -4,6 +4,12 @@ import { createJsPdfSurface, type JsPdfLike } from "./pdfSurface";
 import type { ReportTheme } from "./reportTemplate";
 import { showToast } from "./toast";
 
+function reason(error: unknown): string {
+  const message =
+    error instanceof Error ? error.message : String(error ?? "unknown error");
+  return message.slice(0, 120);
+}
+
 const PAGE_WIDTH_PX = 794; // A4 at 96 dpi
 const A4_RATIO = 297 / 210;
 
@@ -19,7 +25,7 @@ function waitForIframe(iframe: HTMLIFrameElement): Promise<void> {
  * Renders an HTML string to a real A4 PDF file and saves it straight to the
  * device (Downloads) with Open / Share buttons. No print dialog.
  */
-export async function savePdfFromHtml(
+async function renderHtmlPdf(
   fileName: string,
   html: string
 ): Promise<void> {
@@ -58,7 +64,7 @@ export async function savePdfFromHtml(
     iframe.style.height = `${height}px`;
 
     const canvas = await html2canvas(doc.body, {
-      scale: 2,
+      scale: height > 6000 ? 1 : 1.5,
       backgroundColor: "#ffffff",
       useCORS: true,
       windowWidth: PAGE_WIDTH_PX,
@@ -110,11 +116,20 @@ export async function savePdfFromHtml(
     const base64 = dataUri.slice(dataUri.indexOf("base64,") + 7);
 
     await saveFileToDevice(name, { base64 }, "application/pdf");
-  } catch (error) {
-    console.error("PDF generation failed:", error);
-    showToast("Unable to create the PDF. Please try again.");
   } finally {
     iframe.remove();
+  }
+}
+
+export async function savePdfFromHtml(
+  fileName: string,
+  html: string
+): Promise<void> {
+  try {
+    await renderHtmlPdf(fileName, html);
+  } catch (error) {
+    console.error("PDF generation failed:", error);
+    showToast(`Unable to create the PDF (${reason(error)}). Please try again.`);
   }
 }
 
@@ -136,9 +151,7 @@ export async function savePdfDocument(
     ? fileName
     : `${fileName}.pdf`;
 
-  let base64: string | null = null;
-
-  try {
+  async function buildTextPdf(lenient: boolean): Promise<string | null> {
     const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({
       unit: "mm",
@@ -156,20 +169,49 @@ export async function savePdfDocument(
       createJsPdfSurface(doc as unknown as JsPdfLike),
       theme
     );
+    writer.lenient = lenient;
 
     draw(writer);
 
-    if (!writer.unsupported) {
-      writer.finish();
-      const dataUri = doc.output("datauristring");
-      base64 = dataUri.slice(dataUri.indexOf("base64,") + 7);
-    }
+    if (writer.unsupported) return null;
+
+    writer.finish();
+    const dataUri = doc.output("datauristring");
+    return dataUri.slice(dataUri.indexOf("base64,") + 7);
+  }
+
+  let lastError: unknown = null;
+
+  // 1) Real text PDF.
+  let base64: string | null = null;
+  try {
+    base64 = await buildTextPdf(false);
   } catch (error) {
-    console.error("Text PDF failed, using image PDF instead:", error);
+    console.error("Text PDF failed:", error);
+    lastError = error;
+  }
+
+  // 2) Image PDF (shows every script, but fragile on some phones).
+  if (base64 === null) {
+    try {
+      await renderHtmlPdf(name, fallbackHtml());
+      return;
+    } catch (error) {
+      console.error("Image PDF failed:", error);
+      lastError = error;
+    }
+
+    // 3) Last resort: text PDF with "?" for characters it cannot draw.
+    try {
+      base64 = await buildTextPdf(true);
+    } catch (error) {
+      console.error("Lenient text PDF failed:", error);
+      lastError = error;
+    }
   }
 
   if (base64 === null) {
-    await savePdfFromHtml(name, fallbackHtml());
+    showToast(`Unable to create the PDF (${reason(lastError)}). Please try again.`);
     return;
   }
 
@@ -177,6 +219,6 @@ export async function savePdfDocument(
     await saveFileToDevice(name, { base64 }, "application/pdf");
   } catch (error) {
     console.error("PDF save failed:", error);
-    showToast("Unable to create the PDF. Please try again.");
+    showToast(`PDF was created but could not be saved (${reason(error)}).`);
   }
 }
