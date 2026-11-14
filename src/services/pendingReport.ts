@@ -56,7 +56,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
   const paymentRows = sorted
     .map(item =>
       row([
-        escapeHtml(item.customerName),
+        escapeHtml(item.category || "Pending payment"),
         escapeHtml(item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"),
         escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
         money(item.expectedAmount),
@@ -71,7 +71,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
     .flatMap(item =>
       item.receipts.map(receipt =>
         row([
-          escapeHtml(item.customerName),
+          escapeHtml(item.category || "Pending payment"),
           escapeHtml(formatDate(receipt.receivedDate)),
           escapeHtml(receipt.method),
           money(receipt.amount),
@@ -97,7 +97,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
       <h2>Payments</h2>
       ${tableOrEmpty(
         {
-          headers: ["Customer", "Event date", "Expected on", "Expected", "Received", "Remaining", "Status"],
+          headers: ["Category", "Event date", "Expected on", "Expected", "Received", "Remaining", "Status"],
           rows: paymentRows
         },
         "No pending payments."
@@ -106,7 +106,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
       <h2>Payment history</h2>
       ${tableOrEmpty(
         {
-          headers: ["Customer", "Received on", "Method", "Amount", "Notes"],
+          headers: ["Category", "Received on", "Method", "Amount", "Notes"],
           rows: receiptRows
         },
         "No payments received yet."
@@ -146,7 +146,7 @@ export function drawPendingReport(
   } else {
     w.table(
       [
-        { header: "Customer", weight: 22 },
+        { header: "Category", weight: 22 },
         { header: "Event date", weight: 13 },
         { header: "Expected on", weight: 13 },
         { header: "Expected", weight: 14, align: "right" },
@@ -155,7 +155,7 @@ export function drawPendingReport(
         { header: "Status", weight: 14 }
       ],
       sorted.map(item => [
-        item.customerName,
+        item.category || "Pending payment",
         item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
         item.expectedDate ? formatDate(item.expectedDate) : "—",
         money(item.expectedAmount),
@@ -171,7 +171,7 @@ export function drawPendingReport(
 
   const receiptRows = sorted.flatMap(item =>
     item.receipts.map(receipt => [
-      item.customerName,
+      item.category || "Pending payment",
       formatDate(receipt.receivedDate),
       receipt.method,
       money(receipt.amount),
@@ -184,7 +184,7 @@ export function drawPendingReport(
   } else {
     w.table(
       [
-        { header: "Customer", weight: 25 },
+        { header: "Category", weight: 25 },
         { header: "Received on", weight: 17 },
         { header: "Method", weight: 16 },
         { header: "Amount", weight: 16, align: "right" },
