@@ -47,6 +47,7 @@ function mapMoney(data: Obj, change: (n: number) => number): Obj {
     ...data,
     transactions: mapList<Obj>(data.transactions, item => money(item, "amount")),
     budgets: mapList<Obj>(data.budgets, item => money(item, "amount")),
+    recurringEntries: mapList<Obj>(data.recurringEntries, item => money(item, "amount")),
     pendingPayments: mapList<Obj>(data.pendingPayments, item => {
       const next = money(item, "expectedAmount");
 
@@ -72,7 +73,7 @@ export function encodeLedger<T>(data: T): T {
   const encoded = mapMoney(data, toPaise);
 
   // Keep absent lists absent, so an empty ledger stays small.
-  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions"]) {
+  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions", "recurringEntries"]) {
     if (!(key in data)) delete encoded[key];
   }
 
@@ -101,7 +102,7 @@ export function decodeLedger(stored: unknown): unknown {
 
   const decoded = mapMoney(rest, fromPaise);
 
-  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions"]) {
+  for (const key of ["budgets", "pendingPayments", "cashDistributions", "transactions", "recurringEntries"]) {
     if (!(key in rest)) delete decoded[key];
   }
 
