@@ -88,7 +88,7 @@ describe("ledger report with pending payments", () => {
 
   const pendingPayments = [
     {
-      id: "p1", customerName: "Meera", expectedAmount: 2000, expectedDate: "2000-01-01",
+      id: "p1", customerName: "Meera", category: "Events", expectedAmount: 2000, expectedDate: "2000-01-01",
       eventAttendedDate: "1999-12-30", status: "pending" as const, receipts: [], createdAt: 1, updatedAt: 1,
     },
   ];
@@ -108,7 +108,7 @@ describe("ledger report with pending payments", () => {
     const text = draw(true);
 
     expect(text).toContain("Pending Payments");
-    expect(text).toContain("Meera");
+    expect(text).toContain("Events");
     expect(text).toContain("Overdue");
     expect(text).toContain("Rs. 2,000.00");
   });
