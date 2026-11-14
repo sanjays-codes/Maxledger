@@ -374,7 +374,6 @@ export function drawCashDistributionReport(
 const RECEIPT_RULE = "#d9eee5";
 const RECEIPT_TINT = "#effaf4";
 const RECEIPT_NOTE = "#f7faf8";
-const RECEIPT_PARTIAL = "#b7791f";
 
 export function drawPaymentReceipt(
   w: PdfWriter,
@@ -437,16 +436,6 @@ export function drawPaymentReceipt(
 }
 
 export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
-  const allocated = eventAllocated(event);
-  const paid = eventPaid(event);
-  const pending = eventPending(event);
-  const status = eventStatus(event);
-  const collected = allocated > 0 ? Math.min(100, (paid / allocated) * 100) : 0;
-
-  // Paid is green, unpaid is red and part-paid is amber, as in the app.
-  const statusColor =
-    status === "paid" ? w.colors.income : status === "unpaid" ? w.colors.expense : RECEIPT_PARTIAL;
-
   w.brandHeader(
     "Event Cash Distribution Summary",
     "Event Receipt",
@@ -454,36 +443,25 @@ export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
     RECEIPT_RULE
   );
 
-  w.infoPanel(
-    event.eventName,
+  w.hero(
     [
-      ["Event date", formatDate(event.eventAttendedDate)],
-      ["Category", event.category || "-"],
-      ["In time", formatTime12(event.inTime) || "-"],
-      ["Out time", formatTime12(event.outTime) || "-"],
-      ["Location", event.location || "-"],
-      ["Team members", String(event.members.length)],
+      event.eventName,
+      `Event attended: ${formatDate(event.eventAttendedDate)}`,
+      `In Time: ${formatTime12(event.inTime) || "—"}`,
+      `Out Time: ${formatTime12(event.outTime) || "—"}`,
+      `Location: ${event.location || "—"}`,
+      ...(event.category ? [`Category: ${event.category}`] : []),
     ],
-    RECEIPT_TINT,
-    { text: statusLabel(status), color: statusColor }
+    RECEIPT_TINT
   );
 
   w.summaryCards([
-    { label: "Total Allocated", value: money(allocated) },
-    { label: "Total Paid", value: money(paid), tone: "income" },
-    { label: "Outstanding Balance", value: money(pending), tone: pending > 0 ? "expense" : undefined },
+    { label: "Total Allocated", value: money(eventAllocated(event)) },
+    { label: "Total Paid", value: money(eventPaid(event)) },
+    { label: "Outstanding Balance", value: money(eventPending(event)) },
   ]);
 
-  w.progress("Collected so far", collected, `${Math.round(collected)}%`);
-
   w.heading("Team Payment Breakdown", false);
-
-  const memberColor = (memberStatusKey: string) =>
-    memberStatusKey === "paid"
-      ? w.colors.income
-      : memberStatusKey === "unpaid"
-        ? w.colors.expense
-        : RECEIPT_PARTIAL;
 
   w.table(
     [
@@ -494,46 +472,26 @@ export function drawEventReceipt(w: PdfWriter, event: CashDistribution): void {
       { header: "Pending", weight: 14, align: "right" },
       { header: "Status", weight: 11 },
     ],
-    [
-      ...event.members.map((member) => {
-        const history = (member.payments || []).length
-          ? (member.payments || [])
-              .map((payment) =>
-                [money(payment.amount), formatDate(payment.paidDate), payment.referenceNote]
-                  .filter(Boolean)
-                  .join(" - ")
-              )
-              .join("\n")
-          : "No payment recorded";
-        const memberState = memberStatus(member);
+    event.members.map((member) => {
+      const history = (member.payments || []).length
+        ? (member.payments || [])
+            .map((payment) =>
+              [money(payment.amount), formatDate(payment.paidDate), payment.referenceNote]
+                .filter(Boolean)
+                .join(" - ")
+            )
+            .join("\n")
+        : "No payment recorded";
 
-        return [
-          { text: member.memberName, bold: true },
-          money(member.allocatedAmount),
-          { text: money(memberPaid(member)), color: w.colors.income },
-          { text: history, color: w.colors.muted },
-          {
-            text: money(memberPending(member)),
-            color: memberPending(member) > 0 ? w.colors.expense : undefined,
-          },
-          { text: statusLabel(memberState), bold: true, color: memberColor(memberState) },
-        ];
-      }),
-      // Totals row, so the table adds up to the cards above.
-      [
-        { text: "Total", bold: true },
-        { text: money(allocated), bold: true },
-        { text: money(paid), bold: true, color: w.colors.income },
-        "",
-        { text: money(pending), bold: true, color: pending > 0 ? w.colors.expense : undefined },
-        "",
-      ],
-    ]
-  );
-
-  w.note(
-    "This receipt summarises the payments saved for this event in MaxLedger. Keep it for your records.",
-    RECEIPT_NOTE
+      return [
+        member.memberName,
+        money(member.allocatedAmount),
+        money(memberPaid(member)),
+        { text: history, color: w.colors.muted },
+        money(memberPending(member)),
+        statusLabel(memberStatus(member)),
+      ];
+    })
   );
 
   w.footer([`Generated on ${formatDate(today())}`, "Generated by MaxLedger"]);
