@@ -385,3 +385,98 @@
 @media (prefers-reduced-motion: reduce) {
   .cash-page-midnight.cash-page-midnight .cash-progress-bar { transition: none; }
 }
+
+/* ===== Compact event cards ===== */
+.cash-page-midnight.cash-page-midnight .cash-event-list { gap: 10px; }
+
+.cash-page-midnight.cash-page-midnight .cash-event-card {
+  gap: 8px;
+  padding: 12px 12px 10px 16px;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-card h3 { font-size: 15px; }
+
+.cash-page-midnight.cash-page-midnight .cash-event-meta {
+  margin-top: 3px;
+  gap: 2px 10px;
+  font-size: 11px;
+}
+
+/* Title row: keep the details button small, beside the title */
+.cash-page-midnight.cash-page-midnight .cash-event-top {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-top .cash-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* Money: one slim row of three, no boxes; member count is in the badges */
+.cash-page-midnight.cash-page-midnight .cash-event-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-summary > div {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-summary > div:nth-child(4) { display: none; }
+
+.cash-page-midnight.cash-page-midnight .cash-event-summary span {
+  margin-bottom: 1px;
+  font-size: 10px;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-summary strong { font-size: 13px; }
+
+@media (max-width: 480px) {
+  .cash-page-midnight.cash-page-midnight .cash-event-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cash-page-midnight.cash-page-midnight .cash-event-top { grid-template-columns: 1fr auto; }
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-card .cash-progress { height: 5px; }
+
+.cash-page-midnight.cash-page-midnight .cash-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-badges .cash-badge {
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+/* Quick pay: slimmer rows */
+.cash-page-midnight.cash-page-midnight .cash-quickpay { gap: 6px; }
+
+.cash-page-midnight.cash-page-midnight .cash-quickpay-row { padding: 5px 6px 5px 10px; }
+
+.cash-page-midnight.cash-page-midnight .cash-quickpay-row .cash-button {
+  min-height: 36px;
+  min-width: 56px;
+}
+
+/* Actions on one row: Pay All Pending grows, More sits beside it */
+.cash-page-midnight.cash-page-midnight .cash-event-actions { flex-wrap: nowrap; gap: 8px; }
+
+.cash-page-midnight.cash-page-midnight .cash-event-actions .cash-btn-primary {
+  flex: 1 1 auto;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.cash-page-midnight.cash-page-midnight .cash-event-actions .cash-more { margin-left: auto; }
+
+.cash-page-midnight.cash-page-midnight .cash-event-actions .cash-more > .cash-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
