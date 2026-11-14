@@ -39,6 +39,13 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      # Do not build an APK from code that fails its checks.
+      - name: Lint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
       - name: Build web app
         run: npm run build
 
