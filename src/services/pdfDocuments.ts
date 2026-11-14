@@ -164,7 +164,7 @@ export function drawLedgerReport(
 
       w.table(
         [
-          { header: "Customer", weight: 21 },
+          { header: "Category", weight: 21 },
           { header: "Event date", weight: 13 },
           { header: "Expected on", weight: 13 },
           { header: "Expected", weight: 14, align: "right" },
@@ -176,7 +176,7 @@ export function drawLedgerReport(
           const status = pending.statusOf(item);
 
           return [
-            { text: item.customerName, bold: true },
+            { text: item.category || "Pending payment", bold: true },
             item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
             item.expectedDate ? formatDate(item.expectedDate) : "—",
             moneyFixed(item.expectedAmount),
