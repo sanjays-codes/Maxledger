@@ -80,7 +80,15 @@ const BASE_CSS = `
     border-bottom: 1px solid var(--row-line);
     text-align: left;
   }
-  th { background: var(--th-bg); color: var(--th-ink); }
+  th {
+    background: var(--th-bg);
+    color: var(--th-ink);
+    border-bottom: 2px solid var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  tbody tr:nth-child(even) td { background: rgba(0, 0, 0, 0.025); }
   table.numeric th:not(:first-child),
   table.numeric td:not(:first-child) { text-align: right; }
 
@@ -98,6 +106,7 @@ const BASE_CSS = `
   }
   .stat span { display: block; color: var(--muted); font-size: 12px; }
   .stat strong { display: block; margin-top: 8px; font-size: 20px; }
+  .stat { border-top: 3px solid var(--accent); }
 
   .footer {
     margin-top: 28px;
@@ -110,7 +119,14 @@ const BASE_CSS = `
 
   /* Title block for plain ledger reports */
   .doc { max-width: 1000px; margin: 0 auto; }
-  .doc .subtitle { color: var(--muted); margin: 0 0 6px; }
+  .doc h1 {
+    padding-left: 12px;
+    border-left: 6px solid var(--accent);
+    color: var(--accent);
+    font-size: 28px;
+    letter-spacing: -0.5px;
+  }
+  .doc .subtitle { color: var(--muted); margin: 0 0 6px; padding-left: 18px; }
   .doc h2 { border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-top: 30px; }
   .doc .footer { text-align: left; margin-top: 35px; padding-top: 0; }
 
