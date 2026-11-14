@@ -152,10 +152,15 @@ export async function saveFileToDevice(
     ...(payload.base64 !== undefined ? {} : { encoding: Encoding.UTF8 })
   });
 
-  await Share.share({
-    title: "MaxLedger Export",
-    text: "Your MaxLedger export",
-    files: [file.uri],
-    dialogTitle: "Save or share file"
-  });
+  try {
+    await Share.share({
+      title: "MaxLedger Export",
+      text: "Your MaxLedger export",
+      files: [file.uri],
+      dialogTitle: "Save or share file"
+    });
+  } catch (error) {
+    // Closing the share sheet is not a failure.
+    console.warn("Share closed:", error);
+  }
 }
