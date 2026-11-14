@@ -19,6 +19,8 @@ import "./styles/pending-polish.css";
 import "./styles/analytics-polish.css";
 import "./styles/cash-ui-polish.css";
 import "./styles/budget-polish.css";
+import "./styles/category-polish.css";
+
 
 void startCrashReporting();
 
