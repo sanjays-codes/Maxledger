@@ -1,6 +1,19 @@
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Plus, Trash2, Wallet, AlertTriangle, CalendarDays, Search, X } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Wallet,
+  AlertTriangle,
+  CalendarDays,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Pencil,
+  Search,
+  X
+} from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
@@ -44,6 +57,7 @@ export default function BudgetManager({
   const [amount, setAmount] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<BudgetStatusFilter>("all");
+  const [showForm, setShowForm] = useState(false);
 
   const monthBudgets = budgets.filter(
     item => (item.month || getCurrentMonth()) === selectedMonth
@@ -110,6 +124,22 @@ export default function BudgetManager({
     }
 
     setAmount("");
+    setShowForm(false);
+  }
+
+  // Load a budget into the form so its amount can be changed.
+  function editBudget(item: Budget) {
+    setCategory(item.category);
+    setAmount(String(item.amount));
+    setShowForm(true);
+
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      document
+        .getElementById("budget-form")
+        ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
   }
 
   async function removeBudget(id: string) {
@@ -141,20 +171,34 @@ export default function BudgetManager({
   });
 
   const query = search.trim().toLowerCase();
-  const monthlyBudgets = monthBudgets.filter(
-    item =>
-      (statusFilter === "all" || getBudgetStatus(item) === statusFilter) &&
-      (!query || item.category.toLowerCase().includes(query))
-  );
+  const severity = { over: 0, near: 1, ok: 2 } as const;
+
+  // Over-budget first, then near the limit, then the rest by how much is used.
+  const monthlyBudgets = monthBudgets
+    .filter(
+      item =>
+        (statusFilter === "all" || getBudgetStatus(item) === statusFilter) &&
+        (!query || item.category.toLowerCase().includes(query))
+    )
+    .sort(
+      (a, b) =>
+        severity[getBudgetStatus(a)] - severity[getBudgetStatus(b)] ||
+        getSpent(b.category) / b.amount - getSpent(a.category) / a.amount
+    );
 
   const thisMonth = monthKey(0);
-  const lastMonth = monthKey(-1);
-  const monthChip =
-    selectedMonth === thisMonth
-      ? "this"
-      : selectedMonth === lastMonth
-        ? "last"
-        : null;
+  const isCurrentMonth = selectedMonth >= thisMonth;
+
+  const shiftMonth = (delta: number) => {
+    const [year, month] = selectedMonth.split("-").map(Number);
+
+    if (!year || !month) return;
+
+    const next = new Date(year, month - 1 + delta, 1);
+    setSelectedMonth(
+      `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`
+    );
+  };
 
   const monthLabel = new Date(
     Number(selectedMonth.slice(0, 4)),
@@ -164,8 +208,21 @@ export default function BudgetManager({
     year: "numeric"
   });
 
+  // The overall budget if there is one, otherwise the category budgets added up.
+  const overallBudget = monthBudgets.find(item => item.category === "Overall");
+  const budgeted = overallBudget
+    ? overallBudget.amount
+    : monthBudgets.reduce((sum, item) => sum + item.amount, 0);
+  const usedPercent = budgeted > 0 ? (totalSpent / budgeted) * 100 : 0;
+
+  const statusText = {
+    ok: "On track",
+    near: "Near limit",
+    over: "Over budget"
+  } as const;
+
   return (
-    <section className="budget-page">
+    <section className="budget-page bm">
       <div className="section-heading">
         <div>
           <p>SPENDING CONTROL</p>
@@ -173,82 +230,132 @@ export default function BudgetManager({
         </div>
       </div>
 
-      <div className="budget-month-picker">
-        <CalendarDays size={20} />
-        <div>
-          <label htmlFor="budget-month">Select month</label>
-          <input
-            id="budget-month"
-            type="month"
-            value={selectedMonth}
-            onChange={event => setSelectedMonth(event.target.value)}
-          />
-        </div>
-      </div>
-
-      <FilterChips
-        label="Quick month"
-        chips={[
-          { id: "last", label: "Last month" },
-          { id: "this", label: "This month" }
-        ]}
-        value={monthChip}
-        onChange={id => setSelectedMonth(id === "this" ? thisMonth : lastMonth)}
-      />
-
-      <div className="pending-summary">
-        <div>
-          <span>Total spending · {monthLabel}</span>
-          <h2>{currency(totalSpent)}</h2>
-        </div>
-        <Wallet size={28} />
-      </div>
-
-      {onExportExcel && (
+      <div className="bm-month-nav">
         <button
           type="button"
-          className="excel-export-button"
-          onClick={onExportExcel}
-          disabled={budgets.length === 0}
+          aria-label="Previous month"
+          onClick={() => shiftMonth(-1)}
         >
-          ↓ Export budgets to Excel
+          <ChevronLeft size={20} />
         </button>
+
+        <div className="budget-month-picker">
+          <CalendarDays size={20} />
+          <div>
+            <label htmlFor="budget-month">Select month</label>
+            <input
+              id="budget-month"
+              type="month"
+              value={selectedMonth}
+              onChange={event => setSelectedMonth(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Next month"
+          disabled={isCurrentMonth}
+          onClick={() => shiftMonth(1)}
+        >
+          <ChevronRight size={20} />
+        </button>
+      </div>
+
+      <div className="bm-hero">
+        <div className="bm-hero-top">
+          <div>
+            <span className="bm-eyebrow">Total spending · {monthLabel}</span>
+            <h2 className="bm-hero-amount">{currency(totalSpent)}</h2>
+          </div>
+          <Wallet size={28} aria-hidden="true" />
+        </div>
+
+        {budgeted > 0 ? (
+          <>
+            <div
+              className={`bm-bar${usedPercent > 100 ? " bm-bar-over" : usedPercent >= 80 ? " bm-bar-near" : ""}`}
+              role="progressbar"
+              aria-label="Share of total budget used"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(100, usedPercent))}
+            >
+              <span style={{ width: `${Math.min(usedPercent, 100)}%` }} />
+            </div>
+            <p className="bm-hero-note">
+              {Math.round(usedPercent)}% of {currency(budgeted)} budgeted
+            </p>
+          </>
+        ) : (
+          <p className="bm-hero-note">No budgets set for this month yet.</p>
+        )}
+
+        {monthBudgets.length > 0 && (
+          <div className="bm-counts">
+            <span className="bm-count bm-count-ok">{statusCounts.ok} on track</span>
+            <span className="bm-count bm-count-near">{statusCounts.near} near</span>
+            <span className="bm-count bm-count-over">{statusCounts.over} over</span>
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="bm-add"
+        aria-expanded={showForm}
+        aria-controls="budget-form"
+        onClick={() => setShowForm(open => !open)}
+      >
+        {showForm ? <X size={17} /> : <Plus size={17} />}
+        {showForm ? "Close" : "Set a budget"}
+      </button>
+
+      {showForm && (
+        <form
+          id="budget-form"
+          className="transaction-form bm-form"
+          onSubmit={saveBudget}
+        >
+          <h3>Set a budget</h3>
+
+          <label htmlFor="budget-budget-category">Budget category</label>
+          <select id="budget-budget-category"
+            value={category}
+            onChange={event => setCategory(event.target.value)}
+          >
+            <option value="Overall">Overall monthly budget</option>
+            {categories
+              .filter(item => item.type === "expense")
+              .map(item => (
+                <option key={item.id} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+          </select>
+
+          <label htmlFor="budget-budget-amount">Budget amount (₹)</label>
+          <input id="budget-budget-amount"
+            type="number"
+            min="1"
+            step="1"
+            inputMode="numeric"
+            value={amount}
+            onChange={event => setAmount(event.target.value)}
+            placeholder="Enter amount"
+            required
+          />
+
+          <p className="form-hint">
+            Saving again for the same category and month updates its amount.
+          </p>
+
+          <button className="submit-button" type="submit">
+            <Plus size={17} />
+            Save budget
+          </button>
+        </form>
       )}
-
-      <form className="transaction-form" onSubmit={saveBudget}>
-        <h3>Set a budget</h3>
-
-        <label htmlFor="budget-budget-category">Budget category</label>
-        <select id="budget-budget-category"
-          value={category}
-          onChange={event => setCategory(event.target.value)}
-        >
-          <option value="Overall">Overall monthly budget</option>
-          {categories
-            .filter(item => item.type === "expense")
-            .map(item => (
-              <option key={item.id} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-        </select>
-
-        <label htmlFor="budget-budget-amount">Budget amount (₹)</label>
-        <input id="budget-budget-amount"
-          type="number"
-          min="1"
-          step="1"
-          value={amount}
-          onChange={event => setAmount(event.target.value)}
-          placeholder="Enter amount"
-          required
-        />
-
-        <button className="submit-button" type="submit">
-          <Plus size={17} />
-          Save budget
-        </button>
-      </form>
 
       <div className="transaction-search">
         <Search size={18} />
@@ -276,15 +383,30 @@ export default function BudgetManager({
         onChange={setStatusFilter}
       />
 
-      <div className="budget-list">
-        <h3>Budgets for {monthLabel}</h3>
+      <div className="bm-list">
+        <div className="bm-list-head">
+          <h3>Budgets for {monthLabel}</h3>
+
+          {onExportExcel && (
+            <button
+              type="button"
+              className="bm-export"
+              onClick={onExportExcel}
+              disabled={budgets.length === 0}
+            >
+              <Download size={14} /> Excel
+            </button>
+          )}
+        </div>
 
         {monthlyBudgets.length === 0 ? (
           monthBudgets.length === 0 ? (
             <EmptyState
               icon={<Wallet />}
               title="No budgets for this month"
-              hint="Create a budget above to start tracking."
+              hint="Tap Set a budget to start tracking."
+              actionLabel="Set a budget"
+              onAction={() => setShowForm(true)}
             />
           ) : (
             <EmptyState
@@ -303,53 +425,64 @@ export default function BudgetManager({
             const spent = getSpent(item.category);
             const percentage = (spent / item.amount) * 100;
             const remaining = item.amount - spent;
-            const exceeded = remaining < 0;
+            const status = getBudgetStatus(item);
 
             return (
-              <article className="pending-card" key={item.id}>
-                <div className="pending-heading">
-                  <div>
+              <article className={`bm-card bm-${status}`} key={item.id}>
+                <div className="bm-card-top">
+                  <div className="bm-card-title">
                     <h3>{item.category}</h3>
-                    <p>
-                      {currency(spent)} spent of {currency(item.amount)}
-                    </p>
+                    <span className={`bm-badge bm-badge-${status}`}>
+                      {status === "ok" ? (
+                        <CheckCircle size={12} aria-hidden="true" />
+                      ) : (
+                        <AlertTriangle size={12} aria-hidden="true" />
+                      )}
+                      {statusText[status]}
+                    </span>
                   </div>
 
-                  <button
-                    className="row-action delete-action"
-                    onClick={() => removeBudget(item.id)}
-                    aria-label="Remove budget"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  <div className="bm-card-actions">
+                    <button
+                      type="button"
+                      aria-label={`Edit ${item.category} budget`}
+                      onClick={() => editBudget(item)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="bm-danger"
+                      onClick={() => removeBudget(item.id)}
+                      aria-label="Remove budget"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="budget-progress">
-                  <div
-                    className="budget-progress-fill"
-                    style={{
-                      width: `${Math.min(percentage, 100)}%`
-                    }}
-                  />
+                <div className="bm-card-money">
+                  <strong>{currency(spent)}</strong>
+                  <span>of {currency(item.amount)}</span>
+                  <em>{Math.round(percentage)}%</em>
                 </div>
 
-                <div className="pending-amounts">
-                  <span>{Math.round(percentage)}% used</span>
-                  <strong>
-                    {exceeded
-                      ? `${currency(Math.abs(remaining))} over budget`
-                      : `${currency(remaining)} remaining`}
-                  </strong>
+                <div
+                  className="bm-bar"
+                  role="progressbar"
+                  aria-label={`${item.category} budget used`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(100, percentage))}
+                >
+                  <span style={{ width: `${Math.min(percentage, 100)}%` }} />
                 </div>
 
-                {percentage >= 80 && (
-                  <p className="budget-warning">
-                    <AlertTriangle size={15} />
-                    {exceeded
-                      ? "Budget exceeded!"
-                      : "You've used at least 80% of this budget."}
-                  </p>
-                )}
+                <p className="bm-left">
+                  {remaining < 0
+                    ? `${currency(Math.abs(remaining))} over budget`
+                    : `${currency(remaining)} remaining`}
+                </p>
               </article>
             );
           })
