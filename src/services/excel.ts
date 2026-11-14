@@ -432,9 +432,9 @@ export function cashDistributionSheets(
     name: "Events",
     headers: [
       "Event",
+      "Category",
       "Event Date",
       "Location",
-      "Category",
       "In Time",
       "Out Time",
       "Team Members",
@@ -446,9 +446,9 @@ export function cashDistributionSheets(
     ],
     rows: sorted.map(event => [
       event.eventName,
+      event.category || "",
       event.eventAttendedDate || "",
       event.location || "",
-      event.category || "",
       formatTime12(event.inTime),
       formatTime12(event.outTime),
       event.members.length,
@@ -459,13 +459,14 @@ export function cashDistributionSheets(
       event.notes || ""
     ]),
     moneyColumns: [7, 8, 9],
-    dateColumns: [1]
+    dateColumns: [2]
   };
 
   const memberSheet: SheetDefinition = {
     name: "Event Members",
     headers: [
       "Event",
+      "Category",
       "Event Date",
       "Team Member",
       "Allocated",
@@ -476,6 +477,7 @@ export function cashDistributionSheets(
     rows: sorted.flatMap(event =>
       event.members.map(member => [
         event.eventName,
+        event.category || "Uncategorised",
         event.eventAttendedDate || "",
         member.memberName,
         Number(member.allocatedAmount || 0),
@@ -484,14 +486,15 @@ export function cashDistributionSheets(
         statusFor(Number(member.allocatedAmount || 0), memberPaid(member))
       ])
     ),
-    moneyColumns: [3, 4, 5],
-    dateColumns: [1]
+    moneyColumns: [4, 5, 6],
+    dateColumns: [2]
   };
 
   const paymentSheet: SheetDefinition = {
     name: "Payments",
     headers: [
       "Event",
+      "Category",
       "Event Date",
       "Team Member",
       "Payment Date",
@@ -502,6 +505,7 @@ export function cashDistributionSheets(
       event.members.flatMap(member =>
         (member.payments || []).map(payment => [
           event.eventName,
+          event.category || "Uncategorised",
           event.eventAttendedDate || "",
           member.memberName,
           payment.paidDate || "",
@@ -510,8 +514,8 @@ export function cashDistributionSheets(
         ])
       )
     ),
-    moneyColumns: [4],
-    dateColumns: [1, 3]
+    moneyColumns: [5],
+    dateColumns: [2, 4]
   };
 
   const people: Record<
@@ -552,7 +556,38 @@ export function cashDistributionSheets(
     moneyColumns: [2, 3, 4]
   };
 
-  return [summary, eventSheet, memberSheet, paymentSheet, teamSheet];
+  // Totals for each event category, e.g. Wedding or Birthday.
+  const categories: Record<
+    string,
+    { events: number; allocated: number; paid: number }
+  > = {};
+
+  sorted.forEach(event => {
+    const key = event.category || "Uncategorised";
+
+    categories[key] = categories[key] || { events: 0, allocated: 0, paid: 0 };
+    categories[key].events += 1;
+    categories[key].allocated = addMoney(categories[key].allocated, eventAllocated(event));
+    categories[key].paid = addMoney(categories[key].paid, eventPaid(event));
+  });
+
+  const categorySheet: SheetDefinition = {
+    name: "By Category",
+    headers: ["Category", "Events", "Allocated", "Paid", "Pending", "Status"],
+    rows: Object.entries(categories)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, item]) => [
+        name,
+        item.events,
+        round2(item.allocated),
+        round2(item.paid),
+        Math.max(0, subMoney(item.allocated, item.paid)),
+        statusFor(item.allocated, item.paid)
+      ]),
+    moneyColumns: [2, 3, 4]
+  };
+
+  return [summary, eventSheet, categorySheet, memberSheet, paymentSheet, teamSheet];
 }
 
 /* ------------------------------------------------------------------ */
