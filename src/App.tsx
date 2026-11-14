@@ -22,12 +22,13 @@ import { loadData, saveData } from "./services/storage";
 import { ensureEventCategories } from "./services/eventCategories";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
-  DashboardPreferences, CashDistribution as DistributionRecord
+  DashboardPreferences, CashDistribution as DistributionRecord, RecurringEntry
 } from "./types";
 
 import PendingPayments from "./components/PendingPayments";
 import CategoryManager from "./components/CategoryManager";
 import BudgetManager, { type Budget } from "./components/BudgetManager";
+import RecurringEntries from "./components/RecurringEntries";
 import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
@@ -829,6 +830,18 @@ export default function App() {
     }));
   }
 
+  function handleRecurringChange(recurringEntries: RecurringEntry[]) {
+    setData(current => ({
+      ...current,
+      recurringEntries,
+      deletedTransactionIds: withDeleted(
+        current,
+        current.recurringEntries,
+        recurringEntries
+      )
+    }));
+  }
+
   function handleDashboardPreferences(preferences: DashboardPreferences) {
     setData(current => ({ ...current, dashboardPreferences: preferences }));
   }
@@ -1486,6 +1499,13 @@ export default function App() {
                 data.transactions
               )
             }
+          />
+
+          <RecurringEntries
+            entries={data.recurringEntries ?? []}
+            categories={data.categories}
+            accounts={data.accounts}
+            onChange={handleRecurringChange}
           />
         </section>
       )}
