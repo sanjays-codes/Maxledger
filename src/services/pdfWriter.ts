@@ -51,6 +51,21 @@ export interface StatCard {
   tone?: "income" | "expense";
 }
 
+/** Mixes a #rrggbb colour with white. `amount` 0 is the colour, 1 is white. */
+export function tint(hex: string, amount: number): string {
+  const value = hex.replace("#", "");
+  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value;
+
+  return `#${[0, 2, 4]
+    .map((start) => {
+      const channel = parseInt(full.slice(start, start + 2), 16) || 0;
+      return Math.round(channel + (255 - channel) * amount)
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+}
+
 /** Replaces characters the built-in font cannot draw. */
 export function toPdfText(value: unknown): { text: string; supported: boolean } {
   const text = String(value ?? "")
@@ -199,15 +214,22 @@ export class PdfWriter {
 
   /** Plain title block used by ledger reports. */
   titleBlock(subtitles: string[]) {
-    this.drawText("MaxLedger", this.margin, this.y, 20, { bold: true });
-    this.y += this.lineHeight(20) + 1;
+    // Accent bar beside the title, then the subtitle lines and a rule.
+    this.s.setFillColor(this.colors.accent);
+    this.s.rect(this.margin, this.y + 0.8, 1.8, 8.6, "F");
+    this.drawText("MaxLedger", this.margin + 5, this.y, 21, { bold: true, color: this.colors.accent });
+    this.y += this.lineHeight(21) + 1.5;
 
     for (const line of subtitles) {
       this.drawText(line, this.margin, this.y, 9.5, { color: this.colors.muted });
       this.y += this.lineHeight(9.5);
     }
 
-    this.y += 4;
+    this.y += 2;
+    this.s.setDrawColor(this.colors.accent);
+    this.s.setLineWidth(0.6);
+    this.s.line(this.margin, this.y, this.margin + this.width, this.y);
+    this.y += 5;
   }
 
   /** Dark banner used by the cash distribution report. */
@@ -264,8 +286,10 @@ export class PdfWriter {
         this.s.setDrawColor(this.colors.line);
         this.s.setLineWidth(0.25);
         this.s.rect(x, this.y, cardWidth, height, "FD", 2);
-        this.drawText(card.label, x + 4, this.y + 3.5, 8, { color: this.colors.muted });
-        this.drawText(card.value, x + 4, this.y + 9, 13, { bold: true, color });
+        this.s.setFillColor(color);
+        this.s.rect(x + 4, this.y, cardWidth - 8, 0.9, "F");
+        this.drawText(card.label, x + 4, this.y + 4, 8, { color: this.colors.muted });
+        this.drawText(card.value, x + 4, this.y + 9.2, 13.5, { bold: true, color });
       });
 
       this.y += height + gap;
@@ -278,7 +302,9 @@ export class PdfWriter {
   heading(text: string, rule = true) {
     this.ensure(26); // never leave a heading alone at the bottom of a page
     this.y += 3;
-    this.drawText(text, this.margin, this.y, 13, { bold: true });
+    this.s.setFillColor(this.colors.accent);
+    this.s.rect(this.margin, this.y + 0.6, 1.4, 5.6, "F");
+    this.drawText(text, this.margin + 4, this.y, 13, { bold: true });
     this.y += this.lineHeight(13) + 1;
 
     if (rule) {
@@ -516,6 +542,9 @@ export class PdfWriter {
       });
 
       this.y += height;
+      this.s.setDrawColor(this.colors.accent);
+      this.s.setLineWidth(0.5);
+      this.s.line(this.margin, this.y, this.margin + this.width, this.y);
     };
 
     const usable = this.limit - this.top - lineH - padY * 2;
@@ -525,7 +554,9 @@ export class PdfWriter {
       drawHeader();
     }
 
-    for (const row of rows) {
+    const zebra = tint(this.colors.thBg, 0.55);
+
+    for (const [rowIndex, row] of rows.entries()) {
       const cells = row.map((cell, index) => {
         const style: CellStyle = typeof cell === "string" ? { text: cell } : cell;
         const lines = wrapText(
@@ -549,6 +580,12 @@ export class PdfWriter {
 
         const fit = Math.max(1, Math.floor((this.limit - this.y - padY) / lineH));
         const count = Math.min(rowLines - drawn, fit);
+
+        // Shade every second row so long tables are easy to follow.
+        if (rowIndex % 2 === 1) {
+          this.s.setFillColor(zebra);
+          this.s.rect(this.margin, this.y + 0.15, this.width, count * lineH + padY * 2 - 0.15, "F");
+        }
 
         cells.forEach((cell, index) => {
           const align = columns[index].align ?? "left";
@@ -579,8 +616,13 @@ export class PdfWriter {
 
     for (let page = 1; page <= total; page += 1) {
       this.s.goToPage(page);
+      this.s.setDrawColor(this.colors.rowLine);
+      this.s.setLineWidth(0.25);
+      this.s.line(this.margin, this.s.pageHeight - 12, this.s.pageWidth - this.margin, this.s.pageHeight - 12);
+      this.font(8, true, this.colors.accent);
+      this.s.text("MaxLedger", this.margin, this.s.pageHeight - 8, "left");
       this.font(8, false, this.colors.footer);
-      this.s.text(`Page ${page} of ${total}`, this.s.pageWidth / 2, this.s.pageHeight - 8, "center");
+      this.s.text(`Page ${page} of ${total}`, this.s.pageWidth - this.margin, this.s.pageHeight - 8, "right");
     }
 
     this.s.goToPage(total);
