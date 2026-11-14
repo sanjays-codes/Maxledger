@@ -377,6 +377,24 @@
   cursor: pointer;
 }
 
+.app-shell .pp .pp-card p.pp-category {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 6px 0 0;
+  padding: 3px 9px;
+  border: 1px solid rgba(66, 223, 152, 0.3);
+  border-radius: 999px;
+  color: var(--green);
+  background: var(--green-dark);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.app-shell .pp .pp-export {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* ---------- Actions ---------- */
 .app-shell .pp .pp-primary {
   display: flex;
