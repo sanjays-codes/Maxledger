@@ -77,7 +77,10 @@ export function toPdfText(value: unknown): { text: string; supported: boolean } 
     .replace(/[“”]/g, '"')
     .replace(/…/g, "...")
     .replace(/[\u00a0\u202f]/g, " ")
-    .replace(/\r/g, "");
+    .replace(/\r/g, "")
+    // Emoji and invisible marks cannot be drawn in Helvetica; drop them.
+    .replace(/[\u200b-\u200f\u2060\ufe0e\ufe0f\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/gu, "")
+    .replace(/ {2,}/g, " ");
 
   // Printable ASCII, newline, and Latin-1 letters are safe in Helvetica.
   const supported = !/[^\n\x20-\x7E¡-ÿ]/.test(text);
@@ -132,6 +135,8 @@ export function wrapText(
 export class PdfWriter {
   /** True when some text could not be drawn with the built-in font. */
   unsupported = false;
+  /** Last resort: draw "?" for characters the font lacks instead of failing. */
+  lenient = false;
 
   readonly margin = 14;
   private readonly top = 14;
@@ -151,7 +156,10 @@ export class PdfWriter {
 
   private safe(value: unknown): string {
     const { text, supported } = toPdfText(value);
-    if (!supported) this.unsupported = true;
+    if (!supported) {
+      if (!this.lenient) this.unsupported = true;
+      else return text.replace(/[^\n\x20-\x7E¡-ÿ]/g, "?");
+    }
     return text;
   }
 
