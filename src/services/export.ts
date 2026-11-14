@@ -4,9 +4,40 @@ import { PENDING_STATUS_LABELS, pendingStatusKey, receivedTotal, remainingAmount
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "./toast";
 
-function escapeCSV(value: unknown): string {
-  const text = String(value ?? "");
-  return `"${text.replace(/"/g, '""')}"`;
+type CsvCell = string | number | null | undefined;
+
+/** Today's date on this phone's clock, as YYYY-MM-DD (not the UTC date). */
+function localToday(): string {
+  return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** "income" becomes "Income". */
+function capitalise(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
+}
+
+/**
+ * One CSV field. Numbers are written plainly with two decimals so Excel and
+ * Google Sheets read them as numbers. Text is quoted only when it has to be,
+ * and text that starts like a formula gets a leading apostrophe so a
+ * spreadsheet never runs it.
+ */
+function csvCell(value: CsvCell): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value === "number") return Number.isFinite(value) ? value.toFixed(2) : "";
+
+  const text = /^[=+\-@]/.test(value) ? `'${value}` : value;
+
+  return /[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** Header row and data rows as one CSV string (CRLF lines, UTF-8 BOM for Excel). */
+function buildCsv(headers: string[], rows: CsvCell[][]): string {
+  const lines = [headers, ...rows].map(row => row.map(csvCell).join(","));
+
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
 
 export async function exportTransactionsCSV(
@@ -32,7 +63,7 @@ export async function exportTransactionsCSV(
     const rows = transactions.map(transaction => [
       transaction.date,
       transaction.title,
-      transaction.type,
+      capitalise(transaction.type),
       transaction.category,
       transaction.amount,
       transaction.eventAttendedDate || "",
@@ -40,18 +71,9 @@ export async function exportTransactionsCSV(
       transaction.notes || ""
     ]);
 
-    const csv = [
-      headers.map(escapeCSV).join(","),
-      ...rows.map(row => row.map(escapeCSV).join(","))
-    ].join("\r\n");
-
-    const filename = `MaxLedger-Transactions-${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv`;
-
     await saveFileToDevice(
-      filename,
-      { text: "\uFEFF" + csv },
+      `MaxLedger-Transactions-${localToday()}.csv`,
+      { text: buildCsv(headers, rows) },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
@@ -92,18 +114,9 @@ export async function exportPendingPaymentsCSV(
       payment.notes || ""
     ]);
 
-    const csv = [
-      headers.map(escapeCSV).join(","),
-      ...rows.map(row => row.map(escapeCSV).join(","))
-    ].join("\r\n");
-
-    const filename = `MaxLedger-Pending-Payments-${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv`;
-
     await saveFileToDevice(
-      filename,
-      { text: "\uFEFF" + csv },
+      `MaxLedger-Pending-Payments-${localToday()}.csv`,
+      { text: buildCsv(headers, rows) },
       "text/csv;charset=utf-8"
     );
   } catch (error) {
