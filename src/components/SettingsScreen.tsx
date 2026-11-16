@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Bell, ChevronRight, Cloud, HelpCircle, ShieldCheck, User } from "lucide-react";
 import AccountSettings from "./AccountSettings";
+import ReportProblem from "./ReportProblem";
 import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
 import StorageUsage from "./StorageUsage";
@@ -54,6 +55,8 @@ export default function SettingsScreen({
           <ChevronRight size={18} />
         </button>
       )}
+
+      <ReportProblem />
 
       <div
         className="st-tabs"
