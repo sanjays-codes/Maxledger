@@ -24,6 +24,7 @@ import "./styles/category-polish.css";
 import "./styles/settings-polish.css";
 import "./styles/recurring.css";
 import "./styles/help.css";
+import "./styles/welcome-polish.css";
 
 void startCrashReporting();
 
