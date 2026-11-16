@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   BarChart3,
   Clock3,
@@ -64,37 +65,47 @@ export default function WelcomeScreen({
       aria-labelledby="welcome-title"
     >
       <div className="welcome-card">
-        <div className="brand-icon welcome-logo">M</div>
+        <div className="welcome-body">
+          <div className="brand-icon welcome-logo">M</div>
 
-        <p className="welcome-kicker">
-          {isNewAccount ? "ACCOUNT CREATED" : "SIGNED IN"}
-        </p>
+          <p className="welcome-kicker">
+            {isNewAccount ? "ACCOUNT CREATED" : "SIGNED IN"}
+          </p>
 
-        <h1 id="welcome-title">
-          {isNewAccount
-            ? `Welcome to MaxLedger, ${firstName}!`
-            : `Welcome back, ${firstName}!`}
-        </h1>
+          <h1 id="welcome-title">
+            {isNewAccount
+              ? `Welcome to MaxLedger, ${firstName}!`
+              : `Welcome back, ${firstName}!`}
+          </h1>
 
-        <p className="welcome-lead">
-          {isNewAccount
-            ? "Your professional ledger for income, events and team payouts is ready."
-            : "Your ledger is ready. Everything is right where you left it."}
-        </p>
+          <p className="welcome-lead">
+            {isNewAccount
+              ? "Your professional ledger for income, events and team payouts is ready."
+              : "Your ledger is ready. Everything is right where you left it."}
+          </p>
 
-        <ul className="welcome-features">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <li key={title}>
-              <span className="welcome-feature-icon">
-                <Icon size={18} />
-              </span>
-              <span>
-                <strong>{title}</strong>
-                <small>{text}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
+          <ul className="welcome-features">
+            {FEATURES.map(({ icon: Icon, title, text }, index) => (
+              <li key={title} style={{ "--i": index } as CSSProperties}>
+                <span className="welcome-feature-icon">
+                  <Icon size={18} />
+                </span>
+                <span>
+                  <strong>{title}</strong>
+                  <small>{text}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {onStartTutorial && (
+            <p className="welcome-hint">
+              You can open the tutorial any time from the ? icon or from Settings.
+            </p>
+          )}
+
+          {email && <p className="welcome-account">Signed in as {email}</p>}
+        </div>
 
         {onStartTutorial ? (
           <div className="welcome-actions">
@@ -105,33 +116,32 @@ export default function WelcomeScreen({
             >
               Start Tutorial
             </button>
-            <button
-              type="button"
-              className="welcome-secondary"
-              onClick={onContinue}
-            >
-              Explore MaxLedger
-            </button>
-            {onSkip && (
-              <button type="button" className="welcome-skip" onClick={onSkip}>
-                Skip
+            <div className="welcome-actions-row">
+              <button
+                type="button"
+                className="welcome-secondary"
+                onClick={onContinue}
+              >
+                Explore MaxLedger
               </button>
-            )}
-            <p className="welcome-hint">
-              You can open the tutorial any time from the ? icon or from Settings.
-            </p>
+              {onSkip && (
+                <button type="button" className="welcome-skip" onClick={onSkip}>
+                  Skip
+                </button>
+              )}
+            </div>
           </div>
         ) : (
-          <button
-            type="button"
-            className="submit-button welcome-button"
-            onClick={onContinue}
-          >
-            {isNewAccount ? "Get started" : "Continue"}
-          </button>
+          <div className="welcome-actions">
+            <button
+              type="button"
+              className="submit-button welcome-button"
+              onClick={onContinue}
+            >
+              {isNewAccount ? "Get started" : "Continue"}
+            </button>
+          </div>
         )}
-
-        {email && <p className="welcome-account">Signed in as {email}</p>}
       </div>
     </div>
   );
