@@ -373,3 +373,92 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* Progress */
+.help-progress-card {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.help-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.help-progress-top span {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.help-progress-bar {
+  height: 8px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.help-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.help-progress-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.help-restart {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.help-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 16px 0 0;
+  color: var(--text);
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.help-done.is-done {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.help-check {
+  color: var(--green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-progress-bar span {
+    transition: none;
+  }
+}
