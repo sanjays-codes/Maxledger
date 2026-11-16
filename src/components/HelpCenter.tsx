@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
   BarChart3,
   BookOpen,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Repeat,
   Rocket,
+  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
@@ -19,9 +21,12 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { useBackClose } from "../hooks/useBackClose";
-import { HELP_CATEGORIES } from "../services/helpContent";
+import { useHelpProgress } from "../hooks/useHelpProgress";
+import { confirmAction } from "../services/confirm";
+import { HELP_CATEGORIES, HELP_TUTORIALS } from "../services/helpContent";
 import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../services/helpNav";
 import { INTRO_TUTORIAL_ID } from "../services/helpLaunch";
+import { completionPercent, countDone } from "../services/helpProgressMath";
 import { searchCategories, searchTutorials } from "../services/helpSearch";
 import type { HelpIconName } from "../services/helpTypes";
 
@@ -51,6 +56,23 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
       : { kind: "home" }
   );
   const [query, setQuery] = useState("");
+  const { progress, viewed, complete, reset } = useHelpProgress();
+
+  // Opening a tutorial, by any route, makes it the current one.
+  const openTutorialId = view.kind === "tutorial" ? view.tutorialId : null;
+
+  useEffect(() => {
+    if (openTutorialId && findTutorial(openTutorialId)) viewed(openTutorialId);
+  }, [openTutorialId, viewed]);
+
+  async function restartProgress() {
+    const confirmed = await confirmAction(
+      "This clears which tutorials you have finished and where you left off. Your financial data is not affected.",
+      { title: "Restart tutorial progress?", confirmLabel: "Restart", danger: true }
+    );
+
+    if (confirmed) reset();
+  }
 
   const tutorial = view.kind === "tutorial" ? findTutorial(view.tutorialId) : undefined;
   const categoryId =
@@ -131,6 +153,18 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
           )}
         </article>
 
+        <button
+          type="button"
+          className={`help-done${progress.completed.includes(tutorial.id) ? " is-done" : ""}`}
+          aria-pressed={progress.completed.includes(tutorial.id)}
+          onClick={() => complete(tutorial.id, !progress.completed.includes(tutorial.id))}
+        >
+          <CheckCircle2 size={18} />
+          <span>
+            {progress.completed.includes(tutorial.id) ? "Completed" : "Mark as done"}
+          </span>
+        </button>
+
         {position && (
           <div className="help-pager">
             <button
@@ -144,7 +178,11 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
             <button
               type="button"
               disabled={!position.next}
-              onClick={() => position.next && openTutorial(position.next.id, { fromSearch })}
+              onClick={() => {
+                if (!position.next) return;
+                complete(tutorial.id, true);
+                openTutorial(position.next.id, { fromSearch });
+              }}
             >
               <span>Next</span>
               <ChevronRight size={18} />
@@ -177,7 +215,11 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
             {items.map(item => (
               <li key={item.id}>
                 <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
-                  <BookOpen size={18} />
+                  {progress.completed.includes(item.id) ? (
+                    <CheckCircle2 size={18} className="help-check" aria-label="Completed" />
+                  ) : (
+                    <BookOpen size={18} />
+                  )}
                   <span>
                     <strong>{item.title}</strong>
                     <small>{item.summary}</small>
@@ -192,6 +234,13 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
     );
   }
 
+  const percent = completionPercent(progress, HELP_TUTORIALS.length);
+  const continueTutorial = progress.current ? findTutorial(progress.current) : undefined;
+  const recentTutorials = progress.recent.flatMap(id => {
+    const item = findTutorial(id);
+
+    return item && item.id !== progress.current ? [item] : [];
+  });
   const searching = query.trim() !== "";
   const tutorialHits = searching ? searchTutorials(query) : [];
   const categoryHits = searching ? searchCategories(query) : [];
@@ -277,6 +326,47 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
         </div>
       ) : (
         <>
+          <section className="help-progress-card" aria-label="Your progress">
+            <div className="help-progress-top">
+              <strong>Your progress</strong>
+              <span>{percent}%</span>
+            </div>
+            <div
+              className="help-progress-bar"
+              role="progressbar"
+              aria-label="Tutorials completed"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+            <p>
+              {progress.completed.length} of {HELP_TUTORIALS.length} tutorials completed
+            </p>
+            {(progress.completed.length > 0 || progress.current) && (
+              <button type="button" className="help-restart" onClick={() => void restartProgress()}>
+                <RotateCcw size={15} />
+                Restart tutorial
+              </button>
+            )}
+          </section>
+
+          {continueTutorial && (
+            <button
+              type="button"
+              className="help-tour"
+              onClick={() => openTutorial(continueTutorial.id, { fromSearch: false })}
+            >
+              <BookOpen size={20} />
+              <span>
+                <strong>Continue where you left off</strong>
+                <small>{continueTutorial.title}</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          )}
+
           <button
             type="button"
             className="help-tour"
@@ -292,7 +382,9 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
           <div className="help-cards">
             {HELP_CATEGORIES.map(item => {
               const Icon = ICONS[item.icon];
-              const count = tutorialsInCategory(item.id).length;
+              const ids = tutorialsInCategory(item.id).map(tutorial => tutorial.id);
+            const count = ids.length;
+            const done = countDone(progress, ids);
 
               return (
                 <button
@@ -306,11 +398,37 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
                   </span>
                   <strong>{item.title}</strong>
                   <small>{item.summary}</small>
-                  <em>{count === 0 ? "Coming soon" : `${count} ${count === 1 ? "guide" : "guides"}`}</em>
+                  <em>
+                    {count === 0
+                      ? "Coming soon"
+                      : done > 0
+                        ? `${done} of ${count} done`
+                        : `${count} ${count === 1 ? "guide" : "guides"}`}
+                  </em>
                 </button>
               );
             })}
           </div>
+
+          {recentTutorials.length > 0 && (
+            <>
+              <h3 className="help-group">Recently viewed</h3>
+              <ul className="help-list">
+                {recentTutorials.map(item => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
+                      <BookOpen size={18} />
+                      <span>
+                        <strong>{item.title}</strong>
+                        <small>{findCategory(item.categoryId)?.title}</small>
+                      </span>
+                      <ChevronRight size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </section>
