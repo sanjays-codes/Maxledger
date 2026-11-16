@@ -66,6 +66,29 @@ service cloud.firestore {
       }
     }
 
+    // Problem reports sent from Settings > Report a problem.
+    // The app can only ADD a report as the signed-in user. Nobody can read,
+    // change or delete reports from the app: read them in the Firebase console.
+    match /feedback/{feedbackId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(
+          ['uid', 'email', 'type', 'message', 'platform', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+          ['uid', 'email', 'type', 'message', 'platform', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 320
+        && request.resource.data.type in ['bug', 'idea', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.platform is string
+        && request.resource.data.platform.size() <= 20
+        && request.resource.data.createdAt == request.time;
+
+      allow read, update, delete: if false;
+    }
+
     // Anything else is closed.
     match /{document=**} {
       allow read, write: if false;
