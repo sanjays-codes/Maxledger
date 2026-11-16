@@ -19,10 +19,10 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { useBackClose } from "../hooks/useBackClose";
-import { HELP_CATEGORIES } from "../help/helpContent";
-import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../help/helpNav";
-import { searchCategories, searchTutorials } from "../help/helpSearch";
-import type { HelpIconName } from "../help/helpTypes";
+import { HELP_CATEGORIES } from "../services/helpContent";
+import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../services/helpNav";
+import { searchCategories, searchTutorials } from "../services/helpSearch";
+import type { HelpIconName } from "../services/helpTypes";
 
 const ICONS: Record<HelpIconName, LucideIcon> = {
   rocket: Rocket,
