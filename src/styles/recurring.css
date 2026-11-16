@@ -50,7 +50,61 @@
   font-weight: 700;
 }
 
-.app-shell .rec-list {
+.app-shell .rec-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.app-shell .rec-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .rec-stat span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.app-shell .rec-stat strong {
+  font-size: 17px;
+}
+
+.app-shell .rec-stat-income strong,
+.app-shell .rec-income {
+  color: var(--green);
+}
+
+.app-shell .rec-stat-expense strong,
+.app-shell .rec-expense {
+  color: var(--red);
+}
+
+.app-shell .rec-note {
+  margin: 0;
+}
+
+.app-shell .rec-upcoming {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .rec-upcoming h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.app-shell .rec-upcoming ul {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -58,16 +112,58 @@
   list-style: none;
 }
 
-.app-shell .rec-item {
+.app-shell .rec-upcoming li {
   display: flex;
   align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.app-shell .rec-up-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .rec-up-date {
+  color: var(--muted);
+}
+
+.app-shell .rec-overdue {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.app-shell .rec-list {
+  display: grid;
   gap: 10px;
-  min-height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .rec-item {
+  display: grid;
+  gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  color: var(--muted);
   background: var(--surface);
+}
+
+.app-shell .rec-item-paused,
+.app-shell .rec-item-completed {
+  opacity: 0.8;
+}
+
+.app-shell .rec-item-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .app-shell .rec-item-text {
@@ -86,6 +182,7 @@
 }
 
 .app-shell .rec-item-text span {
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -94,10 +191,29 @@
   white-space: nowrap;
 }
 
-.app-shell .rec-income {
-  color: var(--green);
+.app-shell .rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.app-shell .rec-expense {
+.app-shell .rec-actions button {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-shell .rec-actions button.rec-danger {
   color: var(--red);
 }
