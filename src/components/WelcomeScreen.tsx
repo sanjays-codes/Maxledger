@@ -10,7 +10,12 @@ type Props = {
   displayName: string;
   email: string;
   isNewAccount: boolean;
+  /** Explore MaxLedger: close the welcome screen and go to the app. */
   onContinue: () => void;
+  /** Start Tutorial: close the welcome screen and open the intro lessons. */
+  onStartTutorial?: () => void;
+  /** Skip: close the welcome screen. The tutorial stays available in Help. */
+  onSkip?: () => void;
 };
 
 const FEATURES = [
@@ -45,7 +50,9 @@ export default function WelcomeScreen({
   displayName,
   email,
   isNewAccount,
-  onContinue
+  onContinue,
+  onStartTutorial,
+  onSkip
 }: Props) {
   const firstName = displayName.trim().split(/\s+/)[0] || "there";
 
@@ -89,13 +96,40 @@ export default function WelcomeScreen({
           ))}
         </ul>
 
-        <button
-          type="button"
-          className="submit-button welcome-button"
-          onClick={onContinue}
-        >
-          {isNewAccount ? "Get started" : "Continue"}
-        </button>
+        {onStartTutorial ? (
+          <div className="welcome-actions">
+            <button
+              type="button"
+              className="submit-button welcome-button"
+              onClick={onStartTutorial}
+            >
+              Start Tutorial
+            </button>
+            <button
+              type="button"
+              className="welcome-secondary"
+              onClick={onContinue}
+            >
+              Explore MaxLedger
+            </button>
+            {onSkip && (
+              <button type="button" className="welcome-skip" onClick={onSkip}>
+                Skip
+              </button>
+            )}
+            <p className="welcome-hint">
+              You can open the tutorial any time from the ? icon or from Settings.
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="submit-button welcome-button"
+            onClick={onContinue}
+          >
+            {isNewAccount ? "Get started" : "Continue"}
+          </button>
+        )}
 
         {email && <p className="welcome-account">Signed in as {email}</p>}
       </div>
