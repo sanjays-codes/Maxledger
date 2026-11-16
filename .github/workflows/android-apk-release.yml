@@ -147,17 +147,17 @@ jobs:
           GRADLE
           tail -n 30 android/app/build.gradle
 
-      - name: Build APKs (release and debug)
+      - name: Build release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Verify both APKs are signed with the permanent key
+      - name: Verify the release APK is signed with the permanent key
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -n 1)"
-          for APK in android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/debug/app-debug.apk; do
+          for APK in android/app/build/outputs/apk/release/app-release.apk; do
             ACTUAL=$("$BT/apksigner" verify --print-certs "$APK" \
               | awk '/SHA-1 digest/{print tolower($NF)}' | head -n 1)
             echo "$APK"
@@ -186,10 +186,9 @@ jobs:
           cd android
           ./gradlew signingReport
 
-      - name: Rename APKs
+      - name: Rename APK
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Maxledger.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/Maxledger-debug.apk
 
       # The release APK is the one to install and share.
       - name: Upload release APK
@@ -197,14 +196,5 @@ jobs:
         with:
           name: Maxledger-APK
           path: android/app/build/outputs/apk/release/Maxledger.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      # Same key, so it installs over the release one. Kept only as a fallback.
-      - name: Upload debug APK (fallback)
-        uses: actions/upload-artifact@v4
-        with:
-          name: Maxledger-debug-APK
-          path: android/app/build/outputs/apk/debug/Maxledger-debug.apk
           if-no-files-found: error
           retention-days: 30
