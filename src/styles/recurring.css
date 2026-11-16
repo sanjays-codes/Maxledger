@@ -217,3 +217,77 @@
 .app-shell .rec-actions button.rec-danger {
   color: var(--red);
 }
+
+.app-shell .rec-due {
+  padding: 12px 14px;
+  border: 1px solid rgba(66, 223, 152, 0.35);
+  border-radius: var(--radius-md);
+  background: var(--green-dark);
+}
+
+.app-shell .rec-due h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.app-shell .rec-due ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-shell .rec-due li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell .rec-due-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-shell .rec-due-text strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .rec-due-text span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.app-shell .rec-due-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.app-shell .rec-due-actions button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  border: 1px solid rgba(66, 223, 152, 0.5);
+  border-radius: var(--radius-md);
+  color: #07140d;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-shell .rec-due-actions button.rec-skip {
+  border-color: var(--border);
+  color: var(--muted);
+  background: transparent;
+}
