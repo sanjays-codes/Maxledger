@@ -2,17 +2,21 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { auth } from "./firebase";
-import type { PendingPayment } from "../types";
-import { buildReminderPlan } from "./reminderPlan";
+import type { PendingPayment, RecurringEntry } from "../types";
+import { buildReminderPlan, MAX_REMINDERS, type PlannedReminder } from "./reminderPlan";
+import { buildRecurringReminderPlan, type DaysBefore } from "./recurringReminders";
 
 /**
- * Phone reminders for pending payments: one on the due date and one when a
- * payment is overdue. Off until the person turns it on in Settings, because
- * Android 13 and later ask permission to show notifications.
+ * Phone reminders. Two kinds share one schedule, so one never wipes the other:
+ *  - pending payments: on the due date, and when still unpaid the next morning;
+ *  - recurring entries: upcoming, due, and waiting (see recurringReminders.ts).
+ *
+ * Each kind is off until the person turns it on in Settings, because Android
+ * 13 and later ask permission to show notifications.
  *
  * Only works in the installed app. On the web every call does nothing.
- * Reminders are re-planned from the saved payments each time they change,
- * so a payment that is paid or edited stops reminding.
+ * Reminders are re-planned from the saved data each time it changes, so a
+ * payment that is paid or an entry that is added stops reminding.
  */
 
 const CHANNEL_ID = "payment-reminders";
@@ -21,7 +25,9 @@ const native = () => Capacitor.isNativePlatform();
 
 export const paymentRemindersAvailable = native;
 
-const enabledKey = () => `maxledger_payment_reminders_v1_${auth.currentUser?.uid ?? "guest"}`;
+const uid = () => auth.currentUser?.uid ?? "guest";
+const enabledKey = () => `maxledger_payment_reminders_v1_${uid()}`;
+const recurringKey = () => `maxledger_recurring_reminders_v1_${uid()}`;
 
 export async function isPaymentRemindersEnabled(): Promise<boolean> {
   try {
@@ -34,6 +40,37 @@ export async function isPaymentRemindersEnabled(): Promise<boolean> {
 async function remember(on: boolean): Promise<void> {
   try {
     await Preferences.set({ key: enabledKey(), value: on ? "on" : "off" });
+  } catch {
+    // The choice still applies for this session.
+  }
+}
+
+export interface RecurringReminderPrefs {
+  enabled: boolean;
+  daysBefore: DaysBefore;
+}
+
+const DEFAULT_RECURRING_PREFS: RecurringReminderPrefs = { enabled: false, daysBefore: 1 };
+
+const asDaysBefore = (value: unknown): DaysBefore => (value === 0 || value === 3 ? value : 1);
+
+export async function getRecurringReminderPrefs(): Promise<RecurringReminderPrefs> {
+  try {
+    const raw = (await Preferences.get({ key: recurringKey() })).value;
+
+    if (!raw) return DEFAULT_RECURRING_PREFS;
+
+    const parsed = JSON.parse(raw) as Partial<RecurringReminderPrefs>;
+
+    return { enabled: parsed.enabled === true, daysBefore: asDaysBefore(parsed.daysBefore) };
+  } catch {
+    return DEFAULT_RECURRING_PREFS;
+  }
+}
+
+async function saveRecurringPrefs(prefs: RecurringReminderPrefs): Promise<void> {
+  try {
+    await Preferences.set({ key: recurringKey(), value: JSON.stringify(prefs) });
   } catch {
     // The choice still applies for this session.
   }
@@ -58,24 +95,37 @@ async function cancelAll(): Promise<void> {
 // Runs one re-plan at a time, so two quick edits cannot interleave.
 let queue: Promise<void> = Promise.resolve();
 
-/** Replaces every scheduled reminder with the plan for these payments. */
-export function syncPaymentReminders(payments: PendingPayment[]): Promise<void> {
+/** Replaces every scheduled reminder with the plan for this data. */
+export function syncPaymentReminders(
+  payments: PendingPayment[],
+  recurring: RecurringEntry[] = []
+): Promise<void> {
   queue = queue.then(async () => {
     if (!native()) return;
 
     try {
-      if (!(await isPaymentRemindersEnabled()) || !(await permissionGranted())) return;
+      const paymentsOn = await isPaymentRemindersEnabled();
+      const recurringPrefs = await getRecurringReminderPrefs();
+
+      if ((!paymentsOn && !recurringPrefs.enabled) || !(await permissionGranted())) return;
 
       await LocalNotifications.createChannel({
         id: CHANNEL_ID,
-        name: "Payment reminders",
-        description: "Due dates and overdue payments",
+        name: "Reminders",
+        description: "Payments and recurring entries",
         importance: 4
       });
 
       await cancelAll();
 
-      const plan = buildReminderPlan(payments);
+      const plan: PlannedReminder[] = [
+        ...(paymentsOn ? buildReminderPlan(payments) : []),
+        ...(recurringPrefs.enabled
+          ? buildRecurringReminderPlan(recurring, { daysBefore: recurringPrefs.daysBefore })
+          : [])
+      ]
+        .sort((a, b) => a.at.getTime() - b.at.getTime())
+        .slice(0, MAX_REMINDERS);
 
       if (plan.length === 0) return;
 
@@ -98,28 +148,20 @@ export function syncPaymentReminders(payments: PendingPayment[]): Promise<void> 
 
 export type EnableResult = "enabled" | "denied" | "unavailable";
 
-/** Turns reminders on. Asks for permission the first time. */
-export async function enablePaymentReminders(payments: PendingPayment[]): Promise<EnableResult> {
+async function askPermission(): Promise<EnableResult | "granted"> {
   if (!native()) return "unavailable";
 
   try {
     const permission = await LocalNotifications.requestPermissions();
 
-    if (permission.display !== "granted") return "denied";
+    return permission.display === "granted" ? "granted" : "denied";
   } catch {
     return "unavailable";
   }
-
-  await remember(true);
-  await syncPaymentReminders(payments);
-
-  return "enabled";
 }
 
-/** Turns reminders off and removes the ones already scheduled. */
-export async function disablePaymentReminders(): Promise<void> {
-  await remember(false);
-
+/** Removes every scheduled reminder, then puts back those still switched on. */
+async function clearAndReplan(payments: PendingPayment[], recurring: RecurringEntry[]): Promise<void> {
   if (!native()) return;
 
   queue = queue.then(async () => {
@@ -131,6 +173,70 @@ export async function disablePaymentReminders(): Promise<void> {
   });
 
   await queue;
+  await syncPaymentReminders(payments, recurring);
+}
+
+/** Turns payment reminders on. Asks for permission the first time. */
+export async function enablePaymentReminders(
+  payments: PendingPayment[],
+  recurring: RecurringEntry[] = []
+): Promise<EnableResult> {
+  const permission = await askPermission();
+
+  if (permission !== "granted") return permission;
+
+  await remember(true);
+  await syncPaymentReminders(payments, recurring);
+
+  return "enabled";
+}
+
+/** Turns payment reminders off. Recurring reminders, if on, are kept. */
+export async function disablePaymentReminders(
+  payments: PendingPayment[] = [],
+  recurring: RecurringEntry[] = []
+): Promise<void> {
+  await remember(false);
+  await clearAndReplan(payments, recurring);
+}
+
+/** Turns recurring entry reminders on. Asks for permission the first time. */
+export async function enableRecurringReminders(
+  recurring: RecurringEntry[],
+  payments: PendingPayment[] = [],
+  daysBefore: DaysBefore = 1
+): Promise<EnableResult> {
+  const permission = await askPermission();
+
+  if (permission !== "granted") return permission;
+
+  await saveRecurringPrefs({ enabled: true, daysBefore });
+  await syncPaymentReminders(payments, recurring);
+
+  return "enabled";
+}
+
+/** Turns recurring entry reminders off. Payment reminders, if on, are kept. */
+export async function disableRecurringReminders(
+  recurring: RecurringEntry[] = [],
+  payments: PendingPayment[] = []
+): Promise<void> {
+  const prefs = await getRecurringReminderPrefs();
+
+  await saveRecurringPrefs({ ...prefs, enabled: false });
+  await clearAndReplan(payments, recurring);
+}
+
+/** Changes how early the "coming up" reminder is sent (0 turns it off). */
+export async function setRecurringDaysBefore(
+  daysBefore: DaysBefore,
+  recurring: RecurringEntry[],
+  payments: PendingPayment[] = []
+): Promise<void> {
+  const prefs = await getRecurringReminderPrefs();
+
+  await saveRecurringPrefs({ ...prefs, daysBefore });
+  await syncPaymentReminders(payments, recurring);
 }
 
 /** Calls back when the person taps a reminder. Returns a function that stops listening. */
