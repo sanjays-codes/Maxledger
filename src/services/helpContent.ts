@@ -461,5 +461,200 @@ export const HELP_TUTORIALS: HelpTutorial[] = [
       "Names must be unique, so a name that already exists is refused.",
       "These are event categories for Cash Distribution. Income and expense categories are managed on the Categories tab."
     ]
+  },
+
+  // ---------------------------------------------------------------- Budgets
+  {
+    id: "budget-create",
+    categoryId: "budgets",
+    title: "Creating a monthly budget",
+    summary: "Set a spending limit for a month.",
+    whatItDoes:
+      "A budget is the most you plan to spend in one month, either overall or for one expense category.",
+    whyYouNeedIt:
+      "You can see how much of your limit is used before the month ends.",
+    whereToFind: "Budgets tab, the Set a budget button.",
+    steps: [
+      "Open the Budgets tab. Use the arrows or Select month to choose the month.",
+      "Tap Set a budget.",
+      "Under Budget category, choose Overall monthly budget or one of your expense categories.",
+      "Enter the Budget amount (₹).",
+      "Tap Save budget."
+    ],
+    example:
+      "Set an Overall monthly budget of ₹30,000, and a Food budget of ₹6,000 for the same month.",
+    notes: [
+      "Only expense categories can have a budget. Add one on the Categories tab first if it is missing.",
+      "Budgets belong to a month. Each month needs its own.",
+      "Saving again for the same category and month updates its amount instead of adding a second one."
+    ]
+  },
+  {
+    id: "budget-usage",
+    categoryId: "budgets",
+    title: "Understanding budget usage",
+    summary: "Read the progress bars and statuses.",
+    whatItDoes:
+      "The top card shows your total spending for the month, and each budget shows how much of it is used.",
+    whyYouNeedIt:
+      "You can spot categories running out of room and slow down in time.",
+    whereToFind: "Budgets tab, the summary card and the list below it.",
+    steps: [
+      "The top card shows Total spending for the month and the percentage of your budget used.",
+      "Each budget card shows the amount spent, the budget amount, the percentage and either how much remains or how much you are over.",
+      "The status reads On track, Near limit or Over budget.",
+      "Use the chips under the search box to show only All, On track, Near limit or Over budget budgets.",
+      "Search by category name to find a budget quickly."
+    ],
+    notes: [
+      "Near limit means 80% or more of the budget is used. Over budget means you have spent more than the budget.",
+      "Spending is your expense transactions for that month in the same category. An Overall budget counts all expenses.",
+      "If you have an Overall budget, the top card uses it. Otherwise it adds up your category budgets.",
+      "Over-budget items are listed first."
+    ]
+  },
+  {
+    id: "budget-edit-remove",
+    categoryId: "budgets",
+    title: "Editing and removing budgets",
+    summary: "Change a limit or delete a budget.",
+    whatItDoes:
+      "You can change a budget's amount at any time, or remove a budget you no longer want.",
+    whyYouNeedIt:
+      "Your limits can follow your real life as it changes.",
+    whereToFind: "Budgets tab, the pencil and bin icons on each budget card.",
+    steps: [
+      "Tap the pencil icon on a budget. The form opens with its category and amount.",
+      "Change the amount and tap Save budget.",
+      "To remove a budget, tap the bin icon and confirm Remove."
+    ],
+    notes: [
+      "Removing a budget does not delete any transactions.",
+      "A category with budgets cannot be deleted or turned into an income category until those budgets are removed."
+    ]
+  },
+
+  // ---------------------------------------------------------------- Recurring Entries
+  {
+    id: "recurring-create",
+    categoryId: "recurring-entries",
+    title: "Creating a recurring entry",
+    summary: "Set up rent, salary or any repeating amount once.",
+    whatItDoes:
+      "A recurring entry repeats an income or expense on a schedule, so you do not have to type it every time.",
+    whyYouNeedIt:
+      "Regular amounts such as rent or salary are never forgotten.",
+    whereToFind: "Budgets tab, in the Recurring entries section below the budgets. Tap Add recurring entry.",
+    steps: [
+      "Open the Budgets tab and scroll to Recurring entries. Tap Add recurring entry.",
+      "Enter an Entry name, for example House rent.",
+      "Choose whether it is an Expense or Income.",
+      "Enter the Amount (₹) and choose a Category.",
+      "Optional: choose a UPI account if you have added one.",
+      "Under Repeats, choose Daily, Weekly, Monthly, Quarterly, Half-yearly, Yearly or Custom interval. For Custom, set Repeat every and the Unit (days, weeks, months or years).",
+      "Set the Start date and, if you want it to stop, an End date.",
+      "Under When it is due, choose Ask me to confirm or Add automatically.",
+      "Optional: add Notes, then tap Save recurring entry."
+    ],
+    example:
+      "Rent of ₹12,000 repeating Monthly from the 1st, set to Ask me to confirm.",
+    notes: [
+      "Saving only stores the schedule. Nothing counts as income or expense until a real transaction is created from it.",
+      "A start date in the past creates the missed transactions for automatic entries, or lists them for you to confirm.",
+      "The end date cannot be before the start date.",
+      "The Expected income / month and Expected expenses / month figures are planned averages and are not part of your real totals."
+    ]
+  },
+  {
+    id: "recurring-confirm",
+    categoryId: "recurring-entries",
+    title: "Entries waiting for confirmation",
+    summary: "Add or skip each due occurrence.",
+    whatItDoes:
+      "Entries set to Ask me to confirm appear in a Waiting for you list when they are due.",
+    whyYouNeedIt:
+      "You decide whether each occurrence really happened before it affects your balance.",
+    whereToFind: "Budgets tab, Recurring entries. A small number on the Budgets tab shows how many are waiting.",
+    steps: [
+      "Open the Budgets tab and look for the Waiting for you list.",
+      "Each row shows the entry name, due date and amount.",
+      "Tap Add to create the transaction for that date.",
+      "Tap Skip to ignore that occurrence. No transaction is created.",
+      "The Upcoming list shows what is due in the next few days."
+    ],
+    notes: [
+      "If several occurrences are due, the row says how many more come after this one.",
+      "Entries set to Add automatically create their transactions when due and do not wait for you."
+    ]
+  },
+  {
+    id: "recurring-manage",
+    categoryId: "recurring-entries",
+    title: "Pausing, resuming and changing entries",
+    summary: "Stop an entry for a while or remove it.",
+    whatItDoes:
+      "You can pause an entry, resume it later, edit its schedule or delete it.",
+    whyYouNeedIt:
+      "Real life changes, such as a holiday or a cancelled subscription.",
+    whereToFind: "Budgets tab, Recurring entries list.",
+    steps: [
+      "Use the chips to show All, Active, Paused or Completed entries, or search by name, category or notes.",
+      "Tap Pause on an entry to stop it from creating or asking for transactions.",
+      "Tap Resume to start it again.",
+      "Tap Edit to change the entry, then Save changes.",
+      "Tap Delete and confirm to remove the entry."
+    ],
+    notes: [
+      "Dates missed while an entry was paused are skipped on Resume. The next due date is the first one from today.",
+      "Changing the schedule recalculates the next due date from today.",
+      "Deleting an entry keeps the transactions already created from it.",
+      "An entry becomes Completed after its end date."
+    ]
+  },
+
+  // ---------------------------------------------------------------- Categories
+  {
+    id: "category-create",
+    categoryId: "categories",
+    title: "Creating categories",
+    summary: "Add income and expense categories.",
+    whatItDoes:
+      "Categories group your transactions, for example Food, Travel or Freelance.",
+    whyYouNeedIt:
+      "They make your lists, budgets and analytics meaningful.",
+    whereToFind: "Categories tab.",
+    steps: [
+      "Open the Categories tab.",
+      "Choose the Expense or Income tab. The number beside each shows how many categories match.",
+      "Tap Add expense category or Add income category.",
+      "Enter the Category name and check the Category type.",
+      "Pick a Colour.",
+      "Tap Add category."
+    ],
+    notes: [
+      "Names must be unique within a type, ignoring capital letters. An income and an expense category may share a name.",
+      "Use Search categories to find one in a long list."
+    ]
+  },
+  {
+    id: "category-edit-delete",
+    categoryId: "categories",
+    title: "Editing and deleting categories",
+    summary: "Rename, recolour or remove a category safely.",
+    whatItDoes:
+      "You can rename a category or change its colour, and delete categories you no longer need.",
+    whyYouNeedIt:
+      "It keeps your lists tidy without losing history.",
+    whereToFind: "Categories tab, the pencil and bin icons on each row.",
+    steps: [
+      "Tap the pencil icon on a category, change its name or colour and tap Save changes.",
+      "To delete, tap the bin icon and confirm Delete."
+    ],
+    notes: [
+      "Renaming a category also updates the transactions and expense budgets that use it.",
+      "A category used by transactions cannot be deleted. Change those transactions to another category first.",
+      "A category with budgets cannot be deleted until those budgets are removed in Budgets.",
+      "Changing a category from expense to income asks you to confirm if transactions use it."
+    ]
   }
 ];
