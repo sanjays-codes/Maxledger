@@ -196,3 +196,25 @@ export function resumeSchedule(
 /** The first due date of a brand new entry: its start date, or null if it is already past the end date. */
 export const firstDueDate = (entry: Shape): string | null =>
   entry.endDate && entry.startDate > entry.endDate ? null : entry.startDate;
+
+/**
+ * What one entry is worth in an average month, rounded to paise. Used only for
+ * the "expected per month" figures: 3000 every quarter is 1000 a month, and a
+ * weekly or daily entry uses the average month length (30.4375 days).
+ */
+export function monthlyEquivalent(entry: Shape & Pick<RecurringEntry, "amount">): number {
+  const step = stepOf(entry);
+  const every = Math.max(1, Math.floor(step.every));
+  const AVERAGE_MONTH_DAYS = 30.4375;
+
+  const perMonth =
+    step.unit === "days"
+      ? AVERAGE_MONTH_DAYS / every
+      : step.unit === "weeks"
+        ? AVERAGE_MONTH_DAYS / 7 / every
+        : step.unit === "months"
+          ? 1 / every
+          : 1 / (12 * every);
+
+  return Math.round(entry.amount * perMonth * 100) / 100;
+}
