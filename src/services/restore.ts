@@ -11,12 +11,15 @@ import type {
   PaymentReceipt,
   PaymentStatus,
   PendingPayment,
+  RecurringEntry,
   TeamMember,
   Transaction,
   UpiAccount
 } from "../types";
 import { formatDateTime12 } from "./format";
 import { decodeLedger } from "./ledgerFormat";
+import { afterGenerating } from "./recurrence";
+import { normalizeRecurringEntry } from "./recurringModel";
 
 /**
  * Backup validation.
@@ -39,6 +42,8 @@ export interface BackupSummary {
   teamMembers: number;
   eventCategories: number;
   cashDistributions: number;
+  /** Missing in summaries made before recurring entries existed. */
+  recurringEntries?: number;
 }
 
 export interface ValidatedBackup {
@@ -202,6 +207,8 @@ function checkTransaction(item: Obj, now: number): Transaction | string {
     accountId: optString(item.accountId),
     paymentId: optString(item.paymentId),
     receiptId: optString(item.receiptId),
+    recurringId: optString(item.recurringId),
+    recurringDueDate: isIsoDate(item.recurringDueDate) ? item.recurringDueDate : undefined,
     createdAt: created,
     updatedAt: timestampOr(item.updatedAt, created)
   };
@@ -302,6 +309,27 @@ function checkAccount(item: Obj): UpiAccount | string {
     upiId: typeof item.upiId === "string" ? item.upiId : "",
     isDefault: item.isDefault === true
   };
+}
+
+/**
+ * A recurring entry is rebuilt from its own fields. If its next due date is
+ * not after the last occurrence it already created, it is moved on, so a
+ * restore can never make it create the same occurrence again.
+ */
+function checkRecurringEntry(item: Obj): RecurringEntry | string {
+  const entry = normalizeRecurringEntry(item);
+
+  if (!entry) return "invalid recurring entry";
+
+  if (
+    entry.status === "active" &&
+    entry.lastGeneratedDate &&
+    (entry.nextDueDate === "" || entry.nextDueDate <= entry.lastGeneratedDate)
+  ) {
+    return { ...entry, ...afterGenerating(entry, entry.lastGeneratedDate) };
+  }
+
+  return entry;
 }
 
 function checkBudget(item: Obj): Budget | string {
@@ -522,6 +550,12 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     makeDistributionChecker(issues)
   );
 
+  // Old backups have no recurring list: leave it undefined, as it was.
+  const recurringEntries =
+    raw.recurringEntries === undefined
+      ? undefined
+      : collect("Recurring entry", raw.recurringEntries, issues, checkRecurringEntry);
+
   const total =
     raw.transactions.length +
     raw.pendingPayments.length +
@@ -549,7 +583,8 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     ...budgets.map(item => item.id),
     ...teamMembers.map(item => item.id),
     ...(eventCategories || []).map(item => item.id),
-    ...cashDistributions.map(item => item.id)
+    ...cashDistributions.map(item => item.id),
+    ...(recurringEntries || []).map(item => item.id)
   ]);
 
   // A record can never be both present and marked deleted, or the next sync
@@ -573,6 +608,7 @@ export function validateAppData(raw: unknown): ValidatedBackup {
     teamMembers,
     eventCategories,
     cashDistributions,
+    ...(recurringEntries ? { recurringEntries } : {}),
     deletedTransactionIds,
     dashboardPreferences: checkPreferences(raw.dashboardPreferences),
     restoreEpoch: Date.now()
@@ -588,7 +624,8 @@ export function validateAppData(raw: unknown): ValidatedBackup {
       accounts: accounts.length,
       teamMembers: teamMembers.length,
       eventCategories: (eventCategories || []).length,
-      cashDistributions: cashDistributions.length
+      cashDistributions: cashDistributions.length,
+      recurringEntries: (recurringEntries || []).length
     },
     issues: issues.finish(),
     skipped: issues.skipped
@@ -680,6 +717,12 @@ export function describeBackup(
         summary.teamMembers,
         "team member"
       )}`
+    );
+  }
+
+  if (summary.recurringEntries) {
+    lines.push(
+      `• ${plural(summary.recurringEntries, "recurring entry", "recurring entries")}`
     );
   }
 
