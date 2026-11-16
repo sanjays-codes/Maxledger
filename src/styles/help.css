@@ -1,0 +1,249 @@
+/* Help Center. Uses the shared tokens in tokens.css; defines no new tokens. */
+.help-center {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.help-intro,
+.help-empty {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.help-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .help-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.help-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: var(--tap-min);
+  padding: 14px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color var(--duration) var(--ease), transform var(--duration) var(--ease);
+}
+
+.help-card:hover,
+.help-card:focus-visible {
+  border-color: var(--green);
+}
+
+.help-card:active {
+  transform: scale(0.98);
+}
+
+.help-card strong {
+  font-size: 0.95rem;
+}
+
+.help-card small {
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.help-card em {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--green);
+}
+
+.help-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--green);
+  background: var(--green-dark);
+  border-radius: var(--radius-md);
+}
+
+.help-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: var(--tap-min);
+  padding: 0 10px 0 4px;
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.help-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-list button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.help-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.help-reader {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.help-reader h2 {
+  margin: 0;
+}
+
+.help-reader h3 {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.help-reader p {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.help-progress {
+  color: var(--muted) !important;
+  font-size: 0.8rem;
+}
+
+.help-lead {
+  color: var(--muted) !important;
+}
+
+.help-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.help-example,
+.help-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.help-note {
+  border-color: rgba(245, 185, 74, 0.35);
+}
+
+.help-note strong {
+  color: var(--amber);
+}
+
+.help-note ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.help-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.help-pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.help-pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.help-settings-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.help-settings-card small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-card {
+    transition: none;
+  }
+
+  .help-card:active {
+    transform: none;
+  }
+}
