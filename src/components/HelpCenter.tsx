@@ -9,16 +9,19 @@ import {
   Clock,
   Repeat,
   Rocket,
+  Search,
   Settings,
   ShieldCheck,
   Tags,
   Users,
   Wallet,
+  X,
   type LucideIcon
 } from "lucide-react";
 import { useBackClose } from "../hooks/useBackClose";
 import { HELP_CATEGORIES } from "../help/helpContent";
 import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../help/helpNav";
+import { searchCategories, searchTutorials } from "../help/helpSearch";
 import type { HelpIconName } from "../help/helpTypes";
 
 const ICONS: Record<HelpIconName, LucideIcon> = {
@@ -37,11 +40,12 @@ const ICONS: Record<HelpIconName, LucideIcon> = {
 type View =
   | { kind: "home" }
   | { kind: "category"; categoryId: string }
-  | { kind: "tutorial"; tutorialId: string };
+  | { kind: "tutorial"; tutorialId: string; fromSearch: boolean };
 
 /** Help Center foundation: categories, a tutorial list and a tutorial reader. */
 export default function HelpCenter() {
   const [view, setView] = useState<View>({ kind: "home" });
+  const [query, setQuery] = useState("");
 
   const tutorial = view.kind === "tutorial" ? findTutorial(view.tutorialId) : undefined;
   const categoryId =
@@ -52,28 +56,31 @@ export default function HelpCenter() {
     setView({ kind: "home" });
   }
 
-  function goCategory() {
-    if (category) setView({ kind: "category", categoryId: category.id });
-    else goHome();
+  const fromSearch = view.kind === "tutorial" && view.fromSearch;
+
+  // Leaving a tutorial returns to the search results if that is where it was opened.
+  function goBackFromTutorial() {
+    if (fromSearch || !category) goHome();
+    else setView({ kind: "category", categoryId: category.id });
   }
 
-  function openTutorial(tutorialId: string) {
-    setView({ kind: "tutorial", tutorialId });
+  function openTutorial(tutorialId: string, opened: { fromSearch: boolean }) {
+    setView({ kind: "tutorial", tutorialId, fromSearch: opened.fromSearch });
     window.scrollTo({ top: 0 });
   }
 
   // The phone's Back button steps out one level at a time.
   useBackClose(view.kind !== "home", goHome);
-  useBackClose(view.kind === "tutorial", goCategory);
+  useBackClose(view.kind === "tutorial", goBackFromTutorial);
 
   if (tutorial && category) {
     const position = tutorialPosition(tutorial.id);
 
     return (
       <section className="pending-page help-center">
-        <button type="button" className="help-back" onClick={goCategory}>
+        <button type="button" className="help-back" onClick={goBackFromTutorial}>
           <ArrowLeft size={18} />
-          <span>{category.title}</span>
+          <span>{fromSearch ? "Search results" : category.title}</span>
         </button>
 
         <article className="help-reader">
@@ -124,7 +131,7 @@ export default function HelpCenter() {
             <button
               type="button"
               disabled={!position.prev}
-              onClick={() => position.prev && openTutorial(position.prev.id)}
+              onClick={() => position.prev && openTutorial(position.prev.id, { fromSearch })}
             >
               <ChevronLeft size={18} />
               <span>Previous</span>
@@ -132,7 +139,7 @@ export default function HelpCenter() {
             <button
               type="button"
               disabled={!position.next}
-              onClick={() => position.next && openTutorial(position.next.id)}
+              onClick={() => position.next && openTutorial(position.next.id, { fromSearch })}
             >
               <span>Next</span>
               <ChevronRight size={18} />
@@ -164,7 +171,7 @@ export default function HelpCenter() {
           <ul className="help-list">
             {items.map(item => (
               <li key={item.id}>
-                <button type="button" onClick={() => openTutorial(item.id)}>
+                <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
                   <BookOpen size={18} />
                   <span>
                     <strong>{item.title}</strong>
@@ -180,6 +187,11 @@ export default function HelpCenter() {
     );
   }
 
+  const searching = query.trim() !== "";
+  const tutorialHits = searching ? searchTutorials(query) : [];
+  const categoryHits = searching ? searchCategories(query) : [];
+  const noHits = searching && tutorialHits.length === 0 && categoryHits.length === 0;
+
   return (
     <section className="pending-page help-center">
       <section className="welcome">
@@ -191,28 +203,97 @@ export default function HelpCenter() {
         Short, step-by-step guides for every part of MaxLedger. Open one whenever you need it.
       </p>
 
-      <div className="help-cards">
-        {HELP_CATEGORIES.map(item => {
-          const Icon = ICONS[item.icon];
-          const count = tutorialsInCategory(item.id).length;
-
-          return (
-            <button
-              type="button"
-              key={item.id}
-              className="help-card"
-              onClick={() => setView({ kind: "category", categoryId: item.id })}
-            >
-              <span className="help-card-icon">
-                <Icon size={20} />
-              </span>
-              <strong>{item.title}</strong>
-              <small>{item.summary}</small>
-              <em>{count === 0 ? "Coming soon" : `${count} ${count === 1 ? "guide" : "guides"}`}</em>
-            </button>
-          );
-        })}
+      <div className="help-search" role="search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Search tutorials"
+          aria-label="Search tutorials"
+          enterKeyHint="search"
+          autoComplete="off"
+        />
+        {query !== "" && (
+          <button type="button" className="help-clear" onClick={() => setQuery("")} aria-label="Clear search">
+            <X size={18} />
+          </button>
+        )}
       </div>
+
+      {searching ? (
+        <div className="help-results" aria-live="polite">
+          {noHits && <p className="help-empty">No tutorials match &ldquo;{query.trim()}&rdquo;. Try a shorter word.</p>}
+
+          {tutorialHits.length > 0 && (
+            <>
+              <h3 className="help-group">Tutorials</h3>
+              <ul className="help-list">
+                {tutorialHits.map(item => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => openTutorial(item.id, { fromSearch: true })}>
+                      <BookOpen size={18} />
+                      <span>
+                        <strong>{item.title}</strong>
+                        <small>{item.summary}</small>
+                        <em>{findCategory(item.categoryId)?.title}</em>
+                      </span>
+                      <ChevronRight size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {categoryHits.length > 0 && (
+            <>
+              <h3 className="help-group">Sections</h3>
+              <ul className="help-list">
+                {categoryHits.map(item => {
+                  const Icon = ICONS[item.icon];
+
+                  return (
+                    <li key={item.id}>
+                      <button type="button" onClick={() => setView({ kind: "category", categoryId: item.id })}>
+                        <Icon size={18} />
+                        <span>
+                          <strong>{item.title}</strong>
+                          <small>{item.summary}</small>
+                        </span>
+                        <ChevronRight size={18} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="help-cards">
+          {HELP_CATEGORIES.map(item => {
+            const Icon = ICONS[item.icon];
+            const count = tutorialsInCategory(item.id).length;
+
+            return (
+              <button
+                type="button"
+                key={item.id}
+                className="help-card"
+                onClick={() => setView({ kind: "category", categoryId: item.id })}
+              >
+                <span className="help-card-icon">
+                  <Icon size={20} />
+                </span>
+                <strong>{item.title}</strong>
+                <small>{item.summary}</small>
+                <em>{count === 0 ? "Coming soon" : `${count} ${count === 1 ? "guide" : "guides"}`}</em>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
