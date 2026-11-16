@@ -5,6 +5,7 @@ import {
   afterGenerating,
   dueOccurrences,
   firstDueDate,
+  monthlyEquivalent,
   nextOccurrenceAfter,
   occurrenceDate,
   resumeSchedule
@@ -189,5 +190,25 @@ describe("schedule updates", () => {
       nextDueDate: "",
       status: "completed"
     });
+  });
+});
+
+describe("monthly equivalent", () => {
+  const worth = (amount: number, shape: ReturnType<typeof make>) =>
+    monthlyEquivalent({ ...shape, amount });
+
+  it("spreads each frequency over a month", () => {
+    expect(worth(1000, make("monthly", "2026-01-01"))).toBe(1000);
+    expect(worth(3000, make("quarterly", "2026-01-01"))).toBe(1000);
+    expect(worth(6000, make("half_yearly", "2026-01-01"))).toBe(1000);
+    expect(worth(12000, make("yearly", "2026-01-01"))).toBe(1000);
+    expect(worth(700, make("weekly", "2026-01-01"))).toBe(3043.75);
+    expect(worth(100, make("daily", "2026-01-01"))).toBe(3043.75);
+  });
+
+  it("handles custom intervals", () => {
+    expect(worth(4500, make("custom", "2026-01-01", { interval: 45, intervalUnit: "days" }))).toBe(3043.75);
+    expect(worth(2000, make("custom", "2026-01-01", { interval: 2, intervalUnit: "months" }))).toBe(1000);
+    expect(worth(24000, make("custom", "2026-01-01", { interval: 2, intervalUnit: "years" }))).toBe(1000);
   });
 });
