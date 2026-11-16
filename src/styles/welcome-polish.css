@@ -1,0 +1,146 @@
+/*
+  Welcome screen polish (loaded last, scoped under .welcome-screen).
+  Keeps the action buttons pinned at the bottom so they are always
+  visible on small phones; the feature list scrolls above them.
+*/
+.welcome-screen {
+  display: block;
+  padding: 0;
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(66, 223, 152, 0.16), transparent 60%),
+    var(--bg);
+}
+
+.welcome-screen .welcome-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.welcome-screen .welcome-body {
+  flex: 1 0 auto;
+  padding:
+    calc(32px + env(safe-area-inset-top, 0px))
+    18px
+    12px;
+}
+
+.welcome-screen .welcome-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  font-size: 28px;
+  box-shadow: 0 0 0 8px rgba(66, 223, 152, 0.08), 0 12px 34px rgba(66, 223, 152, 0.22);
+}
+
+.welcome-screen .welcome-card h1 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.welcome-screen .welcome-lead {
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.welcome-screen .welcome-features {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.welcome-screen .welcome-features li {
+  align-items: center;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.welcome-screen .welcome-feature-icon {
+  background: var(--green-dark);
+  color: var(--green);
+}
+
+.welcome-screen .welcome-features strong {
+  font-size: 14px;
+}
+
+.welcome-screen .welcome-hint {
+  margin: 0 0 6px;
+  text-align: center;
+}
+
+.welcome-screen .welcome-account {
+  margin: 8px 0 0;
+}
+
+/* Pinned action bar */
+.welcome-screen .welcome-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding:
+    14px
+    18px
+    calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, rgba(7, 11, 9, 0), var(--bg) 28%);
+}
+
+.welcome-screen .welcome-button {
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+}
+
+.welcome-screen .welcome-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.welcome-screen .welcome-secondary,
+.welcome-screen .welcome-skip {
+  min-height: var(--tap-min);
+  border-radius: var(--radius-md);
+}
+
+.welcome-screen .welcome-skip {
+  min-width: 88px;
+  padding: 0 16px;
+}
+
+/* Gentle entrance */
+.welcome-screen .welcome-features li,
+.welcome-screen .welcome-logo,
+.welcome-screen h1,
+.welcome-screen .welcome-lead {
+  animation: welcome-rise 420ms var(--ease) both;
+}
+
+.welcome-screen .welcome-features li {
+  animation-delay: calc(120ms + var(--i, 0) * 60ms);
+}
+
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen .welcome-features li,
+  .welcome-screen .welcome-logo,
+  .welcome-screen h1,
+  .welcome-screen .welcome-lead {
+    animation: none;
+  }
+}
