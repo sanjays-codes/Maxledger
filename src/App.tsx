@@ -1,5 +1,6 @@
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -39,6 +40,7 @@ import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
 import HelpCenter from "./components/HelpCenter";
+import { HELP_OPEN_EVENT, tutorialIdFromEvent } from "./services/helpLaunch";
 import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
@@ -174,6 +176,21 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
+  // Opening Help always remounts it, so it starts fresh at the right place.
+  const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
+  const openHelp = useCallback((tutorialId?: string) => {
+    setHelpStart(current => ({ id: tutorialId, n: current.n + 1 }));
+    setActiveTab("help");
+  }, []);
+
+  // Lets other screens, such as the welcome screen, open the Help Center.
+  useEffect(() => {
+    const onOpen = (event: Event) => openHelp(tutorialIdFromEvent(event));
+
+    window.addEventListener(HELP_OPEN_EVENT, onOpen);
+
+    return () => window.removeEventListener(HELP_OPEN_EVENT, onOpen);
+  }, [openHelp]);
 
   // The phone's Back button closes the open form first, then returns to Home,
   // and only then leaves the app.
@@ -1051,7 +1068,7 @@ export default function App() {
           <button
             type="button"
             className="icon-button"
-            onClick={() => setActiveTab("help")}
+            onClick={() => openHelp()}
             aria-label="Help and tutorials"
             title="Help and tutorials"
           >
@@ -1643,7 +1660,7 @@ export default function App() {
 
           <SettingsScreen
             data={data}
-            onOpenHelp={() => setActiveTab("help")}
+            onOpenHelp={() => openHelp()}
             onExportExcel={() => void exportFullDataExcel(data)}
             onBackupFile={() => exportBackup(data)}
             onRestoreFile={() => backupInputRef.current?.click()}
@@ -1666,7 +1683,9 @@ export default function App() {
         </section>
       )}
 
-      {activeTab === "help" && <HelpCenter />}
+      {activeTab === "help" && (
+        <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
+      )}
 
       </ErrorBoundary>
 
