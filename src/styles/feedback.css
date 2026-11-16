@@ -1,0 +1,120 @@
+/* Report a problem (Settings). Unique fb-* names, so nothing else is affected. */
+.fb-card {
+  margin-bottom: 12px;
+}
+
+.fb-card .help-settings-card {
+  margin-bottom: 0;
+}
+
+.fb-chevron {
+  transition: transform var(--duration, 200ms) var(--ease, ease);
+}
+
+.fb-chevron-open {
+  transform: rotate(180deg);
+}
+
+.fb-panel {
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.fb-form {
+  display: grid;
+  gap: 10px;
+}
+
+.fb-form label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fb-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 130px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.fb-form textarea:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.fb-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fb-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 13px;
+}
+
+.fb-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fb-send {
+  width: 100%;
+  min-height: var(--tap-min);
+}
+
+.fb-done {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--green);
+}
+
+.fb-done strong {
+  color: var(--text);
+}
+
+.fb-done span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fb-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.fb-actions button {
+  min-height: var(--tap-min);
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-chevron {
+    transition: none;
+  }
+}
