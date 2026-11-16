@@ -22,6 +22,7 @@ import "./styles/budget-polish.css";
 import "./styles/category-polish.css";
 import "./styles/settings-polish.css";
 import "./styles/recurring.css";
+import "./styles/help.css";
 
 void startCrashReporting();
 
