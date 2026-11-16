@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CalendarDays,
+  Check,
   Pause,
   Pencil,
   Play,
@@ -32,6 +33,7 @@ import {
   resumeSchedule
 } from "../services/recurrence";
 import { MAX_INTERVAL, normalizeRecurringEntry } from "../services/recurringModel";
+import { dueForConfirmation } from "../services/recurringGenerate";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
@@ -41,6 +43,10 @@ interface Props {
   categories: Category[];
   accounts: UpiAccount[];
   onChange: (entries: RecurringEntry[]) => void;
+  /** Confirm one due occurrence: creates its transaction and moves the entry on. */
+  onConfirm: (entryId: string, dueDate: string) => void;
+  /** Skip one due occurrence: no transaction is created. */
+  onSkip: (entryId: string, dueDate: string) => void;
 }
 
 type StatusFilter = RecurringStatus;
@@ -75,7 +81,14 @@ function describeFrequency(item: RecurringEntry): string {
   return count === 1 ? `Every ${unit}` : `Every ${count} ${unit}s`;
 }
 
-export default function RecurringEntries({ entries, categories, accounts, onChange }: Props) {
+export default function RecurringEntries({
+  entries,
+  categories,
+  accounts,
+  onChange,
+  onConfirm,
+  onSkip
+}: Props) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -126,6 +139,8 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
 
     return { income, expense };
   }, [entries]);
+
+  const dueNow = useMemo(() => dueForConfirmation(entries, todayText), [entries, todayText]);
 
   const upcoming = useMemo(() => {
     const limit = addDays(todayText, UPCOMING_DAYS);
@@ -558,7 +573,8 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
 
           <p className="form-hint">
             This only saves the schedule. It is not counted as income or expense until a real
-            transaction is created from it.
+            transaction is created from it. A start date in the past creates the missed
+            transactions for automatic entries, or lists them for you to confirm.
             {editingId && " Changing the schedule recalculates the next due date from today."}
           </p>
 
@@ -573,6 +589,43 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
             {editingId ? "Save changes" : "Save recurring entry"}
           </button>
         </form>
+      )}
+
+      {dueNow.length > 0 && (
+        <div className="rec-due" role="region" aria-label="Waiting for your confirmation">
+          <h3>
+            <Check size={15} aria-hidden="true" /> Waiting for you · {dueNow.length}
+          </h3>
+          <ul>
+            {dueNow.map(item => (
+              <li key={item.entry.id}>
+                <div className="rec-due-text">
+                  <strong>{item.entry.name}</strong>
+                  <span>
+                    Due {formatDate(item.dueDate)}
+                    {item.moreDue > 0 ? ` · ${item.moreDue} more after this` : ""} ·{" "}
+                    <span className={`rec-${item.entry.type}`}>
+                      {item.entry.type === "income" ? "+" : "-"}
+                      {money(item.entry.amount)}
+                    </span>
+                  </span>
+                </div>
+                <div className="rec-due-actions">
+                  <button type="button" onClick={() => onConfirm(item.entry.id, item.dueDate)}>
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    className="rec-skip"
+                    onClick={() => onSkip(item.entry.id, item.dueDate)}
+                  >
+                    Skip
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {upcoming.length > 0 && (
