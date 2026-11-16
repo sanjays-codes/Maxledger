@@ -1,18 +1,40 @@
-import { useState, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, Plus, Repeat, X } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarDays,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Repeat,
+  Search,
+  Trash2,
+  X
+} from "lucide-react";
 import type {
   Category,
   RecurrenceFrequency,
   RecurrenceUnit,
   RecurringEntry,
   RecurringMode,
+  RecurringStatus,
   TransactionType,
   UpiAccount
 } from "../types";
 import { today, money, formatDate } from "../services/format";
 import { isValidIsoDate, parseMoney } from "../services/validation";
-import { firstDueDate } from "../services/recurrence";
+import {
+  addDays,
+  firstDueDate,
+  monthlyEquivalent,
+  nextOccurrenceOnOrAfter,
+  resumeSchedule
+} from "../services/recurrence";
 import { MAX_INTERVAL, normalizeRecurringEntry } from "../services/recurringModel";
+import { confirmAction } from "../services/confirm";
+import FilterChips from "./FilterChips";
+import EmptyState from "./EmptyState";
 
 interface Props {
   entries: RecurringEntry[];
@@ -20,6 +42,8 @@ interface Props {
   accounts: UpiAccount[];
   onChange: (entries: RecurringEntry[]) => void;
 }
+
+type StatusFilter = RecurringStatus;
 
 const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
   daily: "Daily",
@@ -40,9 +64,20 @@ const UNIT_LABELS: Record<RecurrenceUnit, string> = {
 
 const FREQUENCIES = Object.keys(FREQUENCY_LABELS) as RecurrenceFrequency[];
 const UNITS = Object.keys(UNIT_LABELS) as RecurrenceUnit[];
+const UPCOMING_DAYS = 30;
+
+function describeFrequency(item: RecurringEntry): string {
+  if (item.frequency !== "custom") return FREQUENCY_LABELS[item.frequency].split(" (")[0];
+
+  const unit = (item.intervalUnit ?? "days").slice(0, -1);
+  const count = item.interval ?? 1;
+
+  return count === 1 ? `Every ${unit}` : `Every ${count} ${unit}s`;
+}
 
 export default function RecurringEntries({ entries, categories, accounts, onChange }: Props) {
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [type, setType] = useState<TransactionType>("expense");
   const [amount, setAmount] = useState("");
@@ -56,6 +91,10 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
   const [endDate, setEndDate] = useState("");
   const [mode, setMode] = useState<RecurringMode>("manual");
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
+
+  const todayText = today();
 
   const categoryOptions = categories.filter(item => item.type === type);
 
@@ -64,9 +103,67 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
     ? category
     : categoryOptions[0]?.name ?? "";
 
+  const counts = useMemo(
+    () => ({
+      active: entries.filter(item => item.status === "active").length,
+      paused: entries.filter(item => item.status === "paused").length,
+      completed: entries.filter(item => item.status === "completed").length
+    }),
+    [entries]
+  );
+
+  // Expected amounts: planned figures only, never added to real income or expenses.
+  const expected = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+
+    entries
+      .filter(item => item.status === "active")
+      .forEach(item => {
+        if (item.type === "income") income += monthlyEquivalent(item);
+        else expense += monthlyEquivalent(item);
+      });
+
+    return { income, expense };
+  }, [entries]);
+
+  const upcoming = useMemo(() => {
+    const limit = addDays(todayText, UPCOMING_DAYS);
+
+    return entries
+      .filter(item => item.status === "active" && item.nextDueDate !== "" && item.nextDueDate <= limit)
+      .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))
+      .slice(0, 5);
+  }, [entries, todayText]);
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return entries
+      .filter(item => item.status === statusFilter)
+      .filter(
+        item =>
+          !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query) ||
+          (item.notes ?? "").toLowerCase().includes(query)
+      )
+      .sort((a, b) => {
+        // Soonest due first; entries with no next date go last.
+        if (a.nextDueDate === b.nextDueDate) return a.name.localeCompare(b.name);
+        if (a.nextDueDate === "") return 1;
+        if (b.nextDueDate === "") return -1;
+
+        return a.nextDueDate.localeCompare(b.nextDueDate);
+      });
+  }, [entries, statusFilter, search]);
+
   function resetForm() {
+    setEditingId(null);
     setName("");
+    setType("expense");
     setAmount("");
+    setCategory("");
     setNotes("");
     setAccountId("");
     setFrequency("monthly");
@@ -76,6 +173,41 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
     setEndDate("");
     setMode("manual");
     setError("");
+  }
+
+  function toggleForm() {
+    if (showForm) {
+      resetForm();
+      setShowForm(false);
+    } else {
+      setShowForm(true);
+    }
+  }
+
+  function startEdit(item: RecurringEntry) {
+    setEditingId(item.id);
+    setName(item.name);
+    setType(item.type);
+    setAmount(String(item.amount));
+    setCategory(item.category);
+    setAccountId(item.accountId ?? "");
+    setNotes(item.notes ?? "");
+    setFrequency(item.frequency);
+    setIntervalText(String(item.interval ?? 1));
+    setIntervalUnit(item.intervalUnit ?? "days");
+    setStartDate(item.startDate);
+    setEndDate(item.endDate ?? "");
+    setMode(item.mode);
+    setError("");
+    setShowForm(true);
+
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      document
+        .getElementById("recurring-form")
+        ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
   }
 
   function saveEntry(event: FormEvent<HTMLFormElement>) {
@@ -100,44 +232,129 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
     }
 
     const custom = frequency === "custom";
-    const first = firstDueDate({
+
+    const shape = {
       frequency,
       interval: custom ? count : undefined,
       intervalUnit: custom ? intervalUnit : undefined,
       startDate,
       endDate: endDate || undefined
-    });
+    };
 
-    if (first === null) return setError("The start date is after the end date.");
+    const existing = editingId ? entries.find(item => item.id === editingId) : undefined;
+
+    if (editingId && !existing) {
+      resetForm();
+      setShowForm(false);
+
+      return;
+    }
+
+    let nextDueDate: string;
+    let status: RecurringStatus = "active";
+
+    if (existing) {
+      const scheduleChanged =
+        existing.frequency !== shape.frequency ||
+        existing.interval !== shape.interval ||
+        existing.intervalUnit !== shape.intervalUnit ||
+        existing.startDate !== shape.startDate ||
+        existing.endDate !== shape.endDate;
+
+      if (scheduleChanged) {
+        // Work out the next date again, from today and never before a created occurrence.
+        const after = existing.lastGeneratedDate
+          ? addDays(existing.lastGeneratedDate, 1)
+          : shape.startDate;
+        const from = after > todayText ? after : todayText;
+        const next = nextOccurrenceOnOrAfter(shape, from);
+
+        nextDueDate = next ?? "";
+        status = next === null ? "completed" : existing.status === "completed" ? "active" : existing.status;
+      } else {
+        nextDueDate = existing.nextDueDate;
+        status = existing.status;
+      }
+    } else {
+      const first = firstDueDate(shape);
+
+      if (first === null) return setError("The start date is after the end date.");
+
+      nextDueDate = first;
+    }
 
     const now = Date.now();
 
     const entry = normalizeRecurringEntry({
-      id: crypto.randomUUID(),
+      id: existing?.id ?? crypto.randomUUID(),
       name: cleanName,
       type,
       amount: value,
       category: chosenCategory,
       accountId: accountId || undefined,
       notes: notes.trim() || undefined,
-      frequency,
-      interval: custom ? count : undefined,
-      intervalUnit: custom ? intervalUnit : undefined,
-      startDate,
-      endDate: endDate || undefined,
+      ...shape,
       mode,
-      status: "active",
-      nextDueDate: first,
-      createdAt: now,
+      status,
+      nextDueDate,
+      lastGeneratedDate: existing?.lastGeneratedDate,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now
     });
 
     if (!entry) return setError("This entry could not be saved. Please check the details.");
 
-    onChange([...entries, entry]);
+    onChange(existing ? entries.map(item => (item.id === existing.id ? entry : item)) : [...entries, entry]);
+
+    // Show the list the entry now belongs to, so it never seems to disappear.
+    setStatusFilter(entry.status);
+    setSearch("");
     resetForm();
     setShowForm(false);
   }
+
+  function pauseEntry(item: RecurringEntry) {
+    onChange(
+      entries.map(entry =>
+        entry.id === item.id ? { ...entry, status: "paused", updatedAt: Date.now() } : entry
+      )
+    );
+  }
+
+  function resumeEntry(item: RecurringEntry) {
+    const schedule = resumeSchedule(item, today());
+
+    onChange(
+      entries.map(entry =>
+        entry.id === item.id
+          ? {
+              ...entry,
+              status: schedule.status,
+              nextDueDate: schedule.nextDueDate,
+              updatedAt: Date.now()
+            }
+          : entry
+      )
+    );
+  }
+
+  async function deleteEntry(item: RecurringEntry) {
+    const confirmed = await confirmAction(
+      `Delete "${item.name}"? Transactions already created from it stay in your history.`,
+      { title: "Delete recurring entry", confirmLabel: "Delete", danger: true }
+    );
+
+    if (confirmed) {
+      onChange(entries.filter(entry => entry.id !== item.id));
+
+      if (editingId === item.id) {
+        resetForm();
+        setShowForm(false);
+      }
+    }
+  }
+
+  const emptyForFilter = entries.length > 0 && visible.length === 0;
 
   return (
     <section className="rec">
@@ -148,12 +365,31 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
         </div>
       </div>
 
+      {entries.length > 0 && (
+        <>
+          <div className="rec-stats">
+            <div className="rec-stat rec-stat-income">
+              <span>Expected income / month</span>
+              <strong>{money(expected.income)}</strong>
+            </div>
+            <div className="rec-stat rec-stat-expense">
+              <span>Expected expenses / month</span>
+              <strong>{money(expected.expense)}</strong>
+            </div>
+          </div>
+          <p className="form-hint rec-note">
+            Average of your active entries. Planned figures only: they are not counted in your
+            real income or expenses.
+          </p>
+        </>
+      )}
+
       <button
         type="button"
         className="rec-add"
         aria-expanded={showForm}
         aria-controls="recurring-form"
-        onClick={() => setShowForm(open => !open)}
+        onClick={toggleForm}
       >
         {showForm ? <X size={17} /> : <Plus size={17} />}
         {showForm ? "Close" : "Add recurring entry"}
@@ -161,7 +397,7 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
 
       {showForm && (
         <form id="recurring-form" className="transaction-form rec-form" onSubmit={saveEntry} noValidate>
-          <h3>New recurring entry</h3>
+          <h3>{editingId ? "Edit recurring entry" : "New recurring entry"}</h3>
 
           <label htmlFor="rec-name">Entry name</label>
           <input
@@ -323,6 +559,7 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
           <p className="form-hint">
             This only saves the schedule. It is not counted as income or expense until a real
             transaction is created from it.
+            {editingId && " Changing the schedule recalculates the next due date from today."}
           </p>
 
           {error && (
@@ -333,27 +570,131 @@ export default function RecurringEntries({ entries, categories, accounts, onChan
 
           <button className="submit-button" type="submit">
             <Plus size={17} />
-            Save recurring entry
+            {editingId ? "Save changes" : "Save recurring entry"}
           </button>
         </form>
       )}
 
+      {upcoming.length > 0 && (
+        <div className="rec-upcoming">
+          <h3>
+            <CalendarDays size={15} aria-hidden="true" /> Upcoming · next {UPCOMING_DAYS} days
+          </h3>
+          <ul>
+            {upcoming.map(item => (
+              <li key={item.id}>
+                <span className="rec-up-name">{item.name}</span>
+                <span className={item.nextDueDate < todayText ? "rec-overdue" : "rec-up-date"}>
+                  {item.nextDueDate < todayText ? "Overdue · " : ""}
+                  {formatDate(item.nextDueDate)}
+                </span>
+                <span className={`rec-amount rec-${item.type}`}>
+                  {item.type === "income" ? "+" : "-"}
+                  {money(item.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {entries.length > 0 && (
-        <ul className="rec-list" aria-label="Saved recurring entries">
-          {entries.map(item => (
-            <li className="rec-item" key={item.id}>
-              <Repeat size={16} aria-hidden="true" />
-              <div className="rec-item-text">
-                <strong>{item.name}</strong>
-                <span>
-                  {FREQUENCY_LABELS[item.frequency].split(" (")[0]} · next{" "}
-                  {item.nextDueDate ? formatDate(item.nextDueDate) : "none"}
+        <>
+          <div className="transaction-search">
+            <Search size={18} />
+            <input
+              aria-label="Search recurring entries"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search name, category or notes"
+            />
+            {search && (
+              <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          <FilterChips
+            label="Recurring entry status"
+            chips={[
+              { id: "active", label: "Active", count: counts.active },
+              { id: "paused", label: "Paused", count: counts.paused },
+              { id: "completed", label: "Completed", count: counts.completed }
+            ]}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </>
+      )}
+
+      {entries.length === 0 ? (
+        <EmptyState
+          compact
+          icon={<Repeat />}
+          title="No recurring entries yet"
+          hint="Add rent, salary, subscriptions or any money that repeats."
+          actionLabel="Add recurring entry"
+          onAction={() => setShowForm(true)}
+        />
+      ) : emptyForFilter ? (
+        <EmptyState
+          compact
+          icon={<Search />}
+          title={search ? "No entries match your search" : `No ${statusFilter} entries`}
+          hint={search ? "Try another word or clear the search." : "Entries will appear here."}
+        />
+      ) : (
+        <ul className="rec-list" aria-label="Recurring entries">
+          {visible.map(item => (
+            <li className={`rec-item rec-item-${item.status}`} key={item.id}>
+              <div className="rec-item-main">
+                <div className="rec-item-text">
+                  <strong>{item.name}</strong>
+                  <span>
+                    {describeFrequency(item)} ·{" "}
+                    {item.status === "completed"
+                      ? "Finished"
+                      : item.status === "paused"
+                        ? "Paused"
+                        : item.nextDueDate < todayText
+                          ? `Overdue since ${formatDate(item.nextDueDate)}`
+                          : `Next ${formatDate(item.nextDueDate)}`}
+                  </span>
+                  <span>
+                    {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
+                    {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
+                  </span>
+                </div>
+                <span className={`rec-amount rec-${item.type}`}>
+                  {item.type === "income" ? "+" : "-"}
+                  {money(item.amount)}
                 </span>
               </div>
-              <span className={`rec-amount rec-${item.type}`}>
-                {item.type === "income" ? "+" : "-"}
-                {money(item.amount)}
-              </span>
+
+              <div className="rec-actions">
+                <button type="button" aria-label={`Edit ${item.name}`} onClick={() => startEdit(item)}>
+                  <Pencil size={16} /> Edit
+                </button>
+                {item.status === "active" && (
+                  <button type="button" aria-label={`Pause ${item.name}`} onClick={() => pauseEntry(item)}>
+                    <Pause size={16} /> Pause
+                  </button>
+                )}
+                {item.status === "paused" && (
+                  <button type="button" aria-label={`Resume ${item.name}`} onClick={() => resumeEntry(item)}>
+                    <Play size={16} /> Resume
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="rec-danger"
+                  aria-label={`Delete ${item.name}`}
+                  onClick={() => void deleteEntry(item)}
+                >
+                  <Trash2 size={16} /> Delete
+                </button>
+              </div>
             </li>
           ))}
         </ul>
