@@ -106,7 +106,7 @@ describe("storage compatibility", () => {
   });
 
   it("leaves old data without the list unchanged", () => {
-    const stored = encodeLedger(base()) as Record<string, unknown>;
+    const stored = encodeLedger(base()) as unknown as Record<string, unknown>;
 
     expect("recurringEntries" in stored).toBe(false);
     expect("recurringEntries" in (decodeLedger(stored) as object)).toBe(false);
