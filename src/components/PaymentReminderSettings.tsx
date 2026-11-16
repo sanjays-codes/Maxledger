@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
-import type { PendingPayment } from "../types";
+import type { PendingPayment, RecurringEntry } from "../types";
 import {
   disablePaymentReminders,
   enablePaymentReminders,
@@ -10,10 +10,12 @@ import {
 
 interface Props {
   payments: PendingPayment[];
+  /** Needed so turning payment reminders on or off keeps recurring reminders in step. */
+  recurring?: RecurringEntry[];
 }
 
 /** Turns phone reminders for due and overdue payments on or off. Installed app only. */
-export default function PaymentReminderSettings({ payments }: Props) {
+export default function PaymentReminderSettings({ payments, recurring = [] }: Props) {
   const [on, setOn] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,12 +40,12 @@ export default function PaymentReminderSettings({ payments }: Props) {
 
     try {
       if (on) {
-        await disablePaymentReminders();
+        await disablePaymentReminders(payments, recurring);
         setOn(false);
         return;
       }
 
-      const result = await enablePaymentReminders(payments);
+      const result = await enablePaymentReminders(payments, recurring);
 
       if (result === "enabled") {
         setOn(true);
