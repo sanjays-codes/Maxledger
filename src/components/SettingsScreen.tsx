@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Bell, Cloud, ShieldCheck, User } from "lucide-react";
+import { Bell, ChevronRight, Cloud, HelpCircle, ShieldCheck, User } from "lucide-react";
 import AccountSettings from "./AccountSettings";
 import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
@@ -25,6 +25,7 @@ interface Props {
   onExportExcel?: () => void;
   onBackupFile?: () => void;
   onRestoreFile?: () => void;
+  onOpenHelp?: () => void;
 }
 
 /** One place for backup, security and account. */
@@ -33,7 +34,8 @@ export default function SettingsScreen({
   onRestore,
   onExportExcel,
   onBackupFile,
-  onRestoreFile
+  onRestoreFile,
+  onOpenHelp
 }: Props) {
   const [section, setSection] = useState<Section>("backup");
 
@@ -42,6 +44,17 @@ export default function SettingsScreen({
 
   return (
     <div className="settings-screen">
+      {onOpenHelp && (
+        <button type="button" className="help-settings-card" onClick={onOpenHelp}>
+          <HelpCircle size={20} />
+          <span>
+            <strong>Help &amp; Tutorials</strong>
+            <small>Step-by-step guides for every part of MaxLedger</small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+
       <div
         className="st-tabs"
         role="group"
