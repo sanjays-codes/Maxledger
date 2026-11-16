@@ -7,6 +7,7 @@ import WelcomeScreen from "./components/WelcomeScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
+import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/firebase";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
@@ -72,6 +73,12 @@ function Root() {
     }
   }
 
+  // Start Tutorial closes the welcome screen, then opens the first lesson.
+  function startTutorial() {
+    dismissWelcome();
+    requestHelp(INTRO_TUTORIAL_ID);
+  }
+
   if (checking) {
     return <main className="app-shell"><h2>Checking sign-in...</h2></main>;
   }
@@ -93,6 +100,8 @@ function Root() {
           email={user.email || ""}
           isNewAccount={isNewAccount}
           onContinue={dismissWelcome}
+          onStartTutorial={startTutorial}
+          onSkip={dismissWelcome}
         />
       )}
     </>
