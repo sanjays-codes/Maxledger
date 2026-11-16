@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HELP_CATEGORIES, HELP_TUTORIALS } from "./helpContent";
 import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "./helpNav";
+import { searchTutorials } from "./helpSearch";
 
 describe("help content integrity", () => {
   it("has unique category ids", () => {
@@ -53,5 +54,31 @@ describe("help navigation", () => {
     expect(only?.total).toBe(tutorialsInCategory("getting-started").length);
     expect(only?.prev).toBeNull();
     expect(tutorialPosition("missing")).toBeNull();
+  });
+});
+
+describe("phase 3 content", () => {
+  it("covers the first three sections", () => {
+    expect(tutorialsInCategory("getting-started")).toHaveLength(3);
+    expect(tutorialsInCategory("income-expenses")).toHaveLength(5);
+    expect(tutorialsInCategory("pending-payments")).toHaveLength(4);
+  });
+
+  it("links Previous and Next across a section", () => {
+    const first = tutorialPosition("add-income");
+    const last = tutorialPosition("search-filter-transactions");
+
+    expect(first?.prev).toBeNull();
+    expect(first?.next?.id).toBe("add-expense");
+    expect(last?.next).toBeNull();
+    expect(last?.prev?.id).toBe("edit-delete-transaction");
+    expect(last?.total).toBe(5);
+  });
+
+  it("finds tutorials by what people would type", () => {
+    expect(searchTutorials("partial").map(item => item.id)).toContain("pending-record");
+    expect(searchTutorials("receipt").map(item => item.id)).toContain("pending-history-receipts");
+    expect(searchTutorials("undo").map(item => item.id)).toContain("edit-delete-transaction");
+    expect(searchTutorials("customise").map(item => item.id)).toContain("customise-dashboard");
   });
 });
