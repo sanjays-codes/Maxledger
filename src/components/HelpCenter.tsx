@@ -21,6 +21,7 @@ import {
 import { useBackClose } from "../hooks/useBackClose";
 import { HELP_CATEGORIES } from "../services/helpContent";
 import { findCategory, findTutorial, tutorialPosition, tutorialsInCategory } from "../services/helpNav";
+import { INTRO_TUTORIAL_ID } from "../services/helpLaunch";
 import { searchCategories, searchTutorials } from "../services/helpSearch";
 import type { HelpIconName } from "../services/helpTypes";
 
@@ -43,8 +44,12 @@ type View =
   | { kind: "tutorial"; tutorialId: string; fromSearch: boolean };
 
 /** Help Center foundation: categories, a tutorial list and a tutorial reader. */
-export default function HelpCenter() {
-  const [view, setView] = useState<View>({ kind: "home" });
+export default function HelpCenter({ startTutorialId }: { startTutorialId?: string }) {
+  const [view, setView] = useState<View>(() =>
+    startTutorialId && findTutorial(startTutorialId)
+      ? { kind: "tutorial", tutorialId: startTutorialId, fromSearch: false }
+      : { kind: "home" }
+  );
   const [query, setQuery] = useState("");
 
   const tutorial = view.kind === "tutorial" ? findTutorial(view.tutorialId) : undefined;
@@ -271,28 +276,42 @@ export default function HelpCenter() {
           )}
         </div>
       ) : (
-        <div className="help-cards">
-          {HELP_CATEGORIES.map(item => {
-            const Icon = ICONS[item.icon];
-            const count = tutorialsInCategory(item.id).length;
+        <>
+          <button
+            type="button"
+            className="help-tour"
+            onClick={() => openTutorial(INTRO_TUTORIAL_ID, { fromSearch: false })}
+          >
+            <Rocket size={20} />
+            <span>
+              <strong>New here? Take the intro tour</strong>
+              <small>Start with the basics, then use Next to move through.</small>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+          <div className="help-cards">
+            {HELP_CATEGORIES.map(item => {
+              const Icon = ICONS[item.icon];
+              const count = tutorialsInCategory(item.id).length;
 
-            return (
-              <button
-                type="button"
-                key={item.id}
-                className="help-card"
-                onClick={() => setView({ kind: "category", categoryId: item.id })}
-              >
-                <span className="help-card-icon">
-                  <Icon size={20} />
-                </span>
-                <strong>{item.title}</strong>
-                <small>{item.summary}</small>
-                <em>{count === 0 ? "Coming soon" : `${count} ${count === 1 ? "guide" : "guides"}`}</em>
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="help-card"
+                  onClick={() => setView({ kind: "category", categoryId: item.id })}
+                >
+                  <span className="help-card-icon">
+                    <Icon size={20} />
+                  </span>
+                  <strong>{item.title}</strong>
+                  <small>{item.summary}</small>
+                  <em>{count === 0 ? "Coming soon" : `${count} ${count === 1 ? "guide" : "guides"}`}</em>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
     </section>
   );
