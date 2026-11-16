@@ -12,7 +12,7 @@ import {
   Wallet, Clock, Plus, Eye, EyeOff,
   LayoutDashboard, ArrowDownLeft, ArrowUpRight, Trash2,
   Search, X, Tags, BarChart3, Settings, Users,
-  Cloud, CloudOff, RefreshCw, AlertTriangle, SlidersHorizontal
+  Cloud, CloudOff, RefreshCw, AlertTriangle, SlidersHorizontal, HelpCircle
 } from "lucide-react";
 
 import EmptyState from "./components/EmptyState";
@@ -38,6 +38,7 @@ import {
 import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
+import HelpCenter from "./components/HelpCenter";
 import BackupReminder from "./components/BackupReminder";
 import FilterChips from "./components/FilterChips";
 import { RANGE_PRESETS, presetForRange, rangeForPreset, type RangePreset } from "./services/dateRanges";
@@ -109,7 +110,8 @@ type Tab =
   | "distribution"
   | "budgets"
   | "categories"
-  | "settings";
+  | "settings"
+  | "help";
 
 const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
   { id: "home", label: "Home", Icon: LayoutDashboard },
@@ -1047,6 +1049,16 @@ export default function App() {
           )}
 
           <button
+            type="button"
+            className="icon-button"
+            onClick={() => setActiveTab("help")}
+            aria-label="Help and tutorials"
+            title="Help and tutorials"
+          >
+            <HelpCircle />
+          </button>
+
+          <button
             className="icon-button"
             onClick={() => setBalanceVisible(value => !value)}
             aria-label={balanceVisible ? "Hide balance" : "Show balance"}
@@ -1631,6 +1643,7 @@ export default function App() {
 
           <SettingsScreen
             data={data}
+            onOpenHelp={() => setActiveTab("help")}
             onExportExcel={() => void exportFullDataExcel(data)}
             onBackupFile={() => exportBackup(data)}
             onRestoreFile={() => backupInputRef.current?.click()}
@@ -1652,6 +1665,8 @@ export default function App() {
           />
         </section>
       )}
+
+      {activeTab === "help" && <HelpCenter />}
 
       </ErrorBoundary>
 
