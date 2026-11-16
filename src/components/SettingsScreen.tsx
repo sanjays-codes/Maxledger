@@ -5,6 +5,7 @@ import BackupManager from "./BackupManager";
 import SecuritySettings from "./SecuritySettings";
 import StorageUsage from "./StorageUsage";
 import PaymentReminderSettings from "./PaymentReminderSettings";
+import RecurringReminderSettings from "./RecurringReminderSettings";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
 import "../styles/settings.css";
@@ -71,7 +72,18 @@ export default function SettingsScreen({
           onRestoreFile={onRestoreFile}
         />
       )}
-      {section === "reminders" && <PaymentReminderSettings payments={data.pendingPayments} />}
+      {section === "reminders" && (
+        <>
+          <PaymentReminderSettings
+            payments={data.pendingPayments}
+            recurring={data.recurringEntries ?? []}
+          />
+          <RecurringReminderSettings
+            recurring={data.recurringEntries ?? []}
+            payments={data.pendingPayments}
+          />
+        </>
+      )}
       {section === "security" && <SecuritySettings />}
       {section === "account" && <AccountSettings currentData={data} />}
     </div>
