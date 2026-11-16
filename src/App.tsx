@@ -31,6 +31,7 @@ import BudgetManager, { type Budget } from "./components/BudgetManager";
 import RecurringEntries from "./components/RecurringEntries";
 import {
   confirmOccurrence,
+  dueForConfirmation,
   generateAutomatic,
   skipOccurrence
 } from "./services/recurringGenerate";
@@ -267,18 +268,21 @@ export default function App() {
   useEffect(() => {
     if (!loaded) return;
 
-    void syncPaymentReminders(data.pendingPayments);
+    void syncPaymentReminders(data.pendingPayments, data.recurringEntries ?? []);
 
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        void syncPaymentReminders(dataRef.current.pendingPayments);
+        void syncPaymentReminders(
+          dataRef.current.pendingPayments,
+          dataRef.current.recurringEntries ?? []
+        );
       }
     };
 
     document.addEventListener("visibilitychange", onVisible);
 
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [data.pendingPayments, loaded]);
+  }, [data.pendingPayments, data.recurringEntries, loaded]);
 
   // Tapping a reminder opens the Pending tab.
   useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
@@ -997,6 +1001,9 @@ export default function App() {
 
   const linkedLock = Boolean(editingTransaction?.paymentId);
 
+  // Recurring entries waiting for the person to add or skip them.
+  const recurringDueCount = dueForConfirmation(data.recurringEntries, today()).length;
+
   if (!loaded) {
     return (
       <main className="app-shell" aria-busy="true">
@@ -1664,6 +1671,17 @@ export default function App() {
           >
             <Icon />
             <span>{label}</span>
+            {id === "budgets" && recurringDueCount > 0 && (
+              <span
+                className="nav-badge"
+                role="img"
+                aria-label={`${recurringDueCount} recurring ${
+                  recurringDueCount === 1 ? "entry" : "entries"
+                } waiting`}
+              >
+                {recurringDueCount > 9 ? "9+" : recurringDueCount}
+              </span>
+            )}
           </button>
         ))}
       </nav>
