@@ -29,6 +29,11 @@ import PendingPayments from "./components/PendingPayments";
 import CategoryManager from "./components/CategoryManager";
 import BudgetManager, { type Budget } from "./components/BudgetManager";
 import RecurringEntries from "./components/RecurringEntries";
+import {
+  confirmOccurrence,
+  generateAutomatic,
+  skipOccurrence
+} from "./services/recurringGenerate";
 import Analytics from "./components/Analytics";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
@@ -842,6 +847,19 @@ export default function App() {
     }));
   }
 
+  function handleRecurringConfirm(entryId: string, dueDate: string) {
+    const now = Date.now();
+
+    setData(current => confirmOccurrence(current, entryId, dueDate, now));
+    showToast("Transaction added", 1800);
+  }
+
+  function handleRecurringSkip(entryId: string, dueDate: string) {
+    const now = Date.now();
+
+    setData(current => skipOccurrence(current, entryId, dueDate, now));
+  }
+
   function handleDashboardPreferences(preferences: DashboardPreferences) {
     setData(current => ({ ...current, dashboardPreferences: preferences }));
   }
@@ -939,6 +957,39 @@ export default function App() {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [showForm, editingId]);
+
+  // Creates the transactions for automatic recurring entries that are due.
+  // It runs when the data first loads, when recurring entries change, and when
+  // the app comes back to the front (a new day may have started). Running it
+  // again never creates a duplicate: each occurrence has a fixed id.
+  useEffect(() => {
+    if (!loaded) return;
+
+    const run = () => {
+      const now = Date.now();
+      const { created } = generateAutomatic(dataRef.current, today(), now);
+
+      if (created === 0) return;
+
+      setData(current => generateAutomatic(current, today(), now).data);
+      showToast(
+        created === 1
+          ? "Added 1 recurring transaction"
+          : `Added ${created} recurring transactions`,
+        4000
+      );
+    };
+
+    run();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") run();
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loaded, data.recurringEntries]);
 
   const editingTransaction = data.transactions.find(
     item => item.id === editingId
@@ -1409,6 +1460,7 @@ export default function App() {
                               {item.type === "income" && item.paymentDate && (
                                 <span>Paid {item.paymentDate}</span>
                               )}
+                              {item.recurringId && <span>Recurring</span>}
                             </span>
                           </span>
 
@@ -1506,6 +1558,8 @@ export default function App() {
             categories={data.categories}
             accounts={data.accounts}
             onChange={handleRecurringChange}
+            onConfirm={handleRecurringConfirm}
+            onSkip={handleRecurringSkip}
           />
         </section>
       )}
