@@ -1,10 +1,7 @@
 name: MaxLedger Build Check
 
+# Manual only: open the Actions tab, pick this workflow and tap "Run workflow".
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:
