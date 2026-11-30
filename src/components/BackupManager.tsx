@@ -1,11 +1,10 @@
-
 import { useEffect, useState } from "react";
 import {
   auth,
   createCloudBackup,
   getCloudBackups,
   restoreCloudBackup
-} from "../services/firebase";
+} from "../services/supabase";
 import type { AppData } from "../types";
 import {
   Cloud, CloudDownload, RefreshCw, ShieldCheck,
@@ -35,7 +34,7 @@ type Props = {
   onRestoreFile?: () => void;
 };
 
-/** Firestore timestamps have toDate(); older records may hold a string or number. */
+/** Cloud dates arrive as ISO text; older records may hold a number or a Date. */
 function toDateValue(value: unknown): Date | null {
   if (!value) return null;
 
