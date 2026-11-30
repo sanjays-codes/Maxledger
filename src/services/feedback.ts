@@ -1,6 +1,5 @@
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { Capacitor } from "@capacitor/core";
-import { auth, db } from "./firebase";
+import { auth, supabase } from "./supabase";
 import {
   FEEDBACK_COOLDOWN_MS,
   cleanFeedbackText,
@@ -19,9 +18,9 @@ export function feedbackWaitSeconds(): number {
 }
 
 /**
- * Sends a problem report to the "feedback" collection in Firestore.
+ * Sends a problem report to the "feedback" table in Supabase.
  * It is write-only for the app: nobody can read reports back from the phone.
- * Read them in the Firebase console. Throws an Error with a message that is
+ * Read them in the Supabase dashboard (Table Editor > feedback). Throws an Error with a message that is
  * safe to show to the person.
  */
 export async function sendFeedback(type: FeedbackType, text: string): Promise<void> {
@@ -40,14 +39,16 @@ export async function sendFeedback(type: FeedbackType, text: string): Promise<vo
     throw new Error("You are offline. Connect to the internet and try again.");
   }
 
-  const send = addDoc(collection(db, "feedback"), {
-    uid: user.uid,
-    email: user.email ?? "",
-    type,
-    message: cleanFeedbackText(text),
-    platform: Capacitor.getPlatform(),
-    createdAt: serverTimestamp()
-  });
+  const send = (async () => {
+    const { error } = await supabase.from("feedback").insert({
+      email: user.email ?? "",
+      type,
+      message: cleanFeedbackText(text),
+      platform: Capacitor.getPlatform()
+    });
+
+    if (error) throw new Error(error.message);
+  })();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
 
