@@ -1,6 +1,6 @@
 import { Preferences } from "@capacitor/preferences";
 import { localKeysForUser } from "./accountKeys";
-import { deleteAccountAndCloudData } from "./firebase";
+import { deleteAccountAndCloudData } from "./supabase";
 
 /** Removes this account's data stored on the device. */
 export async function wipeLocalDataForUser(uid: string): Promise<void> {
