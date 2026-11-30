@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -8,7 +7,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
-import { auth, onAuthStateChanged } from "./services/firebase";
+import { auth, onAuthStateChanged } from "./services/supabase";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
