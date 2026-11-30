@@ -1,6 +1,5 @@
-
 import { useState } from "react";
-import { signInWithGoogle } from "../services/firebase";
+import { signInWithGoogle } from "../services/supabase";
 
 export default function GoogleAuth() {
   const [loading, setLoading] = useState(false);
