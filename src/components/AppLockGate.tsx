@@ -10,7 +10,7 @@ import {
 import { shouldLock } from "../services/appLockMath";
 import { authenticateBiometric } from "../services/biometric";
 import { confirmAction } from "../services/confirm";
-import { logout } from "../services/firebase";
+import { logout } from "../services/supabase";
 import "../styles/app-lock.css";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
