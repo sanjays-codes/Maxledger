@@ -1,4 +1,3 @@
-
 import { Preferences } from "@capacitor/preferences";
 import type { AppData } from "../types";
 import { showToast } from "./toast";
@@ -16,9 +15,8 @@ import {
   getCloudData,
   saveCloudData,
   saveCloudDataMerged,
-  createAutomaticCloudBackup,
-  migrateLegacyBackups
-} from "./firebase";
+  createAutomaticCloudBackup
+} from "./supabase";
 
 const CLOUD_SIZE_WARNING_BYTES = 800_000;
 const AUTO_BACKUP_MIN_INTERVAL_MS = 15 * 60 * 1000;
@@ -152,29 +150,6 @@ async function writeLocalData(data: AppData): Promise<void> {
   }
 }
 
-/** Old cloud backups are converted once per account on this phone. */
-async function convertOldBackupsOnce(uid: string): Promise<void> {
-  const key = `maxledger_backups_converted_v1_${uid}`;
-
-  try {
-    if (localStorage.getItem(key)) return;
-  } catch {
-    // Storage unavailable: try the conversion anyway. It is safe to repeat.
-  }
-
-  try {
-    await migrateLegacyBackups(uid);
-
-    try {
-      localStorage.setItem(key, "1");
-    } catch {
-      // Not remembered, so it is checked again next time. Harmless.
-    }
-  } catch (error) {
-    console.warn("Old cloud backups were not converted yet:", error);
-  }
-}
-
 export async function loadData(): Promise<AppData> {
   const localData = await readLocalData();
   const user = auth.currentUser;
@@ -205,9 +180,6 @@ export async function loadData(): Promise<AppData> {
     );
 
     await writeLocalData(result.merged);
-
-    // Best effort, in the background. It never delays or blocks loading.
-    void convertOldBackupsOnce(user.uid);
 
     return result.merged;
   } catch (error) {
