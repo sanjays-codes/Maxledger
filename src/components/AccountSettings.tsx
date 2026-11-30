@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogOut, Trash2 } from "lucide-react";
-import { auth, logout } from "../services/firebase";
+import { auth, logout } from "../services/supabase";
 import { confirmAction } from "../services/confirm";
 import { deleteAccountPermanently } from "../services/accountDeletion";
 import type { AppData } from "../types";
