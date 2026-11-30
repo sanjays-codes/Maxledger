@@ -1,5 +1,5 @@
 import { Preferences } from "@capacitor/preferences";
-import { auth } from "./firebase";
+import { auth } from "./supabase";
 import type { AppData } from "../types";
 
 /**
