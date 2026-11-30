@@ -1,5 +1,5 @@
 import { Preferences } from "@capacitor/preferences";
-import { auth } from "./firebase";
+import { auth } from "./supabase";
 import { HELP_TUTORIALS } from "./helpContent";
 import { EMPTY_PROGRESS, sanitizeProgress, type HelpProgress } from "./helpProgressMath";
 
