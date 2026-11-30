@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import { auth } from "./firebase";
+import { auth } from "./supabase";
 import type { PendingPayment, RecurringEntry } from "../types";
 import { buildReminderPlan, MAX_REMINDERS, type PlannedReminder } from "./reminderPlan";
 import { buildRecurringReminderPlan, type DaysBefore } from "./recurringReminders";
