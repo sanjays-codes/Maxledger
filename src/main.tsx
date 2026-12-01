@@ -24,6 +24,7 @@ import "./styles/settings-polish.css";
 import "./styles/recurring.css";
 import "./styles/help.css";
 import "./styles/welcome-polish.css";
+import "./styles/emoji-polish.css";
 
 void startCrashReporting();
 
