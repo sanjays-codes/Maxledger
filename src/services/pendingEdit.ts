@@ -10,10 +10,18 @@ export interface PendingPaymentEdit {
   expectedDate: string;
   /** An empty string means no event date. */
   eventAttendedDate: string;
+  /** Where it took place. Left out keeps the current value; empty clears it. */
+  location?: string;
+  /** Time in, "HH:MM". Left out keeps the current value; empty clears it. */
+  inTime?: string;
+  /** Time out, "HH:MM". Left out keeps the current value; empty clears it. */
+  outTime?: string;
   /** Income category. Left out or empty keeps the current category. */
   category?: string;
   notes: string;
 }
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Why an edit cannot be saved, or null when it is fine. */
 export function pendingEditProblem(
@@ -39,6 +47,9 @@ export function pendingEditProblem(
   if (edit.eventAttendedDate && !isValidIsoDate(edit.eventAttendedDate)) {
     return "Enter a valid event date.";
   }
+
+  if (edit.inTime && !TIME_PATTERN.test(edit.inTime)) return "Enter a valid in time.";
+  if (edit.outTime && !TIME_PATTERN.test(edit.outTime)) return "Enter a valid out time.";
 
   return null;
 }
@@ -68,12 +79,20 @@ export function applyPendingEdit(
   const category = edit.category?.trim() || payment.category;
   const categoryChanged = category !== payment.category;
 
+  const location =
+    edit.location === undefined ? payment.location : edit.location.trim() || undefined;
+  const inTime = edit.inTime === undefined ? payment.inTime : edit.inTime || undefined;
+  const outTime = edit.outTime === undefined ? payment.outTime : edit.outTime || undefined;
+
   const updated: PendingPayment = {
     ...payment,
     customerName,
     expectedAmount,
     expectedDate: edit.expectedDate,
     eventAttendedDate,
+    location,
+    inTime,
+    outTime,
     category,
     notes: edit.notes.trim(),
     updatedAt: now
