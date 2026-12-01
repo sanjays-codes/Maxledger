@@ -1,0 +1,111 @@
+/*
+  MaxLedger motion utilities (Phase 1).
+  New class names only (prefix mx-). Nothing animates until a component adds
+  one of these classes. Rules: transform and opacity only, 120 to 320 ms, no
+  looping, never delay a save, delete, pay or undo. Reduced motion turns
+  every one of them off, and because no class hides content before it
+  animates, the element is simply shown in its final state.
+*/
+
+@keyframes mx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mx-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mx-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mx-sheet {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mx-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.mx-fade-in {
+  animation: mx-fade var(--duration) var(--ease-out) both;
+}
+
+.mx-rise-in {
+  animation: mx-rise var(--duration-slow) var(--ease-out) both;
+}
+
+.mx-pop-in {
+  animation: mx-pop var(--duration) var(--ease-out) both;
+}
+
+.mx-sheet-in {
+  animation: mx-sheet var(--duration-slow) var(--ease-out) both;
+}
+
+/* Progress fills: grow from the left. Set the width as usual. */
+.mx-grow-x {
+  transform-origin: left center;
+  animation: mx-grow var(--duration-slow) var(--ease-out) both;
+}
+
+/*
+  Stagger: put .mx-stagger on a parent and .mx-rise-in (or another entrance
+  class) on the children. Capped at 6 so long lists never wait to appear.
+*/
+.mx-stagger > :nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.mx-stagger > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.mx-stagger > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.mx-stagger > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.mx-stagger > :nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+
+/* Cards that can be tapped or clicked. The lift only applies with a mouse. */
+.mx-card-press {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.mx-card-press:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  .mx-card-lift {
+    transition:
+      transform var(--duration) var(--ease-out),
+      box-shadow var(--duration) var(--ease-out);
+  }
+
+  .mx-card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-fade-in,
+  .mx-rise-in,
+  .mx-pop-in,
+  .mx-sheet-in,
+  .mx-grow-x {
+    animation: none;
+  }
+
+  .mx-stagger > * {
+    animation-delay: 0ms;
+  }
+
+  .mx-card-press,
+  .mx-card-lift {
+    transition: none;
+  }
+
+  .mx-card-press:active,
+  .mx-card-lift:hover {
+    transform: none;
+  }
+}
