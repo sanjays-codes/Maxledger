@@ -2,6 +2,7 @@ import "../styles/cash-distribution-premium.css";
 import "../styles/cash-distribution-polish.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Tag, Users } from "lucide-react";
+import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
 import { useBackClose } from "../hooks/useBackClose";
 import {
@@ -45,6 +46,7 @@ import {
   statusLabel,
   type PaymentFilter,
 } from "../services/distributionMath";
+import { emojiFor, labelWithEmoji } from "../services/emoji";
 import { formatDate, formatTime12, money, today } from "../services/format";
 import {
   computePeriodRange,
@@ -135,10 +137,12 @@ export default function CashDistribution({
   const [exportMemberId, setExportMemberId] = useState("");
 
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryEmoji, setNewCategoryEmoji] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
   const [editingCategoryId, setEditingCategoryId] =
     useState<string | null>(null);
   const [categoryEditName, setCategoryEditName] = useState("");
+  const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
   const [eventSort, setEventSort] = useState("newest");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
@@ -234,6 +238,9 @@ export default function CashDistribution({
     () => categoryNames(eventCategories),
     [eventCategories]
   );
+
+  // The category name with its emoji, for dropdowns. The saved value stays the plain name.
+  const categoryLabel = (name: string) => labelWithEmoji(name, eventCategories);
 
   const activeFilters: { key: string; label: string; clear: () => void }[] = [];
 
@@ -604,10 +611,20 @@ export default function CashDistribution({
     const now = Date.now();
 
     onCategoriesChange(
-      [...eventCategories, { id: makeId(), name, createdAt: now, updatedAt: now }],
+      [
+        ...eventCategories,
+        {
+          id: makeId(),
+          name,
+          emoji: newCategoryEmoji || undefined,
+          createdAt: now,
+          updatedAt: now
+        }
+      ],
       distributions
     );
     setNewCategoryName("");
+    setNewCategoryEmoji("");
   }
 
   function saveCategoryEdit(id: string) {
@@ -631,7 +648,7 @@ export default function CashDistribution({
 
     onCategoriesChange(
       eventCategories.map((item) =>
-        item.id === id ? { ...item, name, updatedAt: now } : item
+        item.id === id ? { ...item, name, emoji: categoryEditEmoji, updatedAt: now } : item
       ),
       renameCategoryOnEvents(distributions, current.name, name, now)
     );
@@ -642,6 +659,7 @@ export default function CashDistribution({
 
     setEditingCategoryId(null);
     setCategoryEditName("");
+    setCategoryEditEmoji("");
   }
 
   async function deleteCategory(id: string) {
@@ -1714,7 +1732,7 @@ export default function CashDistribution({
                 >
                   <option value="">No category</option>
                   {categoryChoices.map((name) => (
-                    <option key={name} value={name}>{name}</option>
+                    <option key={name} value={name}>{categoryLabel(name)}</option>
                   ))}
                   <option value={CUSTOM_OPTION}>+ Custom category…</option>
                 </select>
@@ -1965,7 +1983,7 @@ export default function CashDistribution({
             <option value="all">All categories</option>
             {categoryChoices.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {categoryLabel(name)}
               </option>
             ))}
             <option value={NO_CATEGORY}>No category</option>
@@ -2046,7 +2064,11 @@ export default function CashDistribution({
 
                       <div className="cash-event-meta">
                         <span>{formatDate(event.eventAttendedDate)}</span>
-                        {event.category && <span>🏷 {event.category}</span>}
+                        {event.category && (
+                          <span>
+                            {emojiFor(event.category, eventCategories) || "🏷"} {event.category}
+                          </span>
+                        )}
                         {event.location && <span>📍 {event.location}</span>}
                         {event.inTime && <span>In: {formatTime12(event.inTime)}</span>}
                         {event.outTime && <span>Out: {formatTime12(event.outTime)}</span>}
@@ -2276,7 +2298,7 @@ export default function CashDistribution({
                 <option value="">Select category</option>
                 {categoryChoices.map((name) => (
                   <option key={name} value={name}>
-                    {name}
+                    {categoryLabel(name)}
                   </option>
                 ))}
                 <option value={NO_CATEGORY}>No category</option>
@@ -2799,6 +2821,12 @@ export default function CashDistribution({
               Add
             </button>
           </div>
+
+          <EmojiPicker
+            value={newCategoryEmoji}
+            onChange={setNewCategoryEmoji}
+            label="Emoji (optional)"
+          />
         </div>
 
         <div className="cash-field" style={{ marginBottom: 12 }}>
@@ -2830,6 +2858,11 @@ export default function CashDistribution({
                         maxLength={MAX_CATEGORY_LENGTH}
                         onChange={(e) => setCategoryEditName(e.target.value)}
                       />
+                      <EmojiPicker
+                        value={categoryEditEmoji}
+                        onChange={setCategoryEditEmoji}
+                        label="Emoji"
+                      />
                       <div className="cash-actions">
                         <button
                           className="cash-button cash-button-primary"
@@ -2848,7 +2881,7 @@ export default function CashDistribution({
                   ) : (
                     <>
                       <strong>
-                        {item.name}{" "}
+                        {categoryLabel(item.name)}{" "}
                         <span className="cash-muted">
                           ({used} event{used === 1 ? "" : "s"})
                         </span>
@@ -2859,6 +2892,7 @@ export default function CashDistribution({
                           onClick={() => {
                             setEditingCategoryId(item.id);
                             setCategoryEditName(item.name);
+                            setCategoryEditEmoji(emojiFor(item.name, eventCategories));
                           }}
                         >
                           Edit
@@ -3016,4 +3050,3 @@ export default function CashDistribution({
     </div>
   );
 }
-      
