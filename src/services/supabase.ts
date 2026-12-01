@@ -33,6 +33,7 @@ export interface AppUser {
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
+  emailVerified: boolean;
   metadata: { creationTime?: string; lastSignInTime?: string };
 }
 
@@ -73,6 +74,7 @@ function toAppUser(user: User): AppUser {
     email: user.email ?? null,
     displayName: asText(meta.full_name) ?? asText(meta.name),
     photoURL: asText(meta.avatar_url) ?? asText(meta.picture),
+    emailVerified: Boolean(user.email_confirmed_at),
     metadata: {
       creationTime: created,
       lastSignInTime: sameMoment ? created : last
