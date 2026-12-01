@@ -87,3 +87,16 @@ grant select, insert, delete on public.ledger_backups to authenticated;
 grant insert on public.feedback to authenticated;
 
 create index if not exists feedback_user_id_idx on public.feedback (user_id);
+
+-- Keep-alive: a tiny read the scheduled GitHub job calls so a free project is
+-- not paused for inactivity. Returns only the server time.
+create or replace function public.ping()
+returns timestamptz
+language sql
+stable
+security invoker
+set search_path = ''
+as $$ select now() $$;
+
+revoke all on function public.ping() from public;
+grant execute on function public.ping() to anon, authenticated;
