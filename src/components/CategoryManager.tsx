@@ -1,9 +1,10 @@
-
 import { useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, X, Check, Tags, TrendingUp, TrendingDown, FolderOpen, Search } from "lucide-react";
 import type { Budget, Category, Transaction } from "../types";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
+import { emojiFor } from "../services/emoji";
+import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
 
 interface Props {
@@ -31,9 +32,11 @@ export default function CategoryManager({
   const [showForm, setShowForm] = useState(false);
   const colors = ["#91A86B", "#6D9CC8", "#A18BC4", "#C69A62", "#C77F78", "#6EAAA0", "#B4A56B", "#8995A5"];
   const [color, setColor] = useState(colors[0]);
+  const [emoji, setEmoji] = useState("");
 
   function resetForm() {
     setName("");
+    setEmoji("");
     setEditingId(null);
     setType(view);
     setShowForm(false);
@@ -43,6 +46,7 @@ export default function CategoryManager({
   function openAddForm() {
     setEditingId(null);
     setName("");
+    setEmoji("");
     setType(view);
     setColor(colors[categories.length % colors.length]);
     setShowForm(true);
@@ -104,7 +108,7 @@ export default function CategoryManager({
       const now = Date.now();
 
       const updatedCategories = categories.map(c =>
-        c.id === editingId ? { ...c, name: cleanName, type, color, updatedAt: now } : c
+        c.id === editingId ? { ...c, name: cleanName, type, color, emoji, updatedAt: now } : c
       );
 
       const updatedTransactions = transactions.map(t =>
@@ -131,6 +135,7 @@ export default function CategoryManager({
         type,
         color,
         icon: "circle",
+        emoji: emoji || undefined,
         updatedAt: Date.now()
       };
 
@@ -145,6 +150,7 @@ export default function CategoryManager({
     setName(category.name);
     setType(category.type);
     setColor(category.color || colors[0]);
+    setEmoji(emojiFor(category.name, categories, category.type));
     setShowForm(true);
 
     requestAnimationFrame(() => {
@@ -303,6 +309,8 @@ export default function CategoryManager({
             </button>
           </div>
 
+          <EmojiPicker value={emoji} onChange={setEmoji} label="Emoji (optional)" />
+
           <span className="cm-label" id="category-color-label">Colour</span>
           <div className="cm-swatches" role="group" aria-labelledby="category-color-label">
             {swatches.map(swatch => (
@@ -333,13 +341,18 @@ export default function CategoryManager({
         <div className="cm-list">
           {items.map(category => {
             const used = usage[`${category.type}:${category.name}`] || 0;
+            const categoryEmoji = emojiFor(category.name, categories, category.type);
 
             return (
               <article className="cm-row" key={category.id}>
-                <span
-                  className="cm-dot"
-                  style={{ background: category.color || "#91A86B" }}
-                />
+                {categoryEmoji ? (
+                  <span className="emoji-badge" aria-hidden="true">{categoryEmoji}</span>
+                ) : (
+                  <span
+                    className="cm-dot"
+                    style={{ background: category.color || "#91A86B" }}
+                  />
+                )}
                 <div className="cm-info">
                   <strong>{category.name}</strong>
                   <span>
