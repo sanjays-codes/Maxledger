@@ -16,6 +16,7 @@ import type {
   Transaction,
   UpiAccount
 } from "../types";
+import { readEmoji } from "./emoji";
 import { formatDateTime12 } from "./format";
 import { decodeLedger } from "./ledgerFormat";
 import { afterGenerating } from "./recurrence";
@@ -272,6 +273,9 @@ function makePaymentChecker(issues: Collector) {
       eventAttendedDate: isIsoDate(item.eventAttendedDate)
         ? item.eventAttendedDate
         : undefined,
+      location: optString(item.location),
+      inTime: optString(item.inTime),
+      outTime: optString(item.outTime),
       status: item.status as PaymentStatus,
       receipts: checkReceipts(item.receipts, issues, item.customerName),
       category: optString(item.category),
@@ -295,6 +299,7 @@ function checkCategory(item: Obj): Category | string {
     type: item.type,
     color: typeof item.color === "string" ? item.color : "#94a3b8",
     icon: typeof item.icon === "string" ? item.icon : "circle-help",
+    emoji: readEmoji(item.emoji),
     updatedAt: finiteNumber(item.updatedAt) ? item.updatedAt : undefined
   };
 }
@@ -373,6 +378,7 @@ function checkEventCategory(item: Obj, now: number): EventCategory | string {
   return {
     id: item.id,
     name: item.name.trim().slice(0, 40),
+    emoji: readEmoji(item.emoji),
     createdAt: created,
     updatedAt: timestampOr(item.updatedAt, created)
   };
