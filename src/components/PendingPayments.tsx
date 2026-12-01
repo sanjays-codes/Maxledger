@@ -1,4 +1,3 @@
-
 import { useRef, useState, type FormEvent } from "react";
 import {
   Plus,
@@ -11,11 +10,14 @@ import {
   FileText,
   Download,
   CalendarDays,
-  AlertTriangle
+  AlertTriangle,
+  MapPin,
+  Clock
 } from "lucide-react";
 import type { Category, PendingPayment, PaymentReceipt } from "../types";
 import { confirmAction } from "../services/confirm";
-import { formatDate, today } from "../services/format";
+import { labelWithEmoji } from "../services/emoji";
+import { formatDate, formatTime12, today } from "../services/format";
 import { sumMoney } from "../services/money";
 import { pendingEditProblem, type PendingPaymentEdit } from "../services/pendingEdit";
 import { exportPendingReceiptPdf } from "../services/pendingReceipt";
@@ -156,6 +158,9 @@ export default function PendingPayments({
       ? [...incomeCategoryNames, payment.category]
       : incomeCategoryNames;
 
+  // The category name with its emoji, for dropdowns and cards. The saved value stays the plain name.
+  const categoryLabel = (name: string) => labelWithEmoji(name, categories, "income");
+
   const remaining = remainingAmount;
   const getStatus = (payment: PendingPayment) => pendingStatusKey(payment);
 
@@ -172,6 +177,9 @@ export default function PendingPayments({
     const expectedAmount = parseMoney(form.get("expectedAmount"));
     const expectedDate = String(form.get("expectedDate") || "");
     const eventAttendedDate = String(form.get("eventAttendedDate") || "");
+    const location = String(form.get("location") || "").trim();
+    const inTime = String(form.get("inTime") || "");
+    const outTime = String(form.get("outTime") || "");
     const notes = String(form.get("notes") || "").trim();
     const category = pickCategory(String(form.get("category") || ""));
 
@@ -201,6 +209,9 @@ export default function PendingPayments({
       expectedAmount,
       expectedDate,
       eventAttendedDate: eventAttendedDate || undefined,
+      location: location || undefined,
+      inTime: inTime || undefined,
+      outTime: outTime || undefined,
       category,
       status: "pending",
       receipts: [],
@@ -279,6 +290,9 @@ export default function PendingPayments({
       expectedAmount: parseMoney(form.get("expectedAmount")) ?? 0,
       expectedDate: String(form.get("expectedDate") || ""),
       eventAttendedDate: String(form.get("eventAttendedDate") || ""),
+      location: String(form.get("location") || "").trim(),
+      inTime: String(form.get("inTime") || ""),
+      outTime: String(form.get("outTime") || ""),
       category: String(form.get("category") || "").trim(),
       notes: String(form.get("notes") || "").trim()
     };
@@ -357,6 +371,7 @@ export default function PendingPayments({
   const matchesSearch = (payment: PendingPayment) =>
     !query ||
     payment.customerName.toLowerCase().includes(query) ||
+    (payment.location || "").toLowerCase().includes(query) ||
     (payment.notes || "").toLowerCase().includes(query) ||
     String(payment.expectedAmount).includes(query);
 
@@ -471,11 +486,27 @@ export default function PendingPayments({
           <label htmlFor="pending-expected-receiving-date-optional">Expected receiving date (optional)</label>
           <input id="pending-expected-receiving-date-optional" name="expectedDate" type="date" />
 
+          <label htmlFor="pending-location">Location (optional)</label>
+          <input id="pending-location" name="location" maxLength={120}
+            placeholder="Event location" />
+
+          <div className="form-two-col">
+            <div>
+              <label htmlFor="pending-in-time">In time</label>
+              <input id="pending-in-time" name="inTime" type="time" />
+            </div>
+
+            <div>
+              <label htmlFor="pending-out-time">Out time</label>
+              <input id="pending-out-time" name="outTime" type="time" />
+            </div>
+          </div>
+
           <label htmlFor="pending-income-category-new">Income category</label>
           <select id="pending-income-category-new" name="category"
             defaultValue={DEFAULT_INCOME_CATEGORY}>
             {incomeCategoryNames.map(name => (
-              <option key={name} value={name}>{name}</option>
+              <option key={name} value={name}>{categoryLabel(name)}</option>
             ))}
           </select>
 
@@ -497,7 +528,7 @@ export default function PendingPayments({
         <input aria-label="Search pending payments"
           value={search}
           onChange={event => setSearch(event.target.value)}
-          placeholder="Search customer, notes or amount"
+          placeholder="Search customer, location, notes or amount"
         />
         {search && (
           <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
@@ -608,11 +639,27 @@ export default function PendingPayments({
                   {payment.eventAttendedDate && (
                     <p className="pp-meta">Event: {formatDate(payment.eventAttendedDate)}</p>
                   )}
+                  {payment.location && (
+                    <p className="pp-meta">
+                      <MapPin size={12} aria-hidden="true" /> {payment.location}
+                    </p>
+                  )}
+                  {(payment.inTime || payment.outTime) && (
+                    <p className="pp-meta">
+                      <Clock size={12} aria-hidden="true" />{" "}
+                      {[
+                        payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
+                        payment.outTime ? `Out ${formatTime12(payment.outTime)}` : ""
+                      ].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                 </div>
                 <span className={`payment-status ${status}`}>{statusLabels[status]}</span>
               </div>
 
-              <p className="pp-category">{payment.category || DEFAULT_INCOME_CATEGORY}</p>
+              <p className="pp-category">
+                {categoryLabel(payment.category || DEFAULT_INCOME_CATEGORY)}
+              </p>
 
               {payment.notes && <p className="pp-notes">{payment.notes}</p>}
 
@@ -731,7 +778,7 @@ export default function PendingPayments({
                   <select id="pending-income-category" name="category"
                     defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
                     {categoryOptionsFor(payment).map(name => (
-                      <option key={name} value={name}>{name}</option>
+                      <option key={name} value={name}>{categoryLabel(name)}</option>
                     ))}
                   </select>
 
@@ -780,11 +827,29 @@ export default function PendingPayments({
                   <input id="pending-edit-expected-date" name="expectedDate" type="date"
                     defaultValue={payment.expectedDate || ""} />
 
+                  <label htmlFor="pending-edit-location">Location (optional)</label>
+                  <input id="pending-edit-location" name="location" maxLength={120}
+                    defaultValue={payment.location || ""} placeholder="Event location" />
+
+                  <div className="form-two-col">
+                    <div>
+                      <label htmlFor="pending-edit-in-time">In time</label>
+                      <input id="pending-edit-in-time" name="inTime" type="time"
+                        defaultValue={payment.inTime || ""} />
+                    </div>
+
+                    <div>
+                      <label htmlFor="pending-edit-out-time">Out time</label>
+                      <input id="pending-edit-out-time" name="outTime" type="time"
+                        defaultValue={payment.outTime || ""} />
+                    </div>
+                  </div>
+
                   <label htmlFor="pending-edit-category">Income category</label>
                   <select id="pending-edit-category" name="category"
                     defaultValue={payment.category || DEFAULT_INCOME_CATEGORY}>
                     {categoryOptionsFor(payment).map(name => (
-                      <option key={name} value={name}>{name}</option>
+                      <option key={name} value={name}>{categoryLabel(name)}</option>
                     ))}
                   </select>
 
