@@ -1,4 +1,3 @@
-
 export type TransactionType = "income" | "expense";
 
 export interface Transaction {
@@ -93,6 +92,12 @@ export interface PendingPayment {
   /** Optional. An empty string means no expected date was set. */
   expectedDate: string;
   eventAttendedDate?: string;
+  /** Where the event or work took place. */
+  location?: string;
+  /** Time in, 24-hour "HH:MM". */
+  inTime?: string;
+  /** Time out, 24-hour "HH:MM". */
+  outTime?: string;
   /** Income category the money is filed under. Missing means "Pending payment". */
   category?: string;
   status: PaymentStatus;
@@ -108,6 +113,8 @@ export interface Category {
   type: TransactionType;
   color: string;
   icon: string;
+  /** Emoji shown beside the name. Missing means the built-in one, if any. */
+  emoji?: string;
   updatedAt?: number;
 }
 
@@ -138,6 +145,8 @@ export interface TeamMember {
 export interface EventCategory {
   id: string;
   name: string;
+  /** Emoji shown beside the name. Missing means the built-in one, if any. */
+  emoji?: string;
   createdAt: number;
   updatedAt: number;
 }
