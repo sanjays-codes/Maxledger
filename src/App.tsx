@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -21,6 +20,7 @@ import Skeleton from "./components/Skeleton";
 
 import { loadData, saveData } from "./services/storage";
 import { ensureEventCategories } from "./services/eventCategories";
+import { labelWithEmoji } from "./services/emoji";
 import type {
   AppData, Transaction, PendingPayment, PaymentReceipt, TransactionType,
   DashboardPreferences, CashDistribution as DistributionRecord, RecurringEntry
@@ -1112,6 +1112,7 @@ export default function App() {
             expenses={expenses}
             transactions={data.transactions}
             pendingPayments={data.pendingPayments}
+            categories={data.categories}
             money={money}
             preferences={data.dashboardPreferences}
             onPreferencesChange={handleDashboardPreferences}
@@ -1237,13 +1238,17 @@ export default function App() {
                         category => category.name === editingTransaction.category
                       ) && (
                         <option value={editingTransaction.category}>
-                          {editingTransaction.category}
+                          {labelWithEmoji(
+                            editingTransaction.category,
+                            data.categories,
+                            editingTransaction.type
+                          )}
                         </option>
                       )}
 
                     {availableCategories.map(category => (
                       <option key={category.id} value={category.name}>
-                        {category.name}
+                        {labelWithEmoji(category.name, data.categories, category.type)}
                       </option>
                     ))}
                   </select>
@@ -1345,7 +1350,7 @@ export default function App() {
                     .sort()
                     .map(category => (
                       <option key={category} value={category}>
-                        {category}
+                        {labelWithEmoji(category, data.categories)}
                       </option>
                     ))}
                 </select>
@@ -1489,7 +1494,9 @@ export default function App() {
                           <span className="tx-body">
                             <span className="tx-title">{item.title}</span>
                             <span className="tx-meta">
-                              <span className="tx-cat">{item.category}</span>
+                              <span className="tx-cat">
+                                {labelWithEmoji(item.category, data.categories, item.type)}
+                              </span>
                               {item.type === "income" && item.eventAttendedDate && (
                                 <span>Event {item.eventAttendedDate}</span>
                               )}
