@@ -11,6 +11,8 @@ import { auth, onAuthStateChanged } from "./services/supabase";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
+import "./styles/typography.css";
+import "./styles/motion.css";
 import "./styles.css";
 import "./styles/premium-ui.css";
 import "./styles/ux-upgrade.css";
