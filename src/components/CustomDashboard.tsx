@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import {
   Settings2,
@@ -53,7 +53,9 @@ const DEFAULTS: Preferences = {
   order: ["balance", "recent", "pending"],
   visible: {
     balance: true,
-    recent: true,
+    // The Transactions list sits right below the dashboard, so this widget
+    // repeats it. It stays available under Customise for anyone who wants it.
+    recent: false,
     pending: true
   },
   sizes: {
@@ -111,6 +113,65 @@ const LABELS: Record<WidgetId, string> = {
   pending: "Pending payments"
 };
 
+const HINTS: Partial<Record<WidgetId, string>> = {
+  recent: "Same entries as the Transactions list below"
+};
+
+// The entrance and the count-up play once per app session, so switching
+// tabs and coming back never replays them (it is the most visited screen).
+let entrancePlayed = false;
+let countUpPlayed = false;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+/**
+ * Counts a number up to its target. The first time in a session it runs from
+ * zero (700 ms); later changes run from the value on screen (300 ms), so a
+ * new entry never makes the balance jump back. The real value is always what
+ * is shown at the end. Reduced motion shows the real value immediately.
+ */
+function useCountUp(target: number): number {
+  const reduced = prefersReducedMotion() || !Number.isFinite(target);
+  const [shown, setShown] = useState(() =>
+    countUpPlayed || reduced ? target : 0
+  );
+  const shownRef = useRef(shown);
+
+  useEffect(() => {
+    if (reduced) return;
+
+    const from = shownRef.current;
+    if (from === target) return;
+
+    const duration = countUpPlayed ? 300 : 700;
+    const start = performance.now();
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = t >= 1 ? target : Math.round(from + (target - from) * eased);
+
+      shownRef.current = next;
+      setShown(next);
+
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else countUpPlayed = true;
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduced]);
+
+  return reduced ? target : shown;
+}
+
 export default function CustomDashboard({
   balance,
   income,
@@ -131,6 +192,20 @@ export default function CustomDashboard({
 
   const [editing, setEditing] = useState(false);
   const [dragged, setDragged] = useState<WidgetId | null>(null);
+  const [entering, setEntering] = useState(
+    () => !entrancePlayed && !prefersReducedMotion()
+  );
+  const heroBalance = useCountUp(balance);
+
+  // Remove the entrance classes once they have played, so a widget that is
+  // moved in the DOM while reordering does not animate again.
+  useEffect(() => {
+    if (!entering) return;
+
+    entrancePlayed = true;
+    const timer = window.setTimeout(() => setEntering(false), 700);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
 
   // The phone's Back button leaves customise mode.
   useBackClose(editing, () => setEditing(false));
@@ -260,7 +335,7 @@ export default function CustomDashboard({
     return (
       <section
         key={id}
-        className={`premium-dashboard-widget premium-widget-${id} ${size}`}
+        className={`premium-dashboard-widget premium-widget-${id} ${size}${entering ? " mx-rise-in" : ""}`}
         draggable={editing}
         onDragStart={() => setDragged(id)}
         onDragOver={event => event.preventDefault()}
@@ -287,17 +362,15 @@ export default function CustomDashboard({
                 <span className="premium-icon-box">
                   <Wallet size={19} />
                 </span>
-                <div>
-                  <span className="premium-label">TOTAL BALANCE</span>
-                  <span className="premium-caption">Your financial overview</span>
-                </div>
+                <span className="premium-label">TOTAL BALANCE</span>
               </div>
-
-              <span className="premium-live-dot" />
             </div>
 
-            <h2 className="premium-balance-amount">
-              {money(balance)}
+            <h2
+              className={`premium-balance-amount${balance < 0 ? " negative" : ""}`}
+              aria-label={money(balance)}
+            >
+              <span aria-hidden="true">{money(heroBalance)}</span>
             </h2>
 
             <span
@@ -345,7 +418,10 @@ export default function CustomDashboard({
                   aria-label={`${spentShare}% of this month's income spent`}
                 >
                   <span
-                    className={spentShare >= 90 ? "hot" : ""}
+                    className={[
+                      spentShare >= 90 ? "hot" : "",
+                      entering ? "mx-grow-x" : ""
+                    ].join(" ").trim()}
                     style={{ width: `${spentShare}%` }}
                   />
                 </div>
@@ -518,7 +594,12 @@ export default function CustomDashboard({
           {preferences.order.map(id => (
             <div className="premium-editor-row" key={id}>
               <GripVertical size={16} />
-              <span>{LABELS[id]}</span>
+              <span>
+                {LABELS[id]}
+                {HINTS[id] && (
+                  <small className="premium-editor-hint">{HINTS[id]}</small>
+                )}
+              </span>
 
               <button
                 type="button"
@@ -542,7 +623,9 @@ export default function CustomDashboard({
         </div>
       )}
 
-      <div className="premium-dashboard-grid">
+      <div
+        className={`premium-dashboard-grid${entering ? " mx-stagger" : ""}`}
+      >
         {preferences.order.map(renderWidget)}
       </div>
     </div>
