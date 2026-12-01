@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import {
@@ -19,10 +18,12 @@ import {
   Minus
 } from "lucide-react";
 import type {
+  Category,
   Transaction,
   PendingPayment,
   DashboardPreferences
 } from "../types";
+import { labelWithEmoji } from "../services/emoji";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -33,6 +34,8 @@ interface Props {
   expenses: number;
   transactions: Transaction[];
   pendingPayments: PendingPayment[];
+  /** Used to show each category's emoji. Optional. */
+  categories?: Category[];
   money: (amount: number) => string;
   preferences?: DashboardPreferences;
   onPreferencesChange: (next: DashboardPreferences) => void;
@@ -114,6 +117,7 @@ export default function CustomDashboard({
   expenses,
   transactions,
   pendingPayments,
+  categories = [],
   money,
   preferences: savedPreferences,
   onPreferencesChange,
@@ -406,7 +410,7 @@ export default function CustomDashboard({
 
                     <div className="premium-transaction-details">
                       <strong>{item.title}</strong>
-                      <span>{item.category} · {item.date}</span>
+                      <span>{labelWithEmoji(item.category, categories, item.type)} · {item.date}</span>
                     </div>
 
                     <div className={`premium-transaction-amount ${item.type}`}>
