@@ -81,12 +81,16 @@ async function runStream(
  * Turns a ledger into the value to store in the `data` field.
  * Always returns a map. Falls back to plain storage when the ledger is small,
  * when CompressionStream is unavailable, or when compressing does not help.
+ * Pass 0 as `plainBelowBytes` to compress whatever the size (used for backups).
  */
-export async function packLedger(data: unknown): Promise<unknown> {
+export async function packLedger(
+  data: unknown,
+  plainBelowBytes = PLAIN_STORAGE_MAX_BYTES
+): Promise<unknown> {
   const json = JSON.stringify(data) ?? "null";
   const raw = new TextEncoder().encode(json);
 
-  if (raw.length < PLAIN_STORAGE_MAX_BYTES) return data;
+  if (raw.length < plainBelowBytes) return data;
   if (typeof CompressionStream === "undefined") return data;
 
   try {
