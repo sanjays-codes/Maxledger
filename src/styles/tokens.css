@@ -38,3 +38,90 @@
   /* Touch */
   --tap-min: 44px;
 }
+
+/*
+  Design system foundations (Phase 1). ADDITIVE ONLY: nothing above this
+  line was changed, so no existing screen looks different. New screens and
+  the polish phases build on these names.
+
+  Surface ladder (low to high): --bg, --surface, --surface-2, --surface-3.
+  Use --text-subtle only on those four surfaces (contrast 4.8:1 or more).
+  Green is for the primary action and positive money only. Never rely on
+  colour alone: pair red and green amounts with a sign or arrow.
+
+  Legacy palettes (--cash-*, --cp-*, --premium-shadow) still hold their own
+  values on purpose. They move onto these tokens screen by screen in later
+  phases, because their current values are not identical to the core ones.
+
+  Breakpoints (custom properties cannot be used inside @media, so these are
+  documented here): 360 and 380 small phones, 430 large phones, 720 tablet,
+  1024 desktop.
+*/
+:root {
+  /* Surfaces and lines */
+  --surface-3: #1b2822;
+  --border-subtle: rgba(151, 177, 160, 0.08);
+  --border-strong: rgba(151, 177, 160, 0.28);
+
+  /* Text */
+  --text-subtle: #84948a;
+  --on-green: #04140c;
+
+  /* Status tints (backgrounds for chips, bars and banners) */
+  --green-soft: rgba(66, 223, 152, 0.14);
+  --green-line: rgba(66, 223, 152, 0.32);
+  --green-strong: #2fc983;
+  --red-soft: rgba(255, 137, 130, 0.14);
+  --red-line: rgba(255, 137, 130, 0.32);
+  --amber-soft: rgba(245, 185, 74, 0.14);
+  --amber-line: rgba(245, 185, 74, 0.32);
+  --blue-soft: rgba(106, 167, 255, 0.14);
+
+  /* Focus */
+  --ring: rgba(66, 223, 152, 0.7);
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Shape and elevation */
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.42);
+
+  /* Type scale (rem, so it follows the phone's font size setting) */
+  --text-display: clamp(1.875rem, 1.45rem + 2vw, 2.5rem);
+  --text-title: 1.375rem;
+  --text-section: 1.0625rem;
+  --text-body: 0.9375rem;
+  --text-label: 0.8125rem;
+  --text-caption: 0.75rem;
+
+  --leading-display: 1.1;
+  --leading-title: 1.25;
+  --leading-body: 1.5;
+  --leading-tight: 1.3;
+
+  --tracking-display: -0.03em;
+  --tracking-title: -0.02em;
+  --tracking-tight: -0.01em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Motion. Transform and opacity only. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-slow: 320ms;
+  --stagger: 45ms;
+}
