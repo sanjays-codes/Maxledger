@@ -304,6 +304,9 @@ export function pendingPaymentSheets(
         "Remaining",
         "Expected Date",
         "Event Attended Date",
+        "Location",
+        "In Time",
+        "Out Time",
         "Status",
         "Notes"
       ],
@@ -317,6 +320,9 @@ export function pendingPaymentSheets(
           Math.max(0, subMoney(payment.expectedAmount, received)),
           payment.expectedDate,
           payment.eventAttendedDate || "",
+          payment.location || "",
+          formatTime12(payment.inTime),
+          formatTime12(payment.outTime),
           pendingStatus(payment),
           payment.notes || ""
         ];
