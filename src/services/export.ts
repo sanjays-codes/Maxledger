@@ -1,8 +1,8 @@
-
 import type { PendingPayment, Transaction } from "../types";
 import { PENDING_STATUS_LABELS, pendingStatusKey, receivedTotal, remainingAmount } from "./pendingMath";
 import { saveFileToDevice } from "./files";
 import { showError, showToast } from "./toast";
+import { formatTime12 } from "./format";
 
 type CsvCell = string | number | null | undefined;
 
@@ -99,6 +99,9 @@ export async function exportPendingPaymentsCSV(
       "Remaining",
       "Expected Date",
       "Event Attended Date",
+      "Location",
+      "In Time",
+      "Out Time",
       "Status",
       "Notes"
     ];
@@ -110,6 +113,9 @@ export async function exportPendingPaymentsCSV(
       remainingAmount(payment),
       payment.expectedDate || "",
       payment.eventAttendedDate || "",
+      payment.location || "",
+      formatTime12(payment.inTime),
+      formatTime12(payment.outTime),
       PENDING_STATUS_LABELS[pendingStatusKey(payment)],
       payment.notes || ""
     ]);
