@@ -305,9 +305,15 @@ const CLOUD_LIMIT_BYTES = 1_000_000;
  * that will actually be stored. The limit applies after compression.
  */
 async function prepareForCloud(
-  data: unknown
+  data: unknown,
+  options: { compress?: boolean } = {}
 ): Promise<{ stored: unknown; bytes: number }> {
-  const stored = await packLedger(encodeLedger(removeUndefined(data)));
+  // Backups are always compressed (about half the space). The live ledger stays
+  // plain until it is large, so it remains easy to inspect.
+  const stored = await packLedger(
+    encodeLedger(removeUndefined(data)),
+    options.compress ? 0 : undefined
+  );
   const bytes = storedBytes(stored);
 
   if (bytes > CLOUD_LIMIT_BYTES) {
@@ -455,17 +461,28 @@ function stableStringify(value: unknown): string {
   );
 }
 
+/** Newest backups kept per person, for each of manual and automatic. */
+const KEEP_BACKUPS_PER_KIND = 5;
+
 async function trimCloudBackups(id: string) {
   const { data, error } = await supabase
     .from("ledger_backups")
-    .select("id")
+    .select("id, kind")
     .eq("user_id", id)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(500);
 
   if (error) throw new Error(error.message);
 
-  const oldIds = (data ?? []).slice(30).map(item => item.id as string);
+  const seen = { manual: 0, automatic: 0 };
+  const oldIds: string[] = [];
+
+  for (const item of data ?? []) {
+    const kind = item.kind === "automatic" ? "automatic" : "manual";
+    seen[kind] += 1;
+
+    if (seen[kind] > KEEP_BACKUPS_PER_KIND) oldIds.push(item.id as string);
+  }
 
   if (oldIds.length === 0) return;
 
@@ -479,7 +496,7 @@ async function trimCloudBackups(id: string) {
 
 export async function createCloudBackup(_userId: string, data: unknown) {
   const id = await cloudUserId();
-  const { stored } = await prepareForCloud(data);
+  const { stored } = await prepareForCloud(data, { compress: true });
 
   const { error } = await supabase
     .from("ledger_backups")
@@ -511,6 +528,8 @@ async function runAutomaticCloudBackup(data: unknown) {
         stableStringify(encodeLedger(removeUndefined(data))) ===
         stableStringify(latestData)
       ) {
+        // Nothing new to save, but still apply the keep-5 rule to old backups.
+        await trimCloudBackups(id);
         return false;
       }
     } catch {
@@ -519,7 +538,7 @@ async function runAutomaticCloudBackup(data: unknown) {
     }
   }
 
-  const { stored } = await prepareForCloud(data);
+  const { stored } = await prepareForCloud(data, { compress: true });
 
   const { error: insertError } = await supabase
     .from("ledger_backups")
@@ -676,10 +695,17 @@ async function importOldCloud(cloud: LegacyCloud): Promise<void> {
     }
   }
 
+  // Only the newest few per kind are copied (the list is already newest first).
+  const copied = { manual: 0, automatic: 0 };
+
   for (const item of cloud.backups) {
+    copied[item.kind] += 1;
+    if (copied[item.kind] > KEEP_BACKUPS_PER_KIND) continue;
+
     try {
       const { stored } = await prepareForCloud(
-        await readStoredLedger(item.stored)
+        await readStoredLedger(item.stored),
+        { compress: true }
       );
 
       const { error } = await supabase.from("ledger_backups").upsert(
