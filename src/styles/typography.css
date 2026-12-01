@@ -1,0 +1,93 @@
+/*
+  MaxLedger typography utilities (Phase 1).
+  New class names only: no element or existing class is restyled here, so
+  adding this file changes nothing until a component uses a class.
+  Sizes come from the scale in tokens.css. Nothing is smaller than 12px.
+*/
+
+.t-display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  font-weight: var(--weight-bold);
+}
+
+.t-title {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
+  font-weight: var(--weight-semibold);
+}
+
+.t-section {
+  font-size: var(--text-section);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-semibold);
+}
+
+.t-body {
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-regular);
+}
+
+.t-label {
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+
+.t-caption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-regular);
+  color: var(--text-subtle);
+}
+
+/*
+  Money. Every rupee figure should use .money so digits keep a fixed width
+  and columns of amounts line up. Add a size class for hero and small
+  figures, and .money-in / .money-out for colour (always with a sign or
+  arrow beside it, never colour alone).
+*/
+.money {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+
+.money-display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  font-weight: var(--weight-bold);
+}
+
+.money-lg {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-semibold);
+}
+
+.money-sm {
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-semibold);
+}
+
+.money-in {
+  color: var(--green);
+}
+
+.money-out {
+  color: var(--red);
+}
+
+/* The rupee sign and the paise: quieter than the main digits. */
+.money-dim {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+}
