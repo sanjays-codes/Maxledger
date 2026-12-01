@@ -5,6 +5,15 @@
 
 .app-shell .premium-dashboard-heading h2 { font-size: 22px; margin: 3px 0 0; }
 
+/* Widgets use the core tokens (Phase 2). */
+.app-shell .premium-dashboard-widget {
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+.app-shell .premium-label { color: var(--muted); }
+.app-shell .premium-customise-button { min-height: var(--tap-min); }
+
 .app-shell .premium-widget-balance {
   border-color: rgba(66, 223, 152, 0.28);
   background:
@@ -14,13 +23,17 @@
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
 }
 
+/* Hierarchy: the balance is the one big thing. Everything else is smaller. */
 .app-shell .premium-balance-amount {
   margin: 14px 0 10px;
   font-size: clamp(32px, 10vw, 40px);
-  font-weight: 800;
-  letter-spacing: -1.4px;
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums;
 }
+/* A negative balance is red, and the minus sign still shows. */
+.app-shell .premium-balance-amount.negative { color: var(--red); }
 
 .premium-month-chip {
   display: inline-flex;
@@ -32,8 +45,8 @@
   font-size: 12px;
   font-weight: 700;
 }
-.premium-month-chip.up { color: var(--green); background: rgba(66, 223, 152, 0.12); }
-.premium-month-chip.down { color: var(--red); background: rgba(255, 137, 130, 0.12); }
+.premium-month-chip.up { color: var(--green); background: var(--green-soft); }
+.premium-month-chip.down { color: var(--red); background: var(--red-soft); }
 
 .app-shell .premium-balance-stats {
   display: grid;
@@ -44,14 +57,20 @@
 .app-shell .premium-stat {
   min-width: 0;
   padding: 11px 12px;
-  border: 1px solid rgba(151, 177, 160, 0.12);
-  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   background: rgba(7, 11, 9, 0.45);
+}
+.app-shell .premium-stat-label {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
 }
 .app-shell .premium-stat strong {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -105,13 +124,37 @@
   font-size: 14px;
   touch-action: manipulation;
 }
-.premium-quick-actions .quick-income { color: #07140d; background: var(--green); }
+.premium-quick-actions .quick-income { color: var(--on-green); background: var(--green); }
 .premium-quick-actions .quick-expense {
   color: var(--red);
-  background: rgba(255, 137, 130, 0.12);
-  border: 1px solid rgba(255, 137, 130, 0.3);
+  background: var(--red-soft);
+  border: 1px solid var(--red-line);
+}
+.premium-quick-actions button {
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 .premium-quick-actions button:active { transform: scale(0.97); }
+
+/* Pending widget: the amount owed leads, the rows are quieter. */
+.app-shell .premium-pending-amount {
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .premium-pending-row strong { font-variant-numeric: tabular-nums; }
+
+/* Customise mode: bigger touch targets, and a hint under a widget name. */
+.app-shell .premium-editor-row button,
+.app-shell .premium-widget-edit-bar button {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+.premium-editor-hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+}
 
 /* ---------- Section heading + Add ---------- */
 .home-section-head {
@@ -396,5 +439,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .premium-month-bar span { transition: none; }
+  .premium-month-bar span,
+  .premium-quick-actions button { transition: none; }
+  .premium-quick-actions button:active { transform: none; }
 }
