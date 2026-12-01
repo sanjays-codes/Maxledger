@@ -77,3 +77,13 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Table permissions for signed-in users (row level security still limits rows).
+grant usage on schema public to authenticated;
+revoke all on public.ledgers, public.ledger_backups, public.feedback from anon;
+revoke all on public.ledgers, public.ledger_backups, public.feedback from authenticated;
+grant select, insert, update, delete on public.ledgers to authenticated;
+grant select, insert, delete on public.ledger_backups to authenticated;
+grant insert on public.feedback to authenticated;
+
+create index if not exists feedback_user_id_idx on public.feedback (user_id);
