@@ -113,7 +113,7 @@ textarea:focus-visible {
   border-radius: 14px;
 
   color: #dce9df;
-  background: linear-gradient(145deg, #17221b, var(--surface));
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
   border: 1px solid var(--border);
 }
 
@@ -244,7 +244,7 @@ textarea:focus-visible {
   border: 1px solid var(--border);
   border-radius: 19px;
 
-  background: linear-gradient(145deg, #131d17, #0e1511);
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
 
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.17);
 }
@@ -492,7 +492,7 @@ textarea:focus-visible {
   border: 1px solid rgba(151, 177, 160, 0.14);
   border-radius: 15px;
 
-  background: linear-gradient(145deg, #17221b, var(--surface));
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
 }
 
 .category-card:hover,
@@ -558,7 +558,7 @@ textarea:focus-visible {
 }
 
 .cash-page .cash-panel {
-  background: linear-gradient(145deg, #131d17, #0e1511);
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
   border-radius: 19px;
 }
 
@@ -744,7 +744,7 @@ textarea:focus-visible {
   border-radius: 20px;
   border: 1px solid rgba(130, 165, 145, 0.14);
   background:
-    linear-gradient(145deg, var(--surface-2), #0e1511);
+    linear-gradient(145deg, var(--surface-2), var(--surface));
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
   overflow: hidden;
 }
@@ -976,7 +976,7 @@ textarea:focus-visible {
   overflow: hidden;
   border: 1px solid #202b24;
   border-radius: 20px;
-  background: linear-gradient(145deg, #121914, #0d120f);
+  background: linear-gradient(145deg, var(--surface), #0d120f);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.13);
 }
 
@@ -984,7 +984,7 @@ textarea:focus-visible {
   border: 1px solid rgba(72, 220, 145, 0.3);
   background:
     radial-gradient(ellipse at 90% 0%, rgba(47, 190, 119, 0.18), transparent 48%),
-    linear-gradient(145deg, #14251b, #0e1511 75%);
+    linear-gradient(145deg, #14251b, var(--surface) 75%);
 }
 
 .premium-balance-card,
@@ -1511,7 +1511,7 @@ textarea:focus-visible {
   border: 1px solid #202e25;
   border-radius: 15px;
   background:
-    linear-gradient(145deg, #151e18, #101511);
+    linear-gradient(145deg, var(--surface-2), var(--surface));
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.1);
 }
 
@@ -1616,7 +1616,7 @@ textarea:focus-visible {
   padding: 19px;
   border: 1px solid #202e25;
   border-radius: 18px;
-  background: linear-gradient(145deg, #131a15, #0e130f);
+  background: linear-gradient(145deg, var(--surface), #0e130f);
 }
 
 .analytics-page .export-panel h3 {
@@ -1679,7 +1679,7 @@ textarea:focus-visible {
   border-radius: 24px !important;
   background:
     radial-gradient(ellipse at top right, rgba(53, 209, 138, 0.08), transparent 45%),
-    linear-gradient(155deg, #151e18, #0b100d 70%) !important;
+    linear-gradient(155deg, var(--surface-2), #0b100d 70%) !important;
   box-shadow:
     0 28px 90px rgba(0, 0, 0, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.025) inset !important;
@@ -1839,7 +1839,7 @@ textarea:focus-visible {
   padding: 20px;
   border: 1px solid rgba(66, 223, 152, 0.18);
   border-radius: 20px;
-  background: linear-gradient(145deg, #12241b, #0e1612);
+  background: linear-gradient(145deg, #12241b, var(--surface));
 }
 
 .budget-page .pending-summary > div {
@@ -1877,7 +1877,7 @@ textarea:focus-visible {
   padding: 16px;
   border: 1px solid rgba(151, 177, 160, 0.14);
   border-radius: 18px;
-  background: linear-gradient(145deg, #17221b, var(--surface));
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
 }
 
 .budget-page .budget-month-picker > svg {
@@ -1925,7 +1925,7 @@ textarea:focus-visible {
   padding: 20px;
   border: 1px solid rgba(66, 223, 152, 0.18);
   border-radius: 20px;
-  background: linear-gradient(145deg, #12241b, #0e1612);
+  background: linear-gradient(145deg, #12241b, var(--surface));
 }
 
 .pending-module .pending-summary span {
@@ -2022,7 +2022,7 @@ textarea:focus-visible {
 
 .pending-page .cash-section {
   border-color: rgba(184, 204, 190, 0.1) !important;
-  background: linear-gradient(145deg, #111a14, #0b100d) !important;
+  background: linear-gradient(145deg, var(--surface), #0b100d) !important;
 }
 
 .pending-page .cash-section.cash-report-shell {
