@@ -37,6 +37,7 @@ import { dueForConfirmation } from "../services/recurringGenerate";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
+import { isReducedMotion } from "../services/motionPref";
 
 interface Props {
   entries: RecurringEntry[];
@@ -249,7 +250,7 @@ export default function RecurringEntries({
     setShowForm(true);
 
     requestAnimationFrame(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = isReducedMotion();
 
       document
         .getElementById("recurring-form")
