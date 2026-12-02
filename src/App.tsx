@@ -1178,7 +1178,7 @@ export default function App() {
               className="home-add-button"
               onClick={openAddForm}
             >
-              <Plus size={17} /> Add
+              <Plus size={18} strokeWidth={1.5} /> Add
             </button>
           </section>
 
@@ -1198,7 +1198,7 @@ export default function App() {
                   onClick={closeForm}
                   aria-label="Close form"
                 >
-                  <X size={18} />
+                  <X size={18} strokeWidth={1.5} />
                 </button>
               </div>
 
@@ -1231,7 +1231,7 @@ export default function App() {
                   disabled={linkedLock}
                   onClick={() => changeFormType("income")}
                 >
-                  <ArrowDownLeft size={16} /> Income
+                  <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
                 </button>
                 <button
                   type="button"
@@ -1240,7 +1240,7 @@ export default function App() {
                   disabled={linkedLock}
                   onClick={() => changeFormType("expense")}
                 >
-                  <ArrowUpRight size={16} /> Expense
+                  <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
                 </button>
               </div>
 
@@ -1341,7 +1341,7 @@ export default function App() {
 
           <div className="home-search-row">
             <div className="home-search">
-              <Search size={18} />
+              <Search size={18} strokeWidth={1.5} />
               <input aria-label="Search transactions"
                 value={search}
                 onChange={event => setSearch(event.target.value)}
@@ -1354,7 +1354,7 @@ export default function App() {
                   aria-label="Clear search"
                   onClick={() => setSearch("")}
                 >
-                  <X size={15} />
+                  <X size={18} strokeWidth={1.5} />
                 </button>
               )}
             </div>
@@ -1368,7 +1368,7 @@ export default function App() {
               aria-label="Filters"
               onClick={() => setShowFilters(value => !value)}
             >
-              <SlidersHorizontal size={18} />
+              <SlidersHorizontal size={18} strokeWidth={1.5} />
               {activeFilterCount > 0 && (
                 <span className="home-filter-badge">{activeFilterCount}</span>
               )}
@@ -1457,7 +1457,7 @@ export default function App() {
                   className="home-clear-filters"
                   onClick={clearTransactionFilters}
                 >
-                  <X size={14} /> Clear all filters
+                  <X size={18} strokeWidth={1.5} /> Clear all filters
                 </button>
               )}
             </div>
@@ -1603,7 +1603,7 @@ export default function App() {
       {activeTab === "pending" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>PAYMENTS</p>
+            <p>Payments</p>
             <h2>Pending payments</h2>
           </section>
 
@@ -1632,7 +1632,7 @@ export default function App() {
       {activeTab === "categories" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>SETTINGS</p>
+            <p>Settings</p>
             <h2>Categories</h2>
           </section>
 
@@ -1648,7 +1648,7 @@ export default function App() {
       {activeTab === "budgets" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>FINANCIAL PLANNING</p>
+            <p>Financial planning</p>
             <h2>Budgets</h2>
           </section>
 
@@ -1687,7 +1687,7 @@ export default function App() {
       {activeTab === "distribution" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>TEAM PAYMENTS</p>
+            <p>Team payments</p>
             <h2>Cash distribution</h2>
           </section>
 
@@ -1730,7 +1730,7 @@ export default function App() {
       {activeTab === "settings" && (
         <section className="pending-page">
           <section className="welcome">
-            <p>SETTINGS</p>
+            <p>Settings</p>
             <h2>Settings</h2>
           </section>
 
