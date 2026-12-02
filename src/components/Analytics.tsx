@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useCountUp } from "../hooks/useCountUp";
+import { useMotion } from "../services/motionPref";
 import {
   ResponsiveContainer,
   BarChart,
@@ -10,8 +12,7 @@ import {
   Pie,
   Cell,
   Legend,
-  CartesianGrid,
-  LabelList
+  CartesianGrid
 } from "recharts";
 import {
   BarChart3,
@@ -46,16 +47,38 @@ interface Props {
 
 type ReportMode = "monthly" | "yearly" | "custom";
 
+// Chart colours. SVG attributes cannot read CSS variables, so the values from
+// tokens.css are repeated here. Green and red keep one meaning: income and
+// expenses. The category colours avoid both, and every slice also has a name
+// and a percentage in the list, so colour is never the only signal.
+const CHART = {
+  income: "#42df98",
+  expense: "#ff8982",
+  grid: "rgba(237, 242, 239, 0.08)",
+  axis: "#8a9690",
+  tooltipBg: "#171b19",
+  tooltipBorder: "rgba(237, 242, 239, 0.2)",
+  text: "#edf2ef",
+  surface: "#111413"
+};
+
 const COLORS = [
-  "#34d399",
   "#60a5fa",
   "#a78bfa",
   "#fbbf24",
   "#fb923c",
   "#f472b6",
   "#38bdf8",
-  "#c084fc"
+  "#c084fc",
+  "#a3aea8"
 ];
+
+const TOOLTIP_STYLE = {
+  background: CHART.tooltipBg,
+  border: `1px solid ${CHART.tooltipBorder}`,
+  borderRadius: 10,
+  color: CHART.text
+};
 
 const currency = (amount: number) =>
   `₹${amount.toLocaleString("en-IN", {
@@ -375,6 +398,17 @@ export default function Analytics({
 
   const isCurrentMonth = selectedMonth >= monthKey(currentDate);
 
+  // Display only: the exact figures are what the screen shows when it stops.
+  const { reduced } = useMotion();
+  const shownSavings = useCountUp(savings, "analytics-savings");
+  const shownIncome = useCountUp(totalIncome, "analytics-income");
+  const shownExpenses = useCountUp(totalExpenses, "analytics-expenses");
+  const chartMotion = {
+    isAnimationActive: !reduced,
+    animationDuration: 600,
+    animationEasing: "ease-out" as const
+  };
+
   return (
     <section className="analytics-page">
       <div className="welcome">
@@ -419,7 +453,7 @@ export default function Analytics({
               aria-label="Previous month"
               onClick={() => shiftMonth(-1)}
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={18} strokeWidth={1.5} />
             </button>
 
             <label className="analytics-date-control">
@@ -437,7 +471,7 @@ export default function Analytics({
               disabled={isCurrentMonth}
               onClick={() => shiftMonth(1)}
             >
-              <ChevronRight size={20} />
+              <ChevronRight size={18} strokeWidth={1.5} />
             </button>
           </div>
         )}
@@ -484,7 +518,7 @@ export default function Analytics({
 
         <details className="an-export">
           <summary>
-            <Download size={16} aria-hidden="true" /> Export report
+            <Download size={18} strokeWidth={1.5} aria-hidden="true" /> Export report
             <span>{canExport ? `${exportRows.length} rows` : "Nothing to export"}</span>
           </summary>
 
@@ -520,7 +554,7 @@ export default function Analytics({
               onClick={exportPDF}
               disabled={!canExport}
             >
-              <Download size={15} aria-hidden="true" /> PDF
+              <Download size={18} strokeWidth={1.5} aria-hidden="true" /> PDF
             </button>
             <button
               type="button"
@@ -528,7 +562,7 @@ export default function Analytics({
               onClick={exportExcel}
               disabled={!canExport}
             >
-              <Download size={15} aria-hidden="true" /> Excel
+              <Download size={18} strokeWidth={1.5} aria-hidden="true" /> Excel
             </button>
             <button
               type="button"
@@ -536,7 +570,7 @@ export default function Analytics({
               onClick={() => onExportCSV(exportRows)}
               disabled={!canExport}
             >
-              <Download size={15} aria-hidden="true" /> CSV
+              <Download size={18} strokeWidth={1.5} aria-hidden="true" /> CSV
             </button>
           </div>
         </div>
@@ -553,9 +587,13 @@ export default function Analytics({
         <>
           <section className="an-hero" aria-label="Financial summary">
             <span className="an-eyebrow">{periodLabel} · Net savings</span>
-            <h3 className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}>
-              {signedCurrency(savings)}
+            <h3
+              className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}
+              aria-label={signedCurrency(savings)}
+            >
+              <span aria-hidden="true">{signedCurrency(shownSavings)}</span>
             </h3>
+            <span className="double-rule mx-grow-x" aria-hidden="true" />
 
             <div
               className="an-rate"
@@ -565,7 +603,10 @@ export default function Analytics({
               aria-valuemax={100}
               aria-valuenow={Math.round(Math.min(100, Math.max(0, savingsRate)))}
             >
-              <span style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }} />
+              <span
+                className="mx-grow-x"
+                style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }}
+              />
             </div>
 
             <p className="an-rate-text">
@@ -576,15 +617,15 @@ export default function Analytics({
 
             <div className="an-flows">
               <div className="an-flow an-flow-in">
-                <TrendingUp size={16} aria-hidden="true" />
+                <TrendingUp size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Income</span>
-                <strong>{currency(totalIncome)}</strong>
+                <strong aria-label={currency(totalIncome)}>{currency(shownIncome)}</strong>
               </div>
 
               <div className="an-flow an-flow-out">
-                <TrendingDown size={16} aria-hidden="true" />
+                <TrendingDown size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Expenses</span>
-                <strong>{currency(totalExpenses)}</strong>
+                <strong aria-label={currency(totalExpenses)}>{currency(shownExpenses)}</strong>
               </div>
             </div>
           </section>
@@ -718,68 +759,35 @@ export default function Analytics({
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={trendData} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#26352f"
-                    />
-                    <XAxis
-                      dataKey="month"
-                      stroke="#94a3a0"
-                      tick={{ fontSize: 11 }}
-                    />
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+                    <XAxis dataKey="month" stroke={CHART.axis} tick={{ fontSize: 12 }} />
                     <YAxis
-                      stroke="#94a3a0"
-                      tick={{ fontSize: 11 }}
-                      width={56}tickFormatter={(value: number) => compactCurrency(value)}
+                      stroke={CHART.axis}
+                      tick={{ fontSize: 12 }}
+                      width={56}
+                      tickFormatter={(value: number) => compactCurrency(value)}
                     />
                     <Tooltip
                       formatter={value => currency(Number(value))}
-                      contentStyle={{
-                        background: "#111c17",
-                        border: "1px solid #34d399",
-                        borderRadius: 10,
-                        color: "#e8f1ec"
-                      }}
-                      itemStyle={{ color: "#e8f1ec" }}
-                      labelStyle={{ color: "#e8f1ec" }}
+                      contentStyle={TOOLTIP_STYLE}
+                      itemStyle={{ color: CHART.text }}
+                      labelStyle={{ color: CHART.text }}
                     />
                     <Legend />
                     <Bar
                       dataKey="income"
                       name="Income"
-                      fill="#34d399"
+                      fill={CHART.income}
                       radius={[5, 5, 0, 0]}
-                     >
-                       <LabelList
-                         dataKey="income"
-                         position="top"
-                         fill="#34d399"
-                         fontSize={10}
-                         formatter={(value: unknown) =>
-                         mode === "yearly" || Number(value) <= 0
-                         ? ""
-                         : compactCurrency(Number(value))
-                       }
+                      {...chartMotion}
                     />
-                  </Bar>
-                  <Bar
-                    dataKey="expenses"
-                    name="Expenses"
-                    fill="#fb7185"
-                    radius={[5, 5, 0, 0]}
-                   >
-                    <LabelList
+                    <Bar
                       dataKey="expenses"
-                      position="top"
-                      fill="#fb7185"
-                      fontSize={10}
-                      formatter={(value: unknown) =>
-                      mode === "yearly" || Number(value) <= 0
-                      ? ""
-                      : compactCurrency(Number(value))
-                 }
-              />
-           </Bar>
+                      name="Expenses"
+                      fill={CHART.expense}
+                      radius={[5, 5, 0, 0]}
+                      {...chartMotion}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -795,7 +803,7 @@ export default function Analytics({
             {categoryData.length === 0 ? (
               <EmptyState
                 compact
-                icon={<Wallet size={18} />}
+                icon={<Wallet size={18} strokeWidth={1.5} />}
                 title="No expenses in this period"
                 hint="Pick another period or add an expense."
               />
@@ -813,7 +821,8 @@ export default function Analytics({
                         outerRadius={90}
                         innerRadius={52}
                         paddingAngle={categoryData.length > 1 ? 3 : 0}
-                        stroke="#101713"
+                        stroke={CHART.surface}
+                        {...chartMotion}
                       >
                         {categoryData.map((item, index) => (
                           <Cell
@@ -825,14 +834,9 @@ export default function Analytics({
 
                       <Tooltip
                         formatter={value => currency(Number(value))}
-                        contentStyle={{
-                          background: "#111c17",
-                          border: "1px solid #34d399",
-                          borderRadius: 10,
-                          color: "#e8f1ec"
-                        }}
-                        itemStyle={{ color: "#e8f1ec", fontWeight: 600 }}
-                        labelStyle={{ color: "#e8f1ec" }}
+                        contentStyle={TOOLTIP_STYLE}
+                        itemStyle={{ color: CHART.text, fontWeight: 500 }}
+                        labelStyle={{ color: CHART.text }}
                       />
 
                     </PieChart>
@@ -860,7 +864,7 @@ export default function Analytics({
                         </div>
 
                         <div className="an-cat-bar">
-                          <span style={{ width: `${share}%`, background: color }} />
+                          <span className="mx-grow-x" style={{ width: `${share}%`, background: color }} />
                         </div>
                       </div>
                     );
