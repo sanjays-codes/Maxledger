@@ -125,3 +125,30 @@
   --duration-slow: 320ms;
   --stagger: 45ms;
 }
+
+/*
+  Phase 8: tokens that earlier screens already use but that were never
+  defined here (hero type, glass chrome, raised shadow, ambient glow, spring).
+  Additive only. Values are the single source of truth for these names.
+*/
+:root {
+  --text-money: 1.0625rem;
+  --text-2: #b4c2b9;
+
+  --text-hero: clamp(2.25rem, 1.7rem + 2.6vw, 3rem);
+  --leading-hero: 1.05;
+  --tracking-hero: -0.035em;
+
+  --shadow-raised: 0 12px 32px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --glass-bg: rgba(16, 23, 19, 0.72);
+  --glass-border: rgba(151, 177, 160, 0.16);
+  --glass-filter: blur(18px) saturate(1.4);
+
+  --glow-green: radial-gradient(closest-side, rgba(66, 223, 152, 0.22), transparent 70%);
+
+  --duration-instant: 80ms;
+  --duration-ambient: 7s;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
