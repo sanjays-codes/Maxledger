@@ -46,9 +46,7 @@
   padding: 17px;
   border: 1px solid rgba(184, 204, 190, .12);
   border-radius: 20px;
-  background:
-    linear-gradient(145deg, rgba(31, 48, 38, .42), rgba(16, 23, 19, .96) 58%),
-    #101713;
+  background: var(--surface);
   box-shadow: 0 12px 30px rgba(0,0,0,.16);
   transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
@@ -74,8 +72,8 @@
 .cash-event-title-row h3 {
   margin: 0;
   color: #f1f7f2;
-  font-size: 16px;
-  font-weight: 750;
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -85,7 +83,7 @@
   gap: 7px 12px;
   margin-top: 9px;
   color: #91a096;
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .cash-status,
@@ -96,8 +94,8 @@
   padding: 6px 9px;
   border: 1px solid rgba(255,255,255,.07);
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: .01em;
 }
 
@@ -139,14 +137,14 @@
   margin-bottom: 7px;
   color: #8d9b91;
   font-size: 9px;
-  font-weight: 650;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
 }
 
 .cash-event-summary strong {
   display: block;
   color: #eaf2ec;
-  font-size: 12px;
+  font-size: var(--text-caption);
   overflow-wrap: anywhere;
 }
 
@@ -172,8 +170,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #218c5c, #55dfa0);
-  box-shadow: 0 0 14px rgba(53,209,138,.24);
+  background: var(--green);
 }
 
 .cash-event-actions {
@@ -188,8 +185,8 @@
   padding: 9px 12px;
   border: 1px solid rgba(184, 204, 190, .13);
   border-radius: 11px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   transition: transform .16s ease, border-color .16s ease, background .16s ease;
 }
 
@@ -210,7 +207,7 @@
 .cash-btn-primary {
   color: #06130b;
   border-color: transparent;
-  background: linear-gradient(135deg, #62e6a5, #35c982);
+  background: var(--green);
 }
 
 .cash-btn-danger {
@@ -233,7 +230,7 @@
   border-radius: 12px;
   color: #aebdb3;
   background: rgba(255,255,255,.025);
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.55;
 }
 
@@ -250,9 +247,7 @@
   overflow: hidden;
   border: 1px solid rgba(184,204,190,.13);
   border-radius: 23px;
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(53,209,138,.10), transparent 38%),
-    #101713;
+  background: var(--surface);
   box-shadow: 0 16px 40px rgba(0,0,0,.2);
 }
 
@@ -265,7 +260,7 @@
   margin-bottom: 9px;
   color: #55d995;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
 }
 
@@ -273,7 +268,7 @@
   margin: 0;
   color: #f1f7f2;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
 }
 
 .cash-report-hero p,
@@ -281,7 +276,7 @@
   max-width: 460px;
   margin: 7px 0 0;
   color: #91a096;
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.55;
 }
 
@@ -302,8 +297,8 @@
   border-radius: 9px;
   color: #91a096;
   background: transparent;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .cash-tab.active {
@@ -335,7 +330,7 @@
 .cash-report-kpi-label {
   color: #9ba99f;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: .09em;
 }
 
@@ -370,7 +365,7 @@
 .cash-report-toolbar-title h3 {
   margin: 0;
   color: #eaf2ec;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .cash-report-search {
@@ -398,7 +393,7 @@
   color: #8f9d93;
   background: rgba(255,255,255,.025);
   font-size: 9px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
   white-space: nowrap;
 }
@@ -407,7 +402,7 @@
   padding: 13px 11px;
   border-top: 1px solid rgba(184,204,190,.08);
   color: #d8e3db;
-  font-size: 11px;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
@@ -427,8 +422,8 @@
   border-radius: 11px;
   color: #8ce6b4;
   background: #1a3022;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .cash-report-person strong,
@@ -457,7 +452,7 @@
   justify-content: space-between;
   gap: 12px;
   color: #91a096;
-  font-size: 10px;
+  font-size: var(--text-caption);
 }
 
 .cash-report-period-footer strong {
@@ -473,7 +468,7 @@
   color: #91a096;
   background: rgba(255,255,255,.02);
   text-align: center;
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.6;
 }
 
@@ -482,7 +477,7 @@
   display: block;
   margin: 0 0 5px;
   color: #eaf2ec;
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 
 .cash-modal-overlay {
@@ -517,7 +512,7 @@
 .cash-modal-head p {
   margin: 6px 0 0;
   color: #91a096;
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .cash-modal-close {
@@ -549,8 +544,8 @@
   display: block;
   margin-bottom: 7px;
   color: #a9b8ae;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .cash-field .cash-input {
@@ -603,11 +598,7 @@
   height: 180px;
   pointer-events: none;
   z-index: -1;
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    rgba(53, 209, 138, 0.09),
-    transparent 72%
-  );
+  background: none;
 }
 
 /* Report header */
@@ -634,7 +625,7 @@
 
 .cash-report-hero p {
   max-width: 360px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.65;
 }
 
@@ -653,7 +644,7 @@
 
 .cash-tab.active {
   color: #07150c;
-  background: linear-gradient(135deg, #62e6a5, #35c982);
+  background: var(--green);
   box-shadow: 0 3px 12px rgba(53, 209, 138, .16);
 }
 
@@ -667,7 +658,7 @@
   overflow: hidden;
   padding: 16px;
   border-radius: 17px;
-  background: linear-gradient(145deg, #17211a, #101612);
+  background: var(--surface);
   transition: transform .18s ease, border-color .18s ease;
 }
 
@@ -706,7 +697,7 @@
 }
 
 .cash-report-kpi small {
-  font-size: 10px;
+  font-size: var(--text-caption);
   margin-top: 8px;
 }
 
@@ -716,13 +707,13 @@
 }
 
 .cash-report-toolbar-title h3 {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
   letter-spacing: -.45px;
 }
 
 .cash-report-toolbar-title p {
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.6;
 }
 
@@ -758,7 +749,7 @@
 
 .cash-report-person strong {
   color: #f0f7f2;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .cash-report-avatar {
@@ -766,7 +757,7 @@
   height: 36px;
   flex-basis: 36px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #203c2b, #15251a);
+  background: var(--surface);
 }
 
 /* Payment progress */
@@ -777,14 +768,14 @@
 }
 
 .cash-report-progress span {
-  background: linear-gradient(90deg, #26a96b, #6ce8aa);
+  background: var(--green);
 }
 
 /* Status pills */
 .cash-report-status {
   padding: 6px 10px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: var(--text-caption);
   letter-spacing: .02em;
 }
 
@@ -796,7 +787,7 @@
 .cash-report-period-controls .cash-input {
   min-height: 48px;
   border-radius: 13px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
 }
 
 .cash-report-period-controls select:first-child {
@@ -815,7 +806,7 @@
 
 .cash-report-period-footer strong {
   color: #65e5a6;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .cash-report-body > .cash-report-progress {
@@ -827,11 +818,11 @@
 .cash-report-empty {
   padding: 30px 18px;
   border-radius: 17px;
-  background: linear-gradient(145deg, #151e18, #101612);
+  background: var(--surface);
 }
 
 .cash-report-empty strong {
-  font-size: 15px;
+  font-size: var(--text-body);
   margin-bottom: 8px;
 }
 
@@ -878,9 +869,7 @@
    ========================================= */
 
 .cash-page-midnight {
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(16, 185, 129, 0.08), transparent 34%),
-    #070b12 !important;
+  background: var(--surface) !important;
   border: 1px solid rgba(148, 163, 184, 0.08);
   border-radius: 22px !important;
   padding: 24px !important;
@@ -896,7 +885,7 @@
 
 .cash-header h2 {
   font-size: clamp(25px, 4vw, 34px) !important;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: -1.2px;
   color: #f8fafc;
 }
@@ -918,7 +907,7 @@
   overflow: hidden;
   padding: 22px !important;
   border-radius: 17px !important;
-  background: linear-gradient(145deg, #111a25, #0c131d) !important;
+  background: var(--surface) !important;
   border: 1px solid rgba(148, 163, 184, 0.13) !important;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
   transition: transform 180ms ease, border-color 180ms ease;
@@ -930,9 +919,9 @@
 }
 
 .cash-stat span {
-  font-size: 11px !important;
+  font-size: var(--text-caption) !important;
   letter-spacing: 0.005em;
-  font-weight: 700;
+  font-weight: var(--weight-medium);
   color: #8b9aab !important;
 }
 
@@ -944,7 +933,7 @@
 
 /* Sections */
 .cash-section {
-  background: linear-gradient(145deg, #101821, #0b1119) !important;
+  background: var(--surface) !important;
   border: 1px solid rgba(148, 163, 184, 0.12) !important;
   border-radius: 18px !important;
   padding: 22px !important;
@@ -970,13 +959,13 @@
 .cash-section-head h2 {
   margin: 0 0 6px;
   font-size: 21px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
 }
 
 .cash-section-head p {
   margin: 0;
   color: #8492a6;
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 
 /* Buttons */
@@ -984,8 +973,8 @@
 .cash-btn {
   border-radius: 10px !important;
   padding: 10px 15px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
+  font-size: var(--text-caption) !important;
+  font-weight: var(--weight-medium) !important;
   letter-spacing: 0.1px;
   transition: transform 160ms ease, border-color 160ms ease,
     background 160ms ease;
@@ -999,7 +988,7 @@
 
 .cash-button-primary,
 .cash-btn-primary {
-  background: linear-gradient(135deg, #10b981, #059669) !important;
+  background: var(--green) !important;
   border-color: #10b981 !important;
   color: #04130d !important;
   box-shadow: 0 5px 18px rgba(16, 185, 129, 0.14);
@@ -1011,7 +1000,7 @@
 }
 
 .cash-event-card {
-  background: linear-gradient(145deg, #111c28, #0c141e) !important;
+  background: var(--surface) !important;
   border: 1px solid rgba(148, 163, 184, 0.13) !important;
   border-radius: 16px !important;
   padding: 20px !important;
@@ -1033,7 +1022,7 @@
 .cash-event-title-row h3 {
   margin: 0;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.4px;
 }
 
@@ -1043,7 +1032,7 @@
   gap: 8px 14px;
   margin-top: 8px;
   color: #8b9aab !important;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 /* Event financial summary */
@@ -1064,16 +1053,16 @@
 .cash-event-summary span {
   display: block;
   color: #8492a6;
-  font-size: 10px;
+  font-size: var(--text-caption);
   letter-spacing: 0.005em;
-  font-weight: 700;
+  font-weight: var(--weight-medium);
   margin-bottom: 7px;
 }
 
 .cash-event-summary strong {
   display: block;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -1087,9 +1076,8 @@
 }
 
 .cash-progress-bar {
-  background: linear-gradient(90deg, #059669, #34d399) !important;
+  background: var(--green) !important;
   border-radius: 999px;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
 }
 
 /* Filters */
@@ -1167,9 +1155,7 @@
 /* MAXLEDGER — PREMIUM DASHBOARD + TEAM UI */
 
 .cash-page-midnight {
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(53, 209, 138, 0.07), transparent 35%),
-    #080d0a !important;
+  background: var(--surface) !important;
   color: #edf5ef;
 }
 
@@ -1180,7 +1166,7 @@
   margin-bottom: 20px;
   border: 1px solid rgba(85, 217, 149, 0.13);
   border-radius: 22px;
-  background: linear-gradient(135deg, #142019, #0d130f 70%);
+  background: var(--surface);
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
 }
 
@@ -1195,7 +1181,7 @@
 .cash-header .cash-muted {
   margin-top: 8px;
   color: #91a096;
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 
@@ -1210,7 +1196,7 @@
   padding: 20px;
   border: 1px solid rgba(184, 204, 190, 0.12);
   border-radius: 19px;
-  background: linear-gradient(145deg, #17231a, #0e1510);
+  background: var(--surface);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
 }
 
@@ -1228,8 +1214,8 @@
 
 .cash-stat span {
   color: #94a399;
-  font-size: 10px;
-  font-weight: 750;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
 }
 
@@ -1256,7 +1242,7 @@
   padding: 20px;
   border: 1px solid rgba(184, 204, 190, 0.1);
   border-radius: 21px;
-  background: linear-gradient(145deg, #111a14, #0b100d);
+  background: var(--surface);
   box-shadow: 0 14px 35px rgba(0, 0, 0, 0.15);
 }
 
@@ -1264,7 +1250,7 @@
   margin: 0 0 17px;
   color: #f1f7f2;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.035em;
 }
 
@@ -1292,7 +1278,7 @@
 
 .cash-team-row strong {
   color: #eaf2ec;
-  font-size: 13px;
+  font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
 
@@ -1301,7 +1287,7 @@
   align-items: center;
   gap: 8px;
   color: #d8e3db;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .cash-button,
@@ -1312,7 +1298,7 @@
 .cash-button-primary {
   border-color: transparent !important;
   color: #06130b !important;
-  background: linear-gradient(135deg, #65e6a5, #35c982) !important;
+  background: var(--green) !important;
   box-shadow: 0 5px 18px rgba(53, 209, 138, 0.12);
 }
 
@@ -1372,8 +1358,8 @@
 .cash-section .cash-field label {
   margin-bottom: 8px;
   color: #a6b6aa;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.025em;
 }
 
@@ -1388,7 +1374,7 @@
   border-radius: 13px;
   background: #0a100c;
   color: #effaf2;
-  font-size: 13px;
+  font-size: var(--text-label);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -1408,8 +1394,8 @@
 .cash-section form h4 {
   margin: 22px 0 14px;
   color: #e8f5eb;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
 }
 
 .cash-section form > .cash-actions {
@@ -1421,7 +1407,7 @@
   min-height: 46px;
   padding: 0 20px;
   border-radius: 13px;
-  font-weight: 750;
+  font-weight: var(--weight-medium);
 }
 
 .cash-section .cash-team-list {
@@ -1481,12 +1467,7 @@
   position: relative;
   isolation: isolate;
   border-color: rgba(85, 217, 149, 0.14) !important;
-  background:
-    linear-gradient(
-      145deg,
-      rgba(25, 39, 31, 0.98),
-      rgba(11, 17, 13, 0.98)
-    ) !important;
+  background: var(--surface) !important;
   box-shadow:
     0 12px 28px rgba(0, 0, 0, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.025);
@@ -1538,13 +1519,7 @@
   padding: 21px !important;
   border: 1px solid rgba(85, 217, 149, 0.14) !important;
   border-radius: 20px !important;
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(53, 209, 138, 0.08),
-      transparent 38%
-    ),
-    linear-gradient(145deg, #121d16, #0b110d) !important;
+  background: var(--surface) !important;
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.025);
@@ -1557,13 +1532,13 @@
 
 .cash-event-title-row h3 {
   font-size: 18px !important;
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.5px;
 }
 
 .cash-event-meta {
   color: #9aaa9f !important;
-  font-size: 11px;
+  font-size: var(--text-caption);
   line-height: 1.6;
 }
 
@@ -1575,7 +1550,7 @@
 }
 
 .cash-event-summary strong {
-  font-size: 14px !important;
+  font-size: var(--text-body) !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1637,20 +1612,20 @@
   padding: 16px !important;
   border: 1px solid rgba(85, 217, 149, 0.12) !important;
   border-radius: 16px !important;
-  background: linear-gradient(145deg, #142019, #0d140f) !important;
+  background: var(--surface) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.02);
 }
 
 .cash-member-info strong {
   color: #f0f8f2 !important;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
 }
 
 .cash-member-info span {
   margin-top: 5px;
   color: #91a096 !important;
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 
 .cash-member-amounts {
@@ -1658,19 +1633,19 @@
   flex-wrap: wrap;
   gap: 8px 14px;
   color: #aebdb3 !important;
-  font-size: 11px !important;
+  font-size: var(--text-caption) !important;
 }
 
 .cash-member-amounts span {
-  font-weight: 700;
+  font-weight: var(--weight-medium);
 }
 
 .cash-member-row > .cash-status {
   justify-self: start;
   padding: 6px 10px;
   border-radius: 8px;
-  font-size: 10px !important;
-  font-weight: 800;
+  font-size: var(--text-caption) !important;
+  font-weight: var(--weight-medium);
 }
 
 .cash-member-row .cash-status-paid {
@@ -1694,9 +1669,9 @@
   border: 1px solid rgba(85, 217, 149, .2);
   border-radius: 10px;
   color: #07150c;
-  background: linear-gradient(135deg, #65e6a5, #35c982);
-  font-size: 11px;
-  font-weight: 800;
+  background: var(--green);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .cash-payment-history {
@@ -1712,7 +1687,7 @@
   border: 1px solid rgba(184, 204, 190, .08);
   border-radius: 11px;
   background: rgba(0, 0, 0, .18);
-  font-size: 11px !important;
+  font-size: var(--text-caption) !important;
 }
 
 .cash-payment-history-row strong {
@@ -1726,8 +1701,8 @@
 
 .cash-receipt-link,
 .cash-delete-link {
-  font-size: 11px !important;
-  font-weight: 750 !important;
+  font-size: var(--text-caption) !important;
+  font-weight: var(--weight-medium) !important;
 }
 
 @media (max-width: 650px) {
@@ -1765,7 +1740,7 @@
   padding: 6px 11px !important;
   border: 1px solid transparent !important;
   border-radius: 999px !important;
-  font-size: 10px !important;
+  font-size: var(--text-caption) !important;
   font-weight: 850 !important;
   letter-spacing: 0.25px;
   white-space: nowrap;
@@ -1787,7 +1762,6 @@
 
 .cash-status-paid::before {
   background: #55d995;
-  box-shadow: 0 0 8px rgba(85, 217, 149, 0.5);
 }
 
 .cash-status-partial {
@@ -1824,7 +1798,7 @@
   border-radius: 12px !important;
   background: #101912 !important;
   color: #e5eee8 !important;
-  font-size: 12px !important;
+  font-size: var(--text-caption) !important;
   transition: border-color 0.2s ease,
               box-shadow 0.2s ease;
 }
@@ -1848,7 +1822,7 @@
   .cash-filter-grid .cash-input {
     width: 100%;
     min-height: 43px;
-    font-size: 11px !important;
+    font-size: var(--text-caption) !important;
   }
 
   .cash-filter-grid .cash-input:first-child {
@@ -1903,7 +1877,7 @@
 .cash-page-midnight select,
 .cash-page-midnight textarea {
   max-width: 100%;
-  font-size: 16px;
+  font-size: var(--text-money);
 }
 
 /* Small phone layout */
@@ -1968,7 +1942,7 @@
   }
 
   .cash-event-title-row h3 {
-    font-size: 16px !important;
+    font-size: var(--text-money) !important;
   }
 
   .cash-event-summary {
@@ -1984,7 +1958,7 @@
   }
 
   .cash-event-summary strong {
-    font-size: 12px !important;
+    font-size: var(--text-caption) !important;
   }
 
   .cash-event-actions {
@@ -1995,7 +1969,7 @@
   .cash-event-actions button {
     min-width: 0;
     min-height: 42px;
-    font-size: 10px !important;
+    font-size: var(--text-caption) !important;
     overflow-wrap: anywhere;
   }
 
