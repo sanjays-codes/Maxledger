@@ -357,9 +357,9 @@ export default function CustomDashboard({
             <div className="premium-balance-top">
               <div className="premium-balance-label">
                 <span className="premium-icon-box">
-                  <Wallet size={19} />
+                  <Wallet size={18} strokeWidth={1.5} />
                 </span>
-                <span className="premium-label">TOTAL BALANCE</span>
+                <span className="premium-label">Total balance</span>
               </div>
             </div>
 
@@ -371,11 +371,16 @@ export default function CustomDashboard({
             </h2>
 
             <span
+              className={`double-rule${entering ? " mx-grow-x" : ""}`}
+              aria-hidden="true"
+            />
+
+            <span
               className={`premium-month-chip ${monthNet >= 0 ? "up" : "down"}`}
             >
               {monthNet >= 0
-                ? <TrendingUp size={13} />
-                : <TrendingDown size={13} />}
+                ? <TrendingUp size={14} strokeWidth={1.5} />
+                : <TrendingDown size={14} strokeWidth={1.5} />}
               {monthNet >= 0 ? "+" : "−"}
               {money(Math.abs(monthNet))} in {monthName}
             </span>
@@ -383,7 +388,7 @@ export default function CustomDashboard({
             <div className="premium-balance-stats">
               <div className="premium-stat">
                 <span className="premium-stat-icon income">
-                  <TrendingUp size={15} />
+                  <TrendingUp size={18} strokeWidth={1.5} />
                 </span>
                 <div>
                   <span className="premium-stat-label">Total income</span>
@@ -393,7 +398,7 @@ export default function CustomDashboard({
 
               <div className="premium-stat">
                 <span className="premium-stat-icon expense">
-                  <TrendingDown size={15} />
+                  <TrendingDown size={18} strokeWidth={1.5} />
                 </span>
                 <div>
                   <span className="premium-stat-label">Total expenses</span>
@@ -459,7 +464,7 @@ export default function CustomDashboard({
           <div className="premium-widget-content">
             <div className="premium-section-header">
               <div>
-                <span className="premium-label">ACTIVITY</span>
+                <span className="premium-label">Activity</span>
                 <h3>Recent transactions</h3>
               </div>
               <span className="premium-count">{recent.length}</span>
@@ -503,7 +508,7 @@ export default function CustomDashboard({
           <div className="premium-widget-content">
             <div className="premium-section-header">
               <div>
-                <span className="premium-label">TO BE COLLECTED</span>
+                <span className="premium-label">To be collected</span>
                 <h3>Pending payments</h3>
               </div>
               <span className="premium-pending-icon">
@@ -560,7 +565,7 @@ export default function CustomDashboard({
     <div className="custom-dashboard premium-dashboard">
       <div className="premium-dashboard-heading">
         <div>
-          <span className="premium-label">YOUR FINANCES</span>
+          <span className="premium-label">Your finances</span>
           <h2>Dashboard</h2>
         </div>
 
