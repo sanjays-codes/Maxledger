@@ -200,3 +200,76 @@
   padding: 0 28px;
   font-size: 17px;
 }
+
+/* Phase 8 motion: entrance, dot pop, wrong-PIN shake, key press. Off in Reduced. */
+.app-lock {
+  animation: mx-fade var(--duration) var(--ease-out) both;
+}
+
+.app-lock-card {
+  animation: mx-rise var(--duration-slow) var(--ease-out) both;
+}
+
+.app-lock-icon {
+  animation: mx-pop var(--duration-slow) var(--ease-spring) 80ms both;
+}
+
+.app-lock-dots span {
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.app-lock-dots span.filled {
+  transform: scale(1.15);
+}
+
+.app-lock-dots.shake-a { animation: mx-shake-a 360ms var(--ease-out); }
+.app-lock-dots.shake-b { animation: mx-shake-b 360ms var(--ease-out); }
+
+@keyframes mx-shake-a {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes mx-shake-b {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(3px); }
+}
+
+.app-lock-pad button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-instant) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.app-lock-pad button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+:root[data-motion="reduced"] .app-lock,
+:root[data-motion="reduced"] .app-lock-card,
+:root[data-motion="reduced"] .app-lock-icon,
+:root[data-motion="reduced"] .app-lock-dots.shake-a,
+:root[data-motion="reduced"] .app-lock-dots.shake-b {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .app-lock-dots span,
+:root[data-motion="reduced"] .app-lock-pad button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-lock-dots span.filled,
+:root[data-motion="reduced"] .app-lock-pad button:active:not(:disabled) {
+  transform: none;
+}
