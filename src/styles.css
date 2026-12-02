@@ -2599,8 +2599,7 @@ select:focus-visible {
   color: var(--cash-muted);
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.005em;
 }
 
 .cash-payment-row {
@@ -3557,8 +3556,7 @@ select:focus-visible {
   margin: 0 0 10px;
   color: var(--cash-muted);
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.005em;
 }
 
 .cash-payment-row {
