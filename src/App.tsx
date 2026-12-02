@@ -66,6 +66,9 @@ import {
 } from "./services/excel";
 import { confirmAction } from "./services/confirm";
 import { useBackClose } from "./hooks/useBackClose";
+import { useFlip } from "./hooks/useFlip";
+import SuccessCheck from "./components/SuccessCheck";
+import { isReducedMotion } from "./services/motionPref";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 const EMPTY_DATA: AppData = {
@@ -125,6 +128,9 @@ const NAV_TABS: { id: Tab; label: string; Icon: typeof Wallet }[] = [
   { id: "categories", label: "Categories", Icon: Tags },
   { id: "settings", label: "Settings", Icon: Settings }
 ];
+
+// The Home list entrance plays once per app session, not on every tab visit.
+let homeListPlayed = false;
 
 type SyncState = "idle" | "syncing" | "synced" | "local" | "offline" | "error";
 
@@ -436,6 +442,23 @@ export default function App() {
     knownIdsRef.current = new Set(data.transactions.map(item => item.id));
   }, [loaded, data.transactions]);
 
+  // Home list: rows rise in once (first 6), then slide when the sort or the
+  // type filter changes. A saved check shows after a save has committed.
+  const listRef = useRef<HTMLElement>(null);
+  const snapshotList = useFlip(listRef, `${sortOrder}|${filter}`);
+  const [listEntering, setListEntering] = useState(
+    () => !homeListPlayed && !isReducedMotion()
+  );
+  const [saveCheck, setSaveCheck] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!loaded || !listEntering) return;
+
+    homeListPlayed = true;
+    const timer = window.setTimeout(() => setListEntering(false), 900);
+    return () => window.clearTimeout(timer);
+  }, [loaded, listEntering]);
+
   const hasActiveFilters =
     search.trim() !== "" ||
     filter !== "all" ||
@@ -560,6 +583,7 @@ export default function App() {
       }));
 
       closeForm();
+      setSaveCheck(Date.now());
       window.setTimeout(() => {
         savingRef.current = false;
       }, 600);
@@ -654,6 +678,7 @@ export default function App() {
     }
 
     closeForm();
+    setSaveCheck(Date.now());
 
     window.setTimeout(() => {
       savingRef.current = false;
@@ -1376,7 +1401,10 @@ export default function App() {
 
                 <select aria-label="Sort transactions"
                   value={sortOrder}
-                  onChange={e => setSortOrder(e.target.value as "newest" | "oldest")}
+                  onChange={e => {
+                    snapshotList();
+                    setSortOrder(e.target.value as "newest" | "oldest");
+                  }}
                 >
                   <option value="newest">Newest first</option>
                   <option value="oldest">Oldest first</option>
@@ -1442,7 +1470,10 @@ export default function App() {
                 type="button"
                 className={filter === option ? "active" : ""}
                 aria-pressed={filter === option}
-                onClick={() => setFilter(option)}
+                onClick={() => {
+                  snapshotList();
+                  setFilter(option);
+                }}
               >
                 {option === "all"
                   ? "All"
@@ -1464,7 +1495,10 @@ export default function App() {
             </p>
           )}
 
-          <section className="transactions home-transactions">
+          <section
+            ref={listRef}
+            className={`transactions home-transactions${listEntering ? " mx-enter" : ""}`}
+          >
             {visibleTransactions.length === 0 ? (
               data.transactions.length === 0 ? (
                 <EmptyState
@@ -1509,7 +1543,8 @@ export default function App() {
                   <div className="tx-card">
                     {group.items.map(item => (
                       <article
-                        className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in" : ""}`}
+                        className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in tx-new" : ""}`}
+                        data-flip-id={item.id}
                         key={item.id}
                       >
                         <button
@@ -1520,8 +1555,8 @@ export default function App() {
                         >
                           <span className={`tx-icon ${item.type}`}>
                             {item.type === "income"
-                              ? <ArrowDownLeft size={18} />
-                              : <ArrowUpRight size={18} />}
+                              ? <ArrowDownLeft size={18} strokeWidth={1.5} />
+                              : <ArrowUpRight size={18} strokeWidth={1.5} />}
                           </span>
 
                           <span className="tx-body">
@@ -1552,7 +1587,7 @@ export default function App() {
                           aria-label={`Delete ${item.title}`}
                           onClick={() => deleteTransaction(item.id)}
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={18} strokeWidth={1.5} />
                         </button>
                       </article>
                     ))}
@@ -1734,6 +1769,10 @@ export default function App() {
         <span>Made by</span>
         <strong>Sanjay S</strong>
       </footer>
+
+      {saveCheck !== null && (
+        <SuccessCheck key={saveCheck} onDone={() => setSaveCheck(null)} />
+      )}
 
       <BottomNav
         tabs={NAV_TABS}
