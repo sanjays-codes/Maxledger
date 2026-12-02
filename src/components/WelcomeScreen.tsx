@@ -88,7 +88,7 @@ export default function WelcomeScreen({
             {FEATURES.map(({ icon: Icon, title, text }, index) => (
               <li key={title} style={{ "--i": index } as CSSProperties}>
                 <span className="welcome-feature-icon">
-                  <Icon size={18} />
+                  <Icon size={18} strokeWidth={1.5} />
                 </span>
                 <span>
                   <strong>{title}</strong>
