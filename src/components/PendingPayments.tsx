@@ -654,7 +654,11 @@ export default function PendingPayments({
                     </p>
                   )}
                 </div>
-                <span className={`payment-status ${status}`}>{statusLabels[status]}</span>
+                <span className={`payment-status ${status}`}>
+                  {status === "paid" && <CheckCircle size={12} aria-hidden="true" />}
+                  {status === "overdue" && <AlertTriangle size={12} aria-hidden="true" />}
+                  {statusLabels[status]}
+                </span>
               </div>
 
               <p className="pp-category">
@@ -663,15 +667,20 @@ export default function PendingPayments({
 
               {payment.notes && <p className="pp-notes">{payment.notes}</p>}
 
-              <div
-                className="pp-progress"
-                role="progressbar"
-                aria-label={`${percent}% received`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-              >
-                <span style={{ width: `${percent}%` }} />
+              <div className="pp-progress-row">
+                <div
+                  className="pp-progress"
+                  role="progressbar"
+                  aria-label={`${percent}% received`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                >
+                  <span className="mx-grow-x" style={{ width: `${percent}%` }} />
+                </div>
+                <span className="pp-progress-label" aria-hidden="true">
+                  {percent}%
+                </span>
               </div>
 
               <div className="pending-amounts pp-amounts">
