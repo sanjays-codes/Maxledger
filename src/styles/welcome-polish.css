@@ -43,7 +43,7 @@
 
 .welcome-screen .welcome-lead {
   margin-bottom: 20px;
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 
 .welcome-screen .welcome-features {
@@ -64,7 +64,7 @@
 }
 
 .welcome-screen .welcome-features strong {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .welcome-screen .welcome-hint {
@@ -93,7 +93,7 @@
 .welcome-screen .welcome-button {
   min-height: 52px;
   border-radius: var(--radius-md);
-  font-size: 16px;
+  font-size: var(--text-money);
 }
 
 .welcome-screen .welcome-actions-row {
