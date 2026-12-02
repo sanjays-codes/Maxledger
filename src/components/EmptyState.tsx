@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import "../styles/states.css";
 
 type Props = {
   icon: ReactNode;
