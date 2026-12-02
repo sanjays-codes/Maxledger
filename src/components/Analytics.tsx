@@ -412,7 +412,7 @@ export default function Analytics({
   return (
     <section className="analytics-page">
       <div className="welcome">
-        <p>FINANCIAL INSIGHTS</p>
+        <p>Financial insights</p>
         <h2>Your analytics.</h2>
         <span>Understand where your money goes.</span>
       </div>
@@ -751,7 +751,7 @@ export default function Analytics({
             ) ? (
               <EmptyState
                 compact
-                icon={<BarChart3 size={18} />}
+                icon={<BarChart3 size={18} strokeWidth={1.5} />}
                 title="No trends yet"
                 hint="Add transactions to see your monthly trends."
               />
