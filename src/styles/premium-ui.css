@@ -2164,8 +2164,7 @@ textarea:focus-visible {
   color: #a9b8ae;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+  letter-spacing: 0.005em;
 }
 
 .insight-block .analytics-category-row span {
