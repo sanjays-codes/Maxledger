@@ -280,8 +280,7 @@
   margin-bottom: 3px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
+  letter-spacing: 0.005em;
 }
 
 .cash-page-midnight.cash-page-midnight .cash-event-summary strong {
