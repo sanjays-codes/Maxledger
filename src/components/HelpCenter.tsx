@@ -106,7 +106,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
     return (
       <section className="pending-page help-center">
         <button type="button" className="help-back" onClick={goBackFromTutorial}>
-          <ArrowLeft size={18} />
+          <ArrowLeft size={18} strokeWidth={1.5} />
           <span>{fromSearch ? "Search results" : category.title}</span>
         </button>
 
@@ -159,7 +159,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
           aria-pressed={progress.completed.includes(tutorial.id)}
           onClick={() => complete(tutorial.id, !progress.completed.includes(tutorial.id))}
         >
-          <CheckCircle2 size={18} />
+          <CheckCircle2 size={18} strokeWidth={1.5} />
           <span>
             {progress.completed.includes(tutorial.id) ? "Completed" : "Mark as done"}
           </span>
@@ -172,7 +172,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               disabled={!position.prev}
               onClick={() => position.prev && openTutorial(position.prev.id, { fromSearch })}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} strokeWidth={1.5} />
               <span>Previous</span>
             </button>
             <button
@@ -185,7 +185,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               }}
             >
               <span>Next</span>
-              <ChevronRight size={18} />
+              <ChevronRight size={18} strokeWidth={1.5} />
             </button>
           </div>
         )}
@@ -199,12 +199,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
     return (
       <section className="pending-page help-center">
         <button type="button" className="help-back" onClick={goHome}>
-          <ArrowLeft size={18} />
+          <ArrowLeft size={18} strokeWidth={1.5} />
           <span>Help Center</span>
         </button>
 
         <section className="welcome">
-          <p>HELP CENTER</p>
+          <p>Help center</p>
           <h2>{category.title}</h2>
         </section>
 
@@ -216,15 +216,15 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               <li key={item.id}>
                 <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
                   {progress.completed.includes(item.id) ? (
-                    <CheckCircle2 size={18} className="help-check" aria-label="Completed" />
+                    <CheckCircle2 size={18} strokeWidth={1.5} className="help-check" aria-label="Completed" />
                   ) : (
-                    <BookOpen size={18} />
+                    <BookOpen size={18} strokeWidth={1.5} />
                   )}
                   <span>
                     <strong>{item.title}</strong>
                     <small>{item.summary}</small>
                   </span>
-                  <ChevronRight size={18} />
+                  <ChevronRight size={18} strokeWidth={1.5} />
                 </button>
               </li>
             ))}
@@ -249,7 +249,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
   return (
     <section className="pending-page help-center">
       <section className="welcome">
-        <p>HELP CENTER</p>
+        <p>Help center</p>
         <h2>How can we help?</h2>
       </section>
 
@@ -258,7 +258,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
       </p>
 
       <div className="help-search" role="search">
-        <Search size={18} aria-hidden="true" />
+        <Search size={18} strokeWidth={1.5} aria-hidden="true" />
         <input
           type="search"
           value={query}
@@ -270,7 +270,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
         />
         {query !== "" && (
           <button type="button" className="help-clear" onClick={() => setQuery("")} aria-label="Clear search">
-            <X size={18} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -286,13 +286,13 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
                 {tutorialHits.map(item => (
                   <li key={item.id}>
                     <button type="button" onClick={() => openTutorial(item.id, { fromSearch: true })}>
-                      <BookOpen size={18} />
+                      <BookOpen size={18} strokeWidth={1.5} />
                       <span>
                         <strong>{item.title}</strong>
                         <small>{item.summary}</small>
                         <em>{findCategory(item.categoryId)?.title}</em>
                       </span>
-                      <ChevronRight size={18} />
+                      <ChevronRight size={18} strokeWidth={1.5} />
                     </button>
                   </li>
                 ))}
@@ -310,12 +310,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
                   return (
                     <li key={item.id}>
                       <button type="button" onClick={() => setView({ kind: "category", categoryId: item.id })}>
-                        <Icon size={18} />
+                        <Icon size={18} strokeWidth={1.5} />
                         <span>
                           <strong>{item.title}</strong>
                           <small>{item.summary}</small>
                         </span>
-                        <ChevronRight size={18} />
+                        <ChevronRight size={18} strokeWidth={1.5} />
                       </button>
                     </li>
                   );
@@ -339,14 +339,14 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               aria-valuemax={100}
               aria-valuenow={percent}
             >
-              <span style={{ width: `${percent}%` }} />
+              <span className="mx-grow-x" style={{ width: `${percent}%` }} />
             </div>
             <p>
               {progress.completed.length} of {HELP_TUTORIALS.length} tutorials completed
             </p>
             {(progress.completed.length > 0 || progress.current) && (
               <button type="button" className="help-restart" onClick={() => void restartProgress()}>
-                <RotateCcw size={15} />
+                <RotateCcw size={18} strokeWidth={1.5} />
                 Restart tutorial
               </button>
             )}
@@ -358,12 +358,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               className="help-tour"
               onClick={() => openTutorial(continueTutorial.id, { fromSearch: false })}
             >
-              <BookOpen size={20} />
+              <BookOpen size={18} strokeWidth={1.5} />
               <span>
                 <strong>Continue where you left off</strong>
                 <small>{continueTutorial.title}</small>
               </span>
-              <ChevronRight size={18} />
+              <ChevronRight size={18} strokeWidth={1.5} />
             </button>
           )}
 
@@ -372,12 +372,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
             className="help-tour"
             onClick={() => openTutorial(INTRO_TUTORIAL_ID, { fromSearch: false })}
           >
-            <Rocket size={20} />
+            <Rocket size={18} strokeWidth={1.5} />
             <span>
               <strong>New here? Take the intro tour</strong>
               <small>Start with the basics, then use Next to move through.</small>
             </span>
-            <ChevronRight size={18} />
+            <ChevronRight size={18} strokeWidth={1.5} />
           </button>
           <div className="help-cards">
             {HELP_CATEGORIES.map(item => {
@@ -394,7 +394,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
                   onClick={() => setView({ kind: "category", categoryId: item.id })}
                 >
                   <span className="help-card-icon">
-                    <Icon size={20} />
+                    <Icon size={18} strokeWidth={1.5} />
                   </span>
                   <strong>{item.title}</strong>
                   <small>{item.summary}</small>
@@ -417,12 +417,12 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
                 {recentTutorials.map(item => (
                   <li key={item.id}>
                     <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
-                      <BookOpen size={18} />
+                      <BookOpen size={18} strokeWidth={1.5} />
                       <span>
                         <strong>{item.title}</strong>
                         <small>{findCategory(item.categoryId)?.title}</small>
                       </span>
-                      <ChevronRight size={18} />
+                      <ChevronRight size={18} strokeWidth={1.5} />
                     </button>
                   </li>
                 ))}
