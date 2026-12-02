@@ -65,7 +65,7 @@
 }
 
 .filter-summary strong {
-  color: #edf5ef;
+  color: var(--text);
 }
 
 .filter-caption {
