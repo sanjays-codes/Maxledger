@@ -37,7 +37,7 @@
 
 .cash-page-midnight.cash-page-midnight .cash-button-primary {
   border-color: transparent;
-  color: #04140c;
+  color: var(--on-green);
   background: var(--cp-green);
 }
 
@@ -169,7 +169,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  color: #04140c;
+  color: var(--on-green);
   background: var(--cp-green);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
@@ -334,7 +334,7 @@
   min-width: 64px;
   border-color: transparent;
   border-radius: 999px;
-  color: #04140c;
+  color: var(--on-green);
   background: var(--cp-green);
   font-weight: var(--weight-medium);
 }
@@ -351,7 +351,7 @@
   min-height: var(--tap-min, 44px);
   border: 0;
   border-radius: var(--radius-md, 14px);
-  color: #04140c;
+  color: var(--on-green);
   background: var(--cp-green);
   font-weight: var(--weight-medium);
 }
