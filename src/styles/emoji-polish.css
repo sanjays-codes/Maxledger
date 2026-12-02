@@ -65,3 +65,44 @@
 
 /* Pending payment card: keep the small icons level with the text. */
 .app-shell .pp .pp-meta svg { vertical-align: -2px; }
+
+/* Emoji group tabs: one scrolling row of chips above the grid. */
+.emoji-picker-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.emoji-picker-tabs::-webkit-scrollbar { display: none; }
+
+.emoji-picker-tabs button {
+  flex: 0 0 auto;
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+.emoji-picker-tabs button:active { transform: scale(0.96); }
+
+.emoji-picker-tabs button.active {
+  border-color: var(--green);
+  background: var(--green-dark);
+  color: var(--text);
+}
+
+/* The grid shows a whole group, so it gets more room and a soft pop on change. */
+.emoji-picker-grid { max-height: 260px; overscroll-behavior: contain; }
+.emoji-picker-grid button:active { transform: scale(0.92); }
+
+:root[data-motion="reduced"] .emoji-picker-tabs button:active,
+:root[data-motion="reduced"] .emoji-picker-grid button:active { transform: none; }
