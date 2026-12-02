@@ -1295,15 +1295,15 @@ export default function CashDistribution({
     <div className="cash-page-midnight">
       <style>{`
         .cash-page-midnight {
-          --cash-bg: #080f1f;
-          --cash-card: #111c32;
-          --cash-card2: #17243d;
-          --cash-border: #263651;
-          --cash-text: #f1f5fc;
-          --cash-muted: #9aa9c2;
-          --cash-blue: #5b8cff;
-          --cash-green: #36d399;
-          --cash-red: #ff657a;
+          --cash-bg: var(--bg);
+          --cash-card: var(--surface);
+          --cash-card2: var(--surface-2);
+          --cash-border: var(--border);
+          --cash-text: var(--text);
+          --cash-muted: var(--muted);
+          --cash-blue: var(--green);
+          --cash-green: var(--green);
+          --cash-red: var(--red);
           color: var(--cash-text);
           background: var(--cash-bg);
           padding: 20px;
@@ -1315,7 +1315,7 @@ export default function CashDistribution({
         .cash-page-midnight select,
         .cash-page-midnight textarea {
           width: 100%;
-          background: #0b1426;
+          background: var(--bg);
           color: var(--cash-text);
           border: 1px solid var(--cash-border);
           border-radius: 9px;
@@ -1376,9 +1376,9 @@ export default function CashDistribution({
         .cash-button-primary {
           background: var(--cash-blue);
           border-color: var(--cash-blue);
-          color: white;
+          color: var(--on-green);
         }
-        .cash-button-danger { color: #ff8292; }
+        .cash-button-danger { color: var(--red); }
         .cash-button-small { padding: 7px 10px; font-size: 12px; }
         .cash-form-grid {
           display: grid;
@@ -1422,7 +1422,7 @@ export default function CashDistribution({
         }
         .cash-member-amounts span { display: block; }
         .cash-paid { color: var(--cash-green); }
-        .cash-pending { color: #ffbd69; }
+        .cash-pending { color: var(--amber); }
         .cash-status { font-size: 12px; }
         .cash-payment-history {
           grid-column: 1 / -1;
@@ -1494,34 +1494,34 @@ export default function CashDistribution({
         .cash-report-shell {
           overflow: hidden;
           padding: 0;
-          background: linear-gradient(145deg, #111c32 0%, #0d1729 100%);
-          border-color: #2a3c58;
+          background: var(--surface);
+          border-color: var(--border);
         }
         .cash-report-hero {
           display: flex; align-items: flex-start; justify-content: space-between;
           gap: 18px; flex-wrap: wrap; padding: 22px 22px 18px;
-          border-bottom: 1px solid #263651;
-          background: radial-gradient(ellipse at top right, rgba(52,211,153,.12), transparent 48%);
+          border-bottom: 1px solid var(--border);
+          background: none;
         }
         .cash-report-eyebrow {
           display: inline-flex; align-items: center; gap: 7px;
-          color: #5ee4b4; font-size: 11px; font-weight: 800;
-          letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px;
+          color: var(--green); font-size: var(--text-caption); font-weight: 800;
+          margin-bottom: 8px;
         }
         .cash-report-hero h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.03em; }
-        .cash-report-hero p { margin: 0; color: #9aa9c2; font-size: 13px; line-height: 1.5; }
+        .cash-report-hero p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
         .cash-report-tabs {
           display: inline-flex; gap: 5px; padding: 5px;
-          background: #091323; border: 1px solid #263651; border-radius: 12px;
+          background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
         }
         .cash-report-tabs .cash-tab {
           border: 0; border-radius: 8px; padding: 10px 13px;
-          background: transparent; color: #9aa9c2; font-size: 12px; font-weight: 700;
+          background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
           cursor: pointer; transition: .18s ease;
         }
         .cash-report-tabs .cash-tab.active {
-          background: linear-gradient(135deg, #16a875, #0f8f68);
-          color: #fff; box-shadow: 0 5px 18px rgba(16,185,129,.18);
+          background: var(--green);
+          color: var(--on-green);
         }
         .cash-report-body { padding: 20px 22px 22px; }
         .cash-report-kpis {
@@ -1529,85 +1529,85 @@ export default function CashDistribution({
           gap: 12px; margin-bottom: 18px;
         }
         .cash-report-kpi {
-          min-width: 0; padding: 15px; border: 1px solid #293b57;
-          border-radius: 13px; background: linear-gradient(160deg, #172640, #101b30);
+          min-width: 0; padding: 15px; border: 1px solid var(--border);
+          border-radius: 13px; background: var(--surface-2);
         }
         .cash-report-kpi-label {
-          display: flex; align-items: center; gap: 7px; color: #a6b4ca;
-          font-size: 11px; font-weight: 700; letter-spacing: .04em; margin-bottom: 10px;
+          display: flex; align-items: center; gap: 7px; color: var(--muted);
+          font-size: var(--text-caption); font-weight: 700; letter-spacing: .04em; margin-bottom: 10px;
         }
         .cash-report-kpi strong { display: block; font-size: clamp(17px, 2.4vw, 23px); letter-spacing: -.025em; overflow-wrap: anywhere; }
-        .cash-report-kpi small { display: block; margin-top: 6px; color: #8496b1; font-size: 10px; }
-        .cash-report-kpi.green { border-top: 2px solid #34d399; }
-        .cash-report-kpi.blue { border-top: 2px solid #60a5fa; }
-        .cash-report-kpi.amber { border-top: 2px solid #fbbf24; }
-        .cash-report-kpi.violet { border-top: 2px solid #a78bfa; }
+        .cash-report-kpi small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: var(--text-caption); }
+        .cash-report-kpi.green { border-top: 2px solid var(--green); }
+        .cash-report-kpi.blue { border-top: 2px solid var(--blue); }
+        .cash-report-kpi.amber { border-top: 2px solid var(--amber); }
+        .cash-report-kpi.violet { border-top: 2px solid #8ed5ee; }
         .cash-report-toolbar {
           display: flex; align-items: center; justify-content: space-between;
           flex-wrap: wrap; gap: 12px; margin-bottom: 15px;
         }
         .cash-report-toolbar-title h3 { margin: 0 0 4px; font-size: 15px; }
-        .cash-report-toolbar-title p { margin: 0; color: #8496b1; font-size: 12px; }
+        .cash-report-toolbar-title p { margin: 0; color: var(--text-subtle); font-size: 12px; }
         .cash-report-search { max-width: 280px; }
         .cash-report-period-controls {
           display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
           gap: 10px; margin-bottom: 17px;
         }
-        .cash-period-field { display: flex; flex-direction: column; gap: 5px; color: #9aa9c2; font-size: 11px; font-weight: 700; }
-        .cash-period-label { margin: 0 0 14px; color: #9aa9c2; font-size: 12px; }
-        .cash-period-label strong { color: #e5edf8; }
-        .cash-period-warning { margin: 0 0 14px; color: #fbbf24; font-size: 12px; }
+        .cash-period-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: var(--text-caption); font-weight: 700; }
+        .cash-period-label { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+        .cash-period-label strong { color: var(--text); }
+        .cash-period-warning { margin: 0 0 14px; color: var(--amber); font-size: 12px; }
         .cash-period-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
         .cash-period-exports .cash-button:disabled { opacity: .45; cursor: not-allowed; }
         .cash-report-progress {
           height: 7px; width: 100%; overflow: hidden; border-radius: 999px;
-          background: #263651; margin-top: 7px;
+          background: var(--surface-3); margin-top: 7px;
         }
         .cash-report-progress > span {
           display: block; height: 100%; border-radius: inherit;
-          background: linear-gradient(90deg, #10b981, #5ee4b4);
+          background: var(--green);
         }
         .cash-report-table-wrap {
-          overflow-x: auto; border: 1px solid #263651; border-radius: 12px;
-          background: rgba(7,15,29,.35);
+          overflow-x: auto; border: 1px solid var(--border); border-radius: 12px;
+          background: rgba(7,11,9,.35);
         }
         .cash-report-table { width: 100%; border-collapse: collapse; min-width: 620px; }
         .cash-report-table th {
-          padding: 12px 14px; text-align: left; color: #8fa2bd;
-          background: #0b1628; font-size: 10px; font-weight: 800;
-          text-transform: uppercase; letter-spacing: .08em; white-space: nowrap;
+          padding: 12px 14px; text-align: left; color: var(--muted);
+          background: var(--bg); font-size: var(--text-caption); font-weight: 800;
+          white-space: nowrap;
         }
         .cash-report-table td {
-          padding: 14px; border-top: 1px solid #21314a; font-size: 12px;
-          color: #dce6f5; vertical-align: middle;
+          padding: 14px; border-top: 1px solid var(--border); font-size: 12px;
+          color: var(--text); vertical-align: middle;
         }
         .cash-report-table tbody tr:hover { background: rgba(96,165,250,.045); }
         .cash-report-person { display: flex; align-items: center; gap: 10px; min-width: 150px; }
         .cash-report-avatar {
           display: grid; place-items: center; flex: 0 0 34px; height: 34px;
-          border-radius: 10px; color: #a7f3d0; background: #123a32;
-          border: 1px solid #1e5a49; font-size: 12px; font-weight: 800;
+          border-radius: 10px; color: var(--green); background: var(--green-soft);
+          border: 1px solid var(--green-line); font-size: 12px; font-weight: 800;
         }
         .cash-report-person strong { display: block; font-size: 12px; }
-        .cash-report-person small { display: block; color: #8496b1; font-size: 10px; margin-top: 3px; }
+        .cash-report-person small { display: block; color: var(--text-subtle); font-size: var(--text-caption); margin-top: 3px; }
         .cash-report-status {
           display: inline-flex; align-items: center; border-radius: 999px;
-          padding: 5px 8px; font-size: 10px; font-weight: 800; white-space: nowrap;
+          padding: 5px 8px; font-size: var(--text-caption); font-weight: 800; white-space: nowrap;
         }
-        .cash-report-status.paid { background: rgba(52,211,153,.12); color: #5ee4b4; }
-        .cash-report-status.partial { background: rgba(251,191,36,.12); color: #fbbf24; }
-        .cash-report-status.unpaid { background: rgba(248,113,113,.12); color: #fb8b96; }
+        .cash-report-status.paid { background: var(--green-soft); color: var(--green); }
+        .cash-report-status.partial { background: var(--amber-soft); color: var(--amber); }
+        .cash-report-status.unpaid { background: var(--red-soft); color: var(--red); }
         .cash-report-empty {
-          padding: 28px 16px; text-align: center; color: #9aa9c2;
-          border: 1px dashed #31435f; border-radius: 12px;
+          padding: 28px 16px; text-align: center; color: var(--muted);
+          border: 1px dashed var(--border-strong); border-radius: 12px;
         }
-        .cash-report-empty strong { display: block; color: #e5edf8; margin-bottom: 5px; }
+        .cash-report-empty strong { display: block; color: var(--text); margin-bottom: 5px; }
         .cash-report-period-footer {
           display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-          margin-top: 16px; padding: 14px 16px; border: 1px solid #263651;
-          border-radius: 12px; background: #0b1628; color: #9aa9c2; font-size: 12px;
+          margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border);
+          border-radius: 12px; background: var(--bg); color: var(--muted); font-size: 12px;
         }
-        .cash-report-period-footer strong { color: #e5edf8; }
+        .cash-report-period-footer strong { color: var(--text); }
         @media(max-width: 760px) {
           .cash-report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .cash-report-period-controls { grid-template-columns: 1fr 1fr; }
@@ -1618,7 +1618,7 @@ export default function CashDistribution({
         @media(max-width: 420px) {
           .cash-report-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
           .cash-report-kpi { padding: 12px; }
-          .cash-report-kpi-label { font-size: 10px; }
+          .cash-report-kpi-label { font-size: var(--text-caption); }
         }
         @media(max-width: 650px) {
           .cash-grid { grid-template-columns: 1fr; }
