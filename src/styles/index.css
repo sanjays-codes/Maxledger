@@ -1,4 +1,7 @@
-/* Single CSS entry. Order = the order the bundle evaluated before this file existed. Do not reorder without a visual check. */
+/* Single CSS entry. Tokens, type and motion first, then the rest in their previous relative order. */
+@import "./tokens.css";
+@import "./typography.css";
+@import "./motion.css";
 @import "./states.css";
 @import "./filters.css";
 @import "./feedback.css";
@@ -7,9 +10,6 @@
 @import "./cash-distribution-premium.css";
 @import "./cash-distribution-polish.css";
 @import "./app-lock.css";
-@import "./tokens.css";
-@import "./typography.css";
-@import "./motion.css";
 @import "../styles.css";
 @import "./premium-ui.css";
 @import "./ux-upgrade.css";
