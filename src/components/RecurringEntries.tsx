@@ -408,7 +408,7 @@ export default function RecurringEntries({
     <section className="rec">
       <div className="section-heading">
         <div>
-          <p>REPEATING MONEY</p>
+          <p>Repeating money</p>
           <h2>Recurring entries</h2>
         </div>
       </div>
@@ -781,7 +781,7 @@ export default function RecurringEntries({
                   aria-label={`Delete ${item.name}`}
                   onClick={() => void deleteEntry(item)}
                 >
-                  <Trash2 size={16} /> Delete
+                  <Trash2 size={18} strokeWidth={1.5} /> Delete
                 </button>
               </div>
             </li>
