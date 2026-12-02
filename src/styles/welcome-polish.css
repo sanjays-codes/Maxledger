@@ -143,3 +143,46 @@
 :root[data-motion="reduced"] .welcome-screen .welcome-lead {
   animation: none;
 }
+
+/* Phase 8 motion: spring logo, pinned bar rise, button press. Off in Reduced. */
+.welcome-screen .welcome-logo {
+  animation: welcome-pop 520ms var(--ease-spring) both;
+}
+
+@keyframes welcome-pop {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+
+.welcome-screen .welcome-actions {
+  animation: mx-rise var(--duration-slow) var(--ease-out) 200ms both;
+}
+
+.welcome-screen .welcome-button,
+.welcome-screen .welcome-secondary,
+.welcome-screen .welcome-skip {
+  touch-action: manipulation;
+  transition: transform var(--duration-instant) var(--ease-out);
+}
+
+.welcome-screen .welcome-button:active,
+.welcome-screen .welcome-secondary:active,
+.welcome-screen .welcome-skip:active {
+  transform: scale(0.97);
+}
+
+:root[data-motion="reduced"] .welcome-screen .welcome-actions {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .welcome-screen .welcome-button,
+:root[data-motion="reduced"] .welcome-screen .welcome-secondary,
+:root[data-motion="reduced"] .welcome-screen .welcome-skip {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .welcome-screen .welcome-button:active,
+:root[data-motion="reduced"] .welcome-screen .welcome-secondary:active,
+:root[data-motion="reduced"] .welcome-screen .welcome-skip:active {
+  transform: none;
+}
