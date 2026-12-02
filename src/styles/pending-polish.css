@@ -311,7 +311,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--pp-accent);
-  transition: width var(--duration) var(--ease);
 }
 
 .app-shell .pp .pp-amounts {
