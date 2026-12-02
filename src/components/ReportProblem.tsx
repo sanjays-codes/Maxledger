@@ -8,7 +8,6 @@ import {
   validateFeedback,
   type FeedbackType
 } from "../services/feedbackModel";
-import "../styles/feedback.css";
 
 const TYPE_CHIPS: FilterChip<FeedbackType>[] = [
   { id: "bug", label: "Problem" },
