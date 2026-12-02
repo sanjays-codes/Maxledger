@@ -30,7 +30,7 @@
 }
 
 .settings-screen .st-tabs button.active {
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-weight: var(--weight-medium);
 }
@@ -102,7 +102,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-size: 20px;
   font-weight: var(--weight-medium);
@@ -160,7 +160,7 @@
   min-height: var(--tap-min);
   margin-top: 14px;
   border-radius: var(--radius-md);
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-size: var(--text-body);
 }
