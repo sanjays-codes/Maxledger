@@ -1,5 +1,3 @@
-import "../styles/states.css";
-
 type Props = {
   rows?: number;
   /** "rows" for list items, "cards" for tall cards. */
