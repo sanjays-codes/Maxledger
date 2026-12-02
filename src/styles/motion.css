@@ -86,26 +86,25 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mx-fade-in,
-  .mx-rise-in,
-  .mx-pop-in,
-  .mx-sheet-in,
-  .mx-grow-x {
-    animation: none;
-  }
+/* Reduced motion: set by Settings, or by the phone when never chosen. */
+:root[data-motion="reduced"] .mx-fade-in,
+:root[data-motion="reduced"] .mx-rise-in,
+:root[data-motion="reduced"] .mx-pop-in,
+:root[data-motion="reduced"] .mx-sheet-in,
+:root[data-motion="reduced"] .mx-grow-x {
+  animation: none;
+}
 
-  .mx-stagger > * {
-    animation-delay: 0ms;
-  }
+:root[data-motion="reduced"] .mx-stagger > * {
+  animation-delay: 0ms;
+}
 
-  .mx-card-press,
-  .mx-card-lift {
-    transition: none;
-  }
+:root[data-motion="reduced"] .mx-card-press,
+:root[data-motion="reduced"] .mx-card-lift {
+  transition: none;
+}
 
-  .mx-card-press:active,
-  .mx-card-lift:hover {
-    transform: none;
-  }
+:root[data-motion="reduced"] .mx-card-press:active,
+:root[data-motion="reduced"] .mx-card-lift:hover {
+  transform: none;
 }
