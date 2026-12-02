@@ -26,6 +26,8 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Counts wrong PINs so the dots can shake (visual only).
+  const [shakeTick, setShakeTick] = useState(0);
   const wasEnabled = useRef<boolean | null>(null);
   const hiddenAt = useRef<number | null>(null);
   const infoRef = useRef<AppLockInfo | null>(null);
@@ -146,9 +148,11 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
           setLocked(false);
           setMessage("");
         } else if (result.wait > 0) {
+          setShakeTick(tick => tick + 1);
           setWait(result.wait);
           setMessage("Too many wrong PINs.");
         } else {
+          setShakeTick(tick => tick + 1);
           setMessage(
             result.remaining
               ? `Wrong PIN. ${result.remaining} ${result.remaining === 1 ? "try" : "tries"} left before a wait.`
@@ -233,7 +237,9 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
             {info.hasPin ? (
               <>
-            <div className="app-lock-dots" aria-label={`${pin.length} of ${info.length} digits entered`}>
+            <div
+              className={`app-lock-dots${shakeTick ? ` shake-${shakeTick % 2 ? "a" : "b"}` : ""}`}
+              aria-label={`${pin.length} of ${info.length} digits entered`}>
               {Array.from({ length: info.length }, (_, index) => (
                 <span key={index} className={index < pin.length ? "filled" : ""} />
               ))}
