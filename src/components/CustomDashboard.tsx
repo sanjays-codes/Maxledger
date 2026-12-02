@@ -24,6 +24,7 @@ import type {
   DashboardPreferences
 } from "../types";
 import { labelWithEmoji } from "../services/emoji";
+import { isReducedMotion } from "../services/motionPref";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -123,11 +124,7 @@ let entrancePlayed = false;
 let countUpPlayed = false;
 
 function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  return isReducedMotion();
 }
 
 /**
