@@ -31,13 +31,13 @@ export default function SecuritySettings() {
 
   return (
     <section className="settings-card" aria-labelledby="settings-security-title">
-      <span className="backup-kicker">SECURITY</span>
+      <span className="backup-kicker">Security</span>
       <h3 id="settings-security-title">How your data is protected</h3>
 
       <ul className="settings-rows">
         <li className="settings-row">
           <span className="settings-row-icon">
-            <ShieldCheck size={18} />
+            <ShieldCheck size={18} strokeWidth={1.5} />
           </span>
           <span className="settings-row-body">
             <strong>Sign-in</strong>
@@ -48,7 +48,7 @@ export default function SecuritySettings() {
 
         <li className="settings-row">
           <span className="settings-row-icon">
-            <Cloud size={18} />
+            <Cloud size={18} strokeWidth={1.5} />
           </span>
           <span className="settings-row-body">
             <strong>Where your data lives</strong>
@@ -60,7 +60,7 @@ export default function SecuritySettings() {
 
         <li className="settings-row">
           <span className="settings-row-icon">
-            <Clock3 size={18} />
+            <Clock3 size={18} strokeWidth={1.5} />
           </span>
           <span className="settings-row-body">
             <strong>Last backup file</strong>
