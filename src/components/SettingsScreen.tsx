@@ -7,6 +7,7 @@ import SecuritySettings from "./SecuritySettings";
 import StorageUsage from "./StorageUsage";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
+import { useMotion } from "../services/motionPref";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
 
@@ -38,6 +39,7 @@ export default function SettingsScreen({
   onOpenHelp
 }: Props) {
   const [section, setSection] = useState<Section>("backup");
+  const motion = useMotion();
 
   // Reminders can only be scheduled in the installed app.
   const sections = SECTIONS.filter(item => item.id !== "reminders" || paymentRemindersAvailable());
@@ -56,6 +58,30 @@ export default function SettingsScreen({
       )}
 
       <ReportProblem />
+
+      <div className="st-motion" role="group" aria-label="Motion">
+        <div className="st-motion-text">
+          <strong>Motion</strong>
+          <small>
+            {motion.source === "system"
+              ? "Reduced (following your phone's setting)"
+              : "Animations and transitions"}
+          </small>
+        </div>
+        <div className="st-motion-choice">
+          {(["full", "reduced"] as const).map(mode => (
+            <button
+              type="button"
+              key={mode}
+              className={motion.mode === mode ? "active" : ""}
+              aria-pressed={motion.mode === mode}
+              onClick={() => motion.setChoice(mode)}
+            >
+              {mode === "full" ? "Full" : "Reduced"}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div
         className="st-tabs"
