@@ -359,10 +359,21 @@
   background: var(--surface-2);
   font-size: 11px;
 }
+.tx-day-net {
+  margin-left: auto;
+  margin-right: 4px;
+  font-size: var(--text-caption);
+  font-style: normal;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tx-day-net.in { color: var(--green); }
+.tx-day-net.out { color: var(--red); }
 .tx-card {
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 .tx-row { display: flex; align-items: center; border-top: 1px solid var(--border); }
@@ -381,7 +392,8 @@
   text-align: left;
   touch-action: manipulation;
 }
-.tx-main:active { background: rgba(255, 255, 255, 0.03); }
+.tx-main { transition: background-color var(--duration-fast) var(--ease-out); }
+.tx-main:active { background: rgba(255, 255, 255, 0.05); }
 .tx-icon {
   display: grid;
   flex: 0 0 40px;
@@ -391,7 +403,7 @@
   border-radius: 13px;
 }
 .tx-icon.income { color: var(--green); background: var(--green-dark); }
-.tx-icon.expense { color: var(--red); background: rgba(255, 137, 130, 0.12); }
+.tx-icon.expense { color: var(--red); background: var(--red-soft); }
 .tx-body { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .tx-title {
   overflow: hidden;
@@ -407,7 +419,7 @@
   color: var(--muted);
   font-size: 11px;
 }
-.tx-cat { color: #b9c8bd; }
+.tx-cat { color: var(--muted); }
 .tx-amount {
   flex-shrink: 0;
   font-size: 14px;
@@ -423,10 +435,14 @@
   width: var(--tap-min);
   height: 62px;
   border: 0;
-  color: #6f7f75;
+  color: var(--text-subtle);
   background: transparent;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 .tx-delete:active { color: var(--red); }
+@media (hover: hover) {
+  .tx-delete:hover { color: var(--red); }
+}
 
 .tx-main:focus-visible,
 .tx-delete:focus-visible,
@@ -439,6 +455,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tx-main,
+  .tx-delete { transition: none; }
   .premium-month-bar span,
   .premium-quick-actions button { transition: none; }
   .premium-quick-actions button:active { transform: none; }
