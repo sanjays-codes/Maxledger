@@ -144,7 +144,7 @@ export default function AppLockSettings() {
     <li className="settings-row settings-row-block">
       <div className="settings-row-line">
         <span className="settings-row-icon">
-          <Lock size={18} />
+          <Lock size={18} strokeWidth={1.5} />
         </span>
         <span className="settings-row-body">
           <strong>App lock</strong>
