@@ -225,7 +225,7 @@ export default function BudgetManager({
     <section className="budget-page bm">
       <div className="section-heading">
         <div>
-          <p>SPENDING CONTROL</p>
+          <p>Spending control</p>
           <h2>Monthly budgets</h2>
         </div>
       </div>
@@ -460,7 +460,7 @@ export default function BudgetManager({
                       onClick={() => removeBudget(item.id)}
                       aria-label="Remove budget"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={18} strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
