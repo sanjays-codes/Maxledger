@@ -76,14 +76,14 @@ export default function RecurringReminderSettings({ recurring, payments }: Props
 
   return (
     <section className="settings-card" aria-labelledby="settings-recurring-reminders-title">
-      <span className="backup-kicker">REMINDERS</span>
+      <span className="backup-kicker">Reminders</span>
       <h3 id="settings-recurring-reminders-title">Recurring entry reminders</h3>
 
       <ul className="settings-rows">
         <li className="settings-row settings-row-block">
           <div className="settings-row-line">
             <span className="settings-row-icon">
-              <Repeat size={18} />
+              <Repeat size={18} strokeWidth={1.5} />
             </span>
             <span className="settings-row-body">
               <strong>Due and waiting entries</strong>
