@@ -93,7 +93,7 @@
 
 .category-manager.cm .cm-tabs button.active,
 .category-manager.cm .cm-type button.active {
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-weight: var(--weight-medium);
 }
