@@ -137,6 +137,19 @@
   font-weight: 700;
 }
 
+/* The next due date is the one thing on a row that should catch the eye. */
+.app-shell .rec-item-text .rec-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+.app-shell .rec-item-text .rec-next-calm { color: var(--muted); }
+.app-shell .rec-item-text .rec-next-soon { color: var(--amber); }
+.app-shell .rec-item-text .rec-next-late { color: var(--red); }
+.app-shell .rec-item:has(.rec-next-late) { border-color: var(--red-line); }
+
 .app-shell .rec-list {
   display: grid;
   gap: 10px;
