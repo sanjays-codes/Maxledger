@@ -4,6 +4,7 @@ import App from "./App";
 import GoogleAuth from "./components/GoogleAuth";
 import WelcomeScreen from "./components/WelcomeScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
+import Skeleton from "./components/Skeleton";
 import AppLockGate from "./components/AppLockGate";
 import { Preferences } from "@capacitor/preferences";
 import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
@@ -68,7 +69,11 @@ function Root() {
   }
 
   if (checking) {
-    return <main className="app-shell"><h2>Checking sign-in...</h2></main>;
+    return (
+      <main className="app-shell" aria-busy="true">
+        <Skeleton rows={4} label="Checking sign-in" />
+      </main>
+    );
   }
 
   if (!user) {
