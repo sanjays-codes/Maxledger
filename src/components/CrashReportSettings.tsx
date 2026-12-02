@@ -26,7 +26,7 @@ export default function CrashReportSettings() {
     <li className="settings-row settings-row-block">
       <div className="settings-row-line">
         <span className="settings-row-icon">
-          <Bug size={18} />
+          <Bug size={18} strokeWidth={1.5} />
         </span>
         <span className="settings-row-body">
           <strong>Crash reports</strong>
