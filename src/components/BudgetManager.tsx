@@ -236,11 +236,11 @@ export default function BudgetManager({
           aria-label="Previous month"
           onClick={() => shiftMonth(-1)}
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={18} strokeWidth={1.5} />
         </button>
 
         <div className="budget-month-picker">
-          <CalendarDays size={20} />
+          <CalendarDays size={18} strokeWidth={1.5} />
           <div>
             <label htmlFor="budget-month">Select month</label>
             <input
@@ -258,7 +258,7 @@ export default function BudgetManager({
           disabled={isCurrentMonth}
           onClick={() => shiftMonth(1)}
         >
-          <ChevronRight size={20} />
+          <ChevronRight size={18} strokeWidth={1.5} />
         </button>
       </div>
 
@@ -267,8 +267,9 @@ export default function BudgetManager({
           <div>
             <span className="bm-eyebrow">Total spending · {monthLabel}</span>
             <h2 className="bm-hero-amount">{currency(totalSpent)}</h2>
+            <span className="double-rule mx-grow-x" aria-hidden="true" />
           </div>
-          <Wallet size={28} aria-hidden="true" />
+          <Wallet size={28} strokeWidth={1.5} aria-hidden="true" />
         </div>
 
         {budgeted > 0 ? (
@@ -281,7 +282,10 @@ export default function BudgetManager({
               aria-valuemax={100}
               aria-valuenow={Math.round(Math.min(100, usedPercent))}
             >
-              <span style={{ width: `${Math.min(usedPercent, 100)}%` }} />
+              <span
+                className="mx-grow-x"
+                style={{ width: `${Math.min(usedPercent, 100)}%` }}
+              />
             </div>
             <p className="bm-hero-note">
               {Math.round(usedPercent)}% of {currency(budgeted)} budgeted
@@ -307,7 +311,7 @@ export default function BudgetManager({
         aria-controls="budget-form"
         onClick={() => setShowForm(open => !open)}
       >
-        {showForm ? <X size={17} /> : <Plus size={17} />}
+        {showForm ? <X size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
         {showForm ? "Close" : "Set a budget"}
       </button>
 
@@ -351,14 +355,14 @@ export default function BudgetManager({
           </p>
 
           <button className="submit-button" type="submit">
-            <Plus size={17} />
+            <Plus size={18} strokeWidth={1.5} />
             Save budget
           </button>
         </form>
       )}
 
       <div className="transaction-search">
-        <Search size={18} />
+        <Search size={18} strokeWidth={1.5} />
         <input aria-label="Search budgets by category"
           value={search}
           onChange={event => setSearch(event.target.value)}
@@ -366,7 +370,7 @@ export default function BudgetManager({
         />
         {search && (
           <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-            <X size={16} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -394,7 +398,7 @@ export default function BudgetManager({
               onClick={onExportExcel}
               disabled={budgets.length === 0}
             >
-              <Download size={14} /> Excel
+              <Download size={18} strokeWidth={1.5} /> Excel
             </button>
           )}
         </div>
@@ -434,9 +438,9 @@ export default function BudgetManager({
                     <h3>{item.category}</h3>
                     <span className={`bm-badge bm-badge-${status}`}>
                       {status === "ok" ? (
-                        <CheckCircle size={12} aria-hidden="true" />
+                        <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
                       ) : (
-                        <AlertTriangle size={12} aria-hidden="true" />
+                        <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
                       )}
                       {statusText[status]}
                     </span>
@@ -448,7 +452,7 @@ export default function BudgetManager({
                       aria-label={`Edit ${item.category} budget`}
                       onClick={() => editBudget(item)}
                     >
-                      <Pencil size={16} />
+                      <Pencil size={18} strokeWidth={1.5} />
                     </button>
                     <button
                       type="button"
@@ -461,28 +465,44 @@ export default function BudgetManager({
                   </div>
                 </div>
 
-                <div className="bm-card-money">
-                  <strong>{currency(spent)}</strong>
-                  <span>of {currency(item.amount)}</span>
-                  <em>{Math.round(percentage)}%</em>
-                </div>
+                <div className="bm-card-main">
+                  <div className="bm-card-figures">
+                    <div className="bm-card-money">
+                      <strong>{currency(spent)}</strong>
+                      <span>of {currency(item.amount)}</span>
+                    </div>
 
-                <div
-                  className="bm-bar"
-                  role="progressbar"
-                  aria-label={`${item.category} budget used`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(100, percentage))}
-                >
-                  <span style={{ width: `${Math.min(percentage, 100)}%` }} />
-                </div>
+                    <p className="bm-left">
+                      {remaining < 0
+                        ? `${currency(Math.abs(remaining))} over budget`
+                        : `${currency(remaining)} remaining`}
+                    </p>
+                  </div>
 
-                <p className="bm-left">
-                  {remaining < 0
-                    ? `${currency(Math.abs(remaining))} over budget`
-                    : `${currency(remaining)} remaining`}
-                </p>
+                  <div
+                    className={`bm-ring bm-ring-${status}`}
+                    role="progressbar"
+                    aria-label={`${item.category} budget used`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(Math.min(100, percentage))}
+                  >
+                    <svg viewBox="0 0 56 56" width="64" height="64" aria-hidden="true">
+                      <circle className="bm-ring-track" cx="28" cy="28" r="24" />
+                      <circle
+                        className="bm-ring-fill"
+                        cx="28"
+                        cy="28"
+                        r="24"
+                        pathLength="1"
+                        style={{
+                          strokeDashoffset: 1 - Math.min(100, Math.max(0, percentage)) / 100
+                        }}
+                      />
+                    </svg>
+                    <span>{Math.round(percentage)}%</span>
+                  </div>
+                </div>
               </article>
             );
           })
