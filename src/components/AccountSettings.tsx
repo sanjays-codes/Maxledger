@@ -92,7 +92,7 @@ export default function AccountSettings({ currentData }: Props) {
 
   return (
     <section className="settings-card" aria-labelledby="settings-account-title">
-      <span className="backup-kicker">ACCOUNT</span>
+      <span className="backup-kicker">Account</span>
       <h3 id="settings-account-title">Your account</h3>
 
       {error && (
@@ -117,7 +117,7 @@ export default function AccountSettings({ currentData }: Props) {
         onClick={() => void handleSignOut()}
         disabled={signingOut || deleting}
       >
-        <LogOut size={16} />
+        <LogOut size={18} strokeWidth={1.5} />
         {signingOut ? "Signing out…" : "Sign out"}
       </button>
 
@@ -127,7 +127,7 @@ export default function AccountSettings({ currentData }: Props) {
         onClick={() => void handleDeleteAccount()}
         disabled={deleting || signingOut}
       >
-        <Trash2 size={16} />
+        <Trash2 size={18} strokeWidth={1.5} />
         {deleting ? "Deleting account…" : "Delete account"}
       </button>
     </section>
