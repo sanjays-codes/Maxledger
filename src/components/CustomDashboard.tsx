@@ -341,7 +341,7 @@ export default function CustomDashboard({
       >
         {editing && (
           <div className="premium-widget-edit-bar">
-            <GripVertical size={15} />
+            <GripVertical size={18} strokeWidth={1.5} />
             <span>Drag to reorder</span>
             <button
               type="button"
@@ -443,7 +443,7 @@ export default function CustomDashboard({
                     className="quick-income"
                     onClick={onAddIncome}
                   >
-                    <Plus size={16} /> Income
+                    <Plus size={18} strokeWidth={1.5} /> Income
                   </button>
                 )}
                 {onAddExpense && (
@@ -452,7 +452,7 @@ export default function CustomDashboard({
                     className="quick-expense"
                     onClick={onAddExpense}
                   >
-                    <Minus size={16} /> Expense
+                    <Minus size={18} strokeWidth={1.5} /> Expense
                   </button>
                 )}
               </div>
@@ -472,7 +472,7 @@ export default function CustomDashboard({
 
             {recent.length === 0 ? (
               <div className="premium-empty-state">
-                <CircleDollarSign size={25} />
+                <CircleDollarSign size={25} strokeWidth={1.5} />
                 <p>No transactions yet</p>
                 <span>Your activity will appear here.</span>
               </div>
@@ -482,8 +482,8 @@ export default function CustomDashboard({
                   <div className="premium-transaction-row" key={item.id}>
                     <div className={`premium-transaction-symbol ${item.type}`}>
                       {item.type === "income"
-                        ? <ArrowDownLeft size={19} />
-                        : <ArrowUpRight size={19} />}
+                        ? <ArrowDownLeft size={18} strokeWidth={1.5} />
+                        : <ArrowUpRight size={18} strokeWidth={1.5} />}
                     </div>
 
                     <div className="premium-transaction-details">
@@ -512,7 +512,7 @@ export default function CustomDashboard({
                 <h3>Pending payments</h3>
               </div>
               <span className="premium-pending-icon">
-                <Clock3 size={18} />
+                <Clock3 size={18} strokeWidth={1.5} />
               </span>
             </div>
 
@@ -574,7 +574,7 @@ export default function CustomDashboard({
           className={`premium-customise-button ${editing ? "active" : ""}`}
           onClick={() => setEditing(value => !value)}
         >
-          <Settings2 size={17} />
+          <Settings2 size={18} strokeWidth={1.5} />
           {editing ? "Done" : "Customise"}
         </button>
       </div>
@@ -588,14 +588,14 @@ export default function CustomDashboard({
             </div>
 
             <button type="button" onClick={reset}>
-              <RotateCcw size={14} />
+              <RotateCcw size={18} strokeWidth={1.5} />
               Reset
             </button>
           </div>
 
           {preferences.order.map(id => (
             <div className="premium-editor-row" key={id}>
-              <GripVertical size={16} />
+              <GripVertical size={18} strokeWidth={1.5} />
               <span>
                 {LABELS[id]}
                 {HINTS[id] && (
@@ -609,8 +609,8 @@ export default function CustomDashboard({
                 aria-label={`Toggle ${LABELS[id]}`}
               >
                 {preferences.visible[id]
-                  ? <Eye size={18} />
-                  : <EyeOff size={18} />}
+                  ? <Eye size={18} strokeWidth={1.5} />
+                  : <EyeOff size={18} strokeWidth={1.5} />}
               </button>
 
               <button
@@ -618,7 +618,7 @@ export default function CustomDashboard({
                 onClick={() => toggleSize(id)}
                 aria-label={`Change ${LABELS[id]} size`}
               >
-                <ChevronDown size={18} />
+                <ChevronDown size={18} strokeWidth={1.5} />
               </button>
             </div>
           ))}
