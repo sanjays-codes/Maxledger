@@ -135,8 +135,7 @@
 .help-reader h3 {
   margin: 12px 0 0;
   font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.005em;
   color: var(--green);
 }
 
@@ -296,8 +295,7 @@
 .help-group {
   margin: 6px 0 0;
   font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.005em;
   color: var(--green);
 }
 
@@ -370,7 +368,7 @@
 .welcome-hint {
   margin: 0;
   color: var(--muted, #89978e);
-  font-size: 12px;
+  font-size: var(--text-caption);
   line-height: 1.4;
 }
 
@@ -393,7 +391,7 @@
 
 .help-progress-top span {
   color: var(--green);
-  font-weight: 700;
+  font-weight: var(--weight-medium);
 }
 
 .help-progress-bar {
@@ -408,7 +406,6 @@
   height: 100%;
   background: var(--green);
   border-radius: inherit;
-  transition: width 0.3s ease;
 }
 
 .help-progress-card p {
