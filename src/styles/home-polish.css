@@ -128,7 +128,6 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--amber), var(--red));
-  transition: width var(--duration) var(--ease);
 }
 .premium-month-bar span.hot { background: var(--red); }
 
