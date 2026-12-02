@@ -208,6 +208,10 @@
 .app-shell .pp .pp-card.pp-paid { --pp-accent: var(--green); }
 .app-shell .pp .pp-card.pp-cancelled { --pp-accent: var(--muted); opacity: 0.7; }
 
+/* An overdue card stands out from the calm ones; a paid card settles down. */
+.app-shell .pp .pp-card.pp-overdue { border-color: var(--red-line); }
+.app-shell .pp .pp-card.pp-paid { border-color: var(--green-line); }
+
 .app-shell .pp .pp-card-top {
   display: flex;
   align-items: flex-start;
@@ -258,7 +262,10 @@
 }
 
 .app-shell .pp .payment-status {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
   padding: 5px 10px;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -268,13 +275,31 @@
   white-space: nowrap;
 }
 
-.app-shell .pp .payment-status.pending { color: var(--amber); background: rgba(245, 185, 74, 0.12); }
-.app-shell .pp .payment-status.partially_paid { color: var(--blue); background: rgba(106, 167, 255, 0.12); }
-.app-shell .pp .payment-status.overdue { color: var(--red); background: rgba(255, 137, 130, 0.12); }
-.app-shell .pp .payment-status.paid { color: var(--green); background: var(--green-dark); }
+.app-shell .pp .payment-status.pending { color: var(--amber); background: var(--amber-soft); }
+.app-shell .pp .payment-status.partially_paid { color: var(--blue); background: var(--blue-soft); }
+.app-shell .pp .payment-status.overdue { color: var(--red); background: var(--red-soft); }
+.app-shell .pp .payment-status.paid { color: var(--green); background: var(--green-soft); }
 .app-shell .pp .payment-status.cancelled { color: var(--muted); background: rgba(145, 161, 151, 0.12); }
 
 /* Progress bar: how much of the expected amount has come in */
+.app-shell .pp .pp-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell .pp .pp-progress-row .pp-progress { flex: 1; min-width: 0; }
+
+.app-shell .pp .pp-progress-label {
+  flex: 0 0 auto;
+  min-width: 34px;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .app-shell .pp .pp-progress {
   height: 7px;
   overflow: hidden;
