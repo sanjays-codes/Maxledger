@@ -1340,7 +1340,7 @@ body {
 .dashboard-editor {
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: linear-gradient(145deg,#191d16,#131610);
+  background: linear-gradient(145deg,#191d16,var(--surface));
 }
 
 .transaction-form {
