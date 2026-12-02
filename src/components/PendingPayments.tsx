@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Plus,
   Wallet,
@@ -23,6 +23,9 @@ import { pendingEditProblem, type PendingPaymentEdit } from "../services/pending
 import { exportPendingReceiptPdf } from "../services/pendingReceipt";
 import { isValidIsoDate, parseMoney } from "../services/validation";
 import { useBackClose } from "../hooks/useBackClose";
+import { useCountUp } from "../hooks/useCountUp";
+import { isReducedMotion } from "../services/motionPref";
+import SuccessCheck from "./SuccessCheck";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
@@ -92,6 +95,9 @@ function dueInfo(
   return { text: `Due ${formatDate(date)}`, tone: "calm" };
 }
 
+// The card entrance plays once per app session, not on every visit.
+let pendingEntrancePlayed = false;
+
 export default function PendingPayments({
   payments,
   categories = [],
@@ -111,6 +117,20 @@ export default function PendingPayments({
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
+  const [entering, setEntering] = useState(
+    () => !pendingEntrancePlayed && !isReducedMotion()
+  );
+  const [paidCheck, setPaidCheck] = useState<number | null>(null);
+  const outstanding = outstandingAmount(payments);
+  const shownOutstanding = useCountUp(outstanding, "pending-outstanding");
+
+  useEffect(() => {
+    if (!entering) return;
+
+    pendingEntrancePlayed = true;
+    const timer = window.setTimeout(() => setEntering(false), 900);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
 
   useBackClose(showForm, () => setShowForm(false));
   useBackClose(receivingId !== null, () => setReceivingId(null));
@@ -274,6 +294,7 @@ export default function PendingPayments({
     onReceive(receivingId, receipt, category);
     setFormError("");
     setReceivingId(null);
+    setPaidCheck(Date.now());
   }
 
   function editPayment(event: FormEvent<HTMLFormElement>) {
@@ -440,18 +461,24 @@ export default function PendingPayments({
         <div className="pp-hero-top">
           <div>
             <span className="pp-eyebrow">Outstanding amount</span>
-            <h2 className="pp-hero-amount">{money(outstandingAmount(payments))}</h2>
+            <h2 className="pp-hero-amount" aria-label={money(outstanding)}>
+              <span aria-hidden="true">{money(shownOutstanding)}</span>
+            </h2>
+            <span
+              className={`double-rule${entering ? " mx-grow-x" : ""}`}
+              aria-hidden="true"
+            />
           </div>
 
           <button type="button" className="pp-add" onClick={openAddForm}>
-            <Plus size={18} /> Add
+            <Plus size={18} strokeWidth={1.5} /> Add
           </button>
         </div>
 
         <div className="pp-hero-stats">
           <div className={`pp-stat${lateCount > 0 ? " pp-stat-alert" : ""}`}>
             <span>
-              {lateCount > 0 && <AlertTriangle size={13} aria-hidden="true" />}
+              {lateCount > 0 && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
               Overdue
             </span>
             <strong>{money(lateTotal)}</strong>
@@ -524,7 +551,7 @@ export default function PendingPayments({
       )}
 
       <div className="transaction-search">
-        <Search size={18} />
+        <Search size={18} strokeWidth={1.5} />
         <input aria-label="Search pending payments"
           value={search}
           onChange={event => setSearch(event.target.value)}
@@ -532,7 +559,7 @@ export default function PendingPayments({
         />
         {search && (
           <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-            <X size={16} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -566,7 +593,7 @@ export default function PendingPayments({
               onClick={onExportExcel}
               disabled={payments.length === 0}
             >
-              <Download size={14} /> Excel
+              <Download size={18} strokeWidth={1.5} /> Excel
             </button>
           )}
 
@@ -576,7 +603,7 @@ export default function PendingPayments({
               onClick={() => onExportCsv(filteredPayments)}
               disabled={filteredPayments.length === 0}
             >
-              <Download size={14} /> CSV
+              <Download size={18} strokeWidth={1.5} /> CSV
             </button>
           )}
 
@@ -586,13 +613,13 @@ export default function PendingPayments({
               onClick={() => onExportPdf(filteredPayments, exportLabel)}
               disabled={filteredPayments.length === 0}
             >
-              <Download size={14} /> PDF
+              <Download size={18} strokeWidth={1.5} /> PDF
             </button>
           )}
         </div>
       </div>
 
-      <div className="pending-list">
+      <div className={`pending-list${entering ? " mx-stagger" : ""}`}>
         {filteredPayments.length === 0 ? (
           payments.length === 0 ? (
             <EmptyState
@@ -615,7 +642,7 @@ export default function PendingPayments({
               }}
             />
           )
-        ) : filteredPayments.map(payment => {
+        ) : filteredPayments.map((payment, index) => {
           const status = getStatus(payment);
           const received = receivedTotal(payment);
           const percent =
@@ -627,13 +654,16 @@ export default function PendingPayments({
           const canReceive = status !== "paid" && status !== "cancelled";
 
           return (
-            <article className={`pending-card pp-card pp-${status}`} key={payment.id}>
+            <article
+              className={`pending-card pp-card pp-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
+              key={payment.id}
+            >
               <div className="pp-card-top">
                 <div className="pp-card-title">
                   <h3>{payment.customerName}</h3>
                   {due && (
                     <p className={`pp-due pp-due-${due.tone}`}>
-                      <CalendarDays size={13} aria-hidden="true" /> {due.text}
+                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
                     </p>
                   )}
                   {payment.eventAttendedDate && (
@@ -641,12 +671,12 @@ export default function PendingPayments({
                   )}
                   {payment.location && (
                     <p className="pp-meta">
-                      <MapPin size={12} aria-hidden="true" /> {payment.location}
+                      <MapPin size={14} strokeWidth={1.5} aria-hidden="true" /> {payment.location}
                     </p>
                   )}
                   {(payment.inTime || payment.outTime) && (
                     <p className="pp-meta">
-                      <Clock size={12} aria-hidden="true" />{" "}
+                      <Clock size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
                       {[
                         payment.inTime ? `In ${formatTime12(payment.inTime)}` : "",
                         payment.outTime ? `Out ${formatTime12(payment.outTime)}` : ""
@@ -655,8 +685,8 @@ export default function PendingPayments({
                   )}
                 </div>
                 <span className={`payment-status ${status}`}>
-                  {status === "paid" && <CheckCircle size={12} aria-hidden="true" />}
-                  {status === "overdue" && <AlertTriangle size={12} aria-hidden="true" />}
+                  {status === "paid" && <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />}
+                  {status === "overdue" && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
                   {statusLabels[status]}
                 </span>
               </div>
@@ -712,7 +742,7 @@ export default function PendingPayments({
                         aria-label={`Print receipt for ${money(receipt.amount)} received on ${receipt.receivedDate}`}
                         onClick={() => void exportPendingReceiptPdf(payment, receipt)}
                       >
-                        <FileText size={14} /> Receipt
+                        <FileText size={18} strokeWidth={1.5} /> Receipt
                       </button>
                     </div>
                   ))}
@@ -727,7 +757,7 @@ export default function PendingPayments({
                       className="pp-primary"
                       onClick={() => openReceiveForm(payment.id)}
                     >
-                      <CheckCircle size={17} /> Record received
+                      <CheckCircle size={18} strokeWidth={1.5} /> Record received
                     </button>
                   )}
 
@@ -738,7 +768,7 @@ export default function PendingPayments({
                         aria-label={`Edit payment for ${payment.customerName}`}
                         onClick={() => openEditForm(payment.id)}
                       >
-                        <Pencil size={15} /> Edit
+                        <Pencil size={18} strokeWidth={1.5} /> Edit
                       </button>
                     )}
 
@@ -748,7 +778,7 @@ export default function PendingPayments({
                         aria-label={`Cancel payment for ${payment.customerName}`}
                         onClick={() => cancelPayment(payment.id)}
                       >
-                        <X size={15} /> Cancel
+                        <X size={18} strokeWidth={1.5} /> Cancel
                       </button>
                     )}
 
@@ -808,7 +838,7 @@ export default function PendingPayments({
 
                   <button type="button" className="cancel-button"
                     onClick={() => { setFormError(""); setReceivingId(null); }}>
-                    <X size={15} /> Close
+                    <X size={18} strokeWidth={1.5} /> Close
                   </button>
                 </form>
               )}
@@ -874,7 +904,7 @@ export default function PendingPayments({
 
                   <button type="button" className="cancel-button"
                     onClick={() => { setFormError(""); setEditingId(null); }}>
-                    <X size={15} /> Close
+                    <X size={18} strokeWidth={1.5} /> Close
                   </button>
                 </form>
               )}
@@ -882,6 +912,9 @@ export default function PendingPayments({
           );
         })}
       </div>
+      {paidCheck !== null && (
+        <SuccessCheck key={paidCheck} onDone={() => setPaidCheck(null)} />
+      )}
     </section>
   );
 }
