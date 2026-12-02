@@ -10,23 +10,7 @@ import { INTRO_TUTORIAL_ID, requestHelp } from "./services/helpLaunch";
 import { auth, onAuthStateChanged } from "./services/supabase";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
-import "./styles/tokens.css";
-import "./styles/typography.css";
-import "./styles/motion.css";
-import "./styles.css";
-import "./styles/premium-ui.css";
-import "./styles/ux-upgrade.css";
-import "./styles/home-polish.css";
-import "./styles/pending-polish.css";
-import "./styles/analytics-polish.css";
-import "./styles/cash-ui-polish.css";
-import "./styles/budget-polish.css";
-import "./styles/category-polish.css";
-import "./styles/settings-polish.css";
-import "./styles/recurring.css";
-import "./styles/help.css";
-import "./styles/welcome-polish.css";
-import "./styles/emoji-polish.css";
+import "./styles/index.css";
 
 void startCrashReporting();
 
