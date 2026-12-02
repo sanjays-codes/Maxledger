@@ -238,15 +238,15 @@
   color: var(--muted);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .help-card {
-    transition: none;
-  }
-
-  .help-card:active {
-    transform: none;
-  }
+/* Reduced motion: set by Settings, or by the phone when never chosen. */
+:root[data-motion="reduced"] .help-card {
+  transition: none;
 }
+
+:root[data-motion="reduced"] .help-card:active {
+  transform: none;
+}
+
 
 /* Search (Phase 2) */
 .help-search {
@@ -457,8 +457,7 @@
   color: var(--green);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .help-progress-bar span {
-    transition: none;
-  }
+/* Reduced motion: set by Settings, or by the phone when never chosen. */
+:root[data-motion="reduced"] .help-progress-bar span {
+  transition: none;
 }
