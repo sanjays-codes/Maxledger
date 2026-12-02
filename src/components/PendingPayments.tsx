@@ -788,7 +788,7 @@ export default function PendingPayments({
                       aria-label={`Delete payment for ${payment.customerName}`}
                       onClick={() => deletePayment(payment.id)}
                     >
-                      <Trash2 size={15} /> Delete
+                      <Trash2 size={18} strokeWidth={1.5} /> Delete
                     </button>
                   </div>
                 </>
