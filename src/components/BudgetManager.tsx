@@ -1,4 +1,3 @@
-
 import { useMemo, useState, type FormEvent } from "react";
 import {
   Plus,
@@ -20,6 +19,7 @@ import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
 import { monthKey } from "../services/dateRanges";
 import { showToast } from "../services/toast";
+import { isReducedMotion } from "../services/motionPref";
 
 export type { Budget } from "../types";
 
@@ -134,7 +134,7 @@ export default function BudgetManager({
     setShowForm(true);
 
     requestAnimationFrame(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = isReducedMotion();
 
       document
         .getElementById("budget-form")
