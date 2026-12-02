@@ -8,7 +8,6 @@ import {
   type ReminderStatus
 } from "../services/backupReminder";
 import type { AppData } from "../types";
-import "../styles/backup-reminder.css";
 
 interface Props {
   data: AppData;
