@@ -6,6 +6,7 @@ import { showToast } from "../services/toast";
 import { emojiFor } from "../services/emoji";
 import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
+import { isReducedMotion } from "../services/motionPref";
 
 interface Props {
   categories: Category[];
@@ -154,7 +155,7 @@ export default function CategoryManager({
     setShowForm(true);
 
     requestAnimationFrame(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = isReducedMotion();
 
       document.getElementById("category-form")?.scrollIntoView({
         behavior: reduce ? "auto" : "smooth",
