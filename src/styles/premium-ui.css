@@ -1567,7 +1567,7 @@ textarea:focus-visible {
   gap: 10px;
   padding: 12px 0;
   border-bottom: 1px solid rgba(150, 170, 155, 0.09);
-  color: #a9b8ae;
+  color: var(--text-mid);
   font-size: 11px;
 }
 
@@ -1854,19 +1854,19 @@ textarea:focus-visible {
 .budget-page .pending-summary span {
   display: block;
   margin-bottom: 8px;
-  color: #9db0a3;
+  color: var(--text-soft);
   font-size: 13px;
 }
 
 .budget-page .pending-summary h2 {
   margin: 0;
-  color: #5be4a1;
+  color: var(--green-bright);
   font-size: 28px;
 }
 
 .budget-page .pending-summary > svg {
   flex-shrink: 0;
-  color: #5be4a1;
+  color: var(--green-bright);
 }
 /* BUDGET MONTH PICKER */
 
@@ -1885,7 +1885,7 @@ textarea:focus-visible {
   flex-shrink: 0;
   padding: 11px;
   border-radius: 14px;
-  color: #5be4a1;
+  color: var(--green-bright);
   background: rgba(54, 198, 127, 0.11);
 }
 
@@ -1897,7 +1897,7 @@ textarea:focus-visible {
 }
 
 .budget-page .budget-month-picker label {
-  color: #9db0a3;
+  color: var(--text-soft);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1931,13 +1931,13 @@ textarea:focus-visible {
 .pending-module .pending-summary span {
   display: block;
   margin-bottom: 8px;
-  color: #9db0a3;
+  color: var(--text-soft);
   font-size: 13px;
 }
 
 .pending-module .pending-summary h2 {
   margin: 0;
-  color: #5be4a1;
+  color: var(--green-bright);
   font-size: 28px;
 }
 /* CASH DISTRIBUTION THEME */
@@ -1988,7 +1988,7 @@ textarea:focus-visible {
 .pending-page .cash-report-kpi-label,
 .pending-page .cash-report-kpi small,
 .pending-page .cash-report-person small {
-  color: #9db0a3;
+  color: var(--text-soft);
 }
 
 .pending-page .cash-report-progress {
@@ -2094,7 +2094,7 @@ textarea:focus-visible {
 
 .transaction-advanced-filters .filter-date-field span {
   padding-left: 2px;
-  color: #9db0a3;
+  color: var(--text-soft);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
@@ -2107,7 +2107,7 @@ textarea:focus-visible {
 }
 
 .pending-module .payment-status.paid {
-  color: #5be4a1;
+  color: var(--green-bright);
   background: rgba(54, 198, 127, 0.14);
 }
 
@@ -2161,7 +2161,7 @@ textarea:focus-visible {
 
 .insight-block h4 {
   margin: 0 0 8px;
-  color: #a9b8ae;
+  color: var(--text-mid);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.005em;
@@ -2178,7 +2178,7 @@ textarea:focus-visible {
 
 .insight-note {
   margin: 10px 0 0;
-  color: #a9b8ae;
+  color: var(--text-mid);
   font-size: 11px;
   line-height: 1.5;
 }
