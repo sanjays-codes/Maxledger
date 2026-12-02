@@ -81,6 +81,38 @@ function describeFrequency(item: RecurringEntry): string {
   return count === 1 ? `Every ${unit}` : `Every ${count} ${unit}s`;
 }
 
+/** Whole days from `from` to `to` (both "YYYY-MM-DD"). Negative means past. */
+function daysBetween(from: string, to: string): number {
+  const day = (iso: string) => {
+    const [year, month, date] = iso.split("-").map(Number);
+    return Math.round(Date.UTC(year, month - 1, date) / 86400000);
+  };
+
+  return day(to) - day(from);
+}
+
+/** The next-due line: how soon it is, how urgent it looks, and the date. */
+function nextDueInfo(
+  nextDueDate: string,
+  todayText: string
+): { text: string; tone: "late" | "soon" | "calm" } {
+  const days = daysBetween(todayText, nextDueDate);
+  const date = formatDate(nextDueDate);
+
+  if (Number.isNaN(days)) return { text: `Next ${date}`, tone: "calm" };
+  if (days < 0) {
+    return {
+      text: `Overdue by ${-days} day${days === -1 ? "" : "s"} · ${date}`,
+      tone: "late"
+    };
+  }
+  if (days === 0) return { text: `Due today · ${date}`, tone: "soon" };
+  if (days === 1) return { text: `Tomorrow · ${date}`, tone: "soon" };
+  if (days <= 7) return { text: `In ${days} days · ${date}`, tone: "soon" };
+
+  return { text: `Next ${date}`, tone: "calm" };
+}
+
 export default function RecurringEntries({
   entries,
   categories,
@@ -704,16 +736,19 @@ export default function RecurringEntries({
               <div className="rec-item-main">
                 <div className="rec-item-text">
                   <strong>{item.name}</strong>
-                  <span>
-                    {describeFrequency(item)} ·{" "}
-                    {item.status === "completed"
-                      ? "Finished"
-                      : item.status === "paused"
-                        ? "Paused"
-                        : item.nextDueDate < todayText
-                          ? `Overdue since ${formatDate(item.nextDueDate)}`
-                          : `Next ${formatDate(item.nextDueDate)}`}
-                  </span>
+                  <span>{describeFrequency(item)}</span>
+                  {item.status === "active" ? (
+                    <span
+                      className={`rec-next rec-next-${nextDueInfo(item.nextDueDate, todayText).tone}`}
+                    >
+                      <CalendarDays size={13} aria-hidden="true" />{" "}
+                      {nextDueInfo(item.nextDueDate, todayText).text}
+                    </span>
+                  ) : (
+                    <span className="rec-next rec-next-calm">
+                      {item.status === "completed" ? "Finished" : "Paused"}
+                    </span>
+                  )}
                   <span>
                     {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
                     {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
