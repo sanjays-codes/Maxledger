@@ -11,6 +11,7 @@ import { auth, onAuthStateChanged } from "./services/supabase";
 import { startCrashReporting } from "./services/crashReporting";
 import "@fontsource-variable/inter";
 import "./styles/index.css";
+import { initMotion } from "./services/motionPref";
 
 void startCrashReporting();
 
@@ -95,12 +96,19 @@ function Root() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <ErrorBoundary scope="app">
-      <AppLockGate>
-        <Root />
-      </AppLockGate>
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+function mount() {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <ErrorBoundary scope="app">
+        <AppLockGate>
+          <Root />
+        </AppLockGate>
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}
+
+// Read the saved Motion setting before the first render, but never wait long.
+void Promise.race([initMotion(), new Promise<void>(resolve => setTimeout(resolve, 300))])
+  .catch(() => undefined)
+  .finally(mount);
