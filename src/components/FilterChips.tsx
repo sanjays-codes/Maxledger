@@ -1,5 +1,3 @@
-import "../styles/filters.css";
-
 export interface FilterChip<T extends string> {
   id: T;
   label: string;
