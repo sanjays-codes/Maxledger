@@ -227,13 +227,13 @@ export default function BackupManager({
     <section className="backup-manager backup-redesign">
       <div className="backup-hero">
         <div className="backup-hero-top">
-          <div className="backup-hero-icon"><Cloud size={23} /></div>
+          <div className="backup-hero-icon"><Cloud size={18} strokeWidth={1.5} /></div>
           <span className="backup-secure">
-            <ShieldCheck size={14} /> CLOUD PROTECTED
+            <ShieldCheck size={18} strokeWidth={1.5} /> CLOUD PROTECTED
           </span>
         </div>
 
-        <span className="backup-kicker">DATA & SECURITY</span>
+        <span className="backup-kicker">Data & security</span>
         <h2>Your data, backed up.</h2>
         <p>
           Keep your ledger safe with automatic snapshots and manual backups whenever you need them.
@@ -244,7 +244,7 @@ export default function BackupManager({
           onClick={() => void handleCreateBackup()}
           disabled={busy || !userId}
         >
-          <CloudDownload size={17} />
+          <CloudDownload size={18} strokeWidth={1.5} />
           {busy ? "Please wait…" : "Create manual backup"}
         </button>
 
@@ -254,7 +254,7 @@ export default function BackupManager({
             className="backup-create-button backup-excel-button"
             onClick={onExportExcel}
           >
-            <FileSpreadsheet size={17} />
+            <FileSpreadsheet size={18} strokeWidth={1.5} />
             Export all data to Excel
           </button>
         )}
@@ -267,7 +267,7 @@ export default function BackupManager({
                 className="backup-create-button backup-excel-button"
                 onClick={onBackupFile}
               >
-                <Download size={17} />
+                <Download size={18} strokeWidth={1.5} />
                 Backup data
               </button>
             )}
@@ -277,7 +277,7 @@ export default function BackupManager({
                 className="backup-create-button backup-excel-button"
                 onClick={onRestoreFile}
               >
-                <Upload size={17} />
+                <Upload size={18} strokeWidth={1.5} />
                 Restore backup
               </button>
             )}
@@ -287,17 +287,17 @@ export default function BackupManager({
 
       <div className="backup-stats">
         <div className="backup-stat">
-          <Database size={17} />
+          <Database size={18} strokeWidth={1.5} />
           <strong>{transactionCount}</strong>
           <span>Transactions</span>
         </div>
         <div className="backup-stat">
-          <Clock3 size={17} />
+          <Clock3 size={18} strokeWidth={1.5} />
           <strong>{pendingCount}</strong>
           <span>Payment records</span>
         </div>
         <div className="backup-stat">
-          <HardDrive size={17} />
+          <HardDrive size={18} strokeWidth={1.5} />
           <strong>{backups.length}</strong>
           <span>Cloud backups</span>
         </div>
@@ -305,14 +305,14 @@ export default function BackupManager({
 
       {message && (
         <div className={`backup-message ${messageError ? "error" : "success"}`}>
-          {!messageError && <CheckCircle2 size={16} />}
+          {!messageError && <CheckCircle2 size={18} strokeWidth={1.5} />}
           {message}
         </div>
       )}
 
       <div className="backup-list-heading">
         <div>
-          <span className="backup-kicker">HISTORY</span>
+          <span className="backup-kicker">History</span>
           <h3>Backup history</h3>
           <p>Your recent cloud restore points.</p>
         </div>
@@ -321,7 +321,7 @@ export default function BackupManager({
           onClick={() => void refreshBackups()}
           disabled={loading || busy}
         >
-          <RefreshCw size={15} /> Refresh
+          <RefreshCw size={18} strokeWidth={1.5} /> Refresh
         </button>
       </div>
 
@@ -329,7 +329,7 @@ export default function BackupManager({
         <Skeleton rows={3} label="Loading backup history" />
       ) : backups.length === 0 ? (
         <div className="backup-empty">
-          <div className="backup-empty-icon"><Cloud size={22} /></div>
+          <div className="backup-empty-icon"><Cloud size={18} strokeWidth={1.5} /></div>
           <strong>No backups yet</strong>
           <p>Your cloud restore points will appear here after the first backup.</p>
         </div>
@@ -342,7 +342,7 @@ export default function BackupManager({
             return (
               <article className="backup-item" key={backup.id}>
                 <div className={`backup-item-icon ${automatic ? "automatic" : "manual"}`}>
-                  {automatic ? <Clock3 size={18} /> : <CloudDownload size={18} />}
+                  {automatic ? <Clock3 size={18} strokeWidth={1.5} /> : <CloudDownload size={18} strokeWidth={1.5} />}
                 </div>
 
                 <div className="backup-item-info">
@@ -367,7 +367,7 @@ export default function BackupManager({
                   onClick={() => void handleRestore(backup)}
                   disabled={busy || !userId}
                 >
-                  <RefreshCw size={14} /> Restore
+                  <RefreshCw size={18} strokeWidth={1.5} /> Restore
                 </button>
               </article>
             );
@@ -376,7 +376,7 @@ export default function BackupManager({
       )}
 
       <p className="backup-footnote">
-        <ShieldCheck size={14} />
+        <ShieldCheck size={18} strokeWidth={1.5} />
         Restoring creates a safety backup of your current data first.
       </p>
     </section>
