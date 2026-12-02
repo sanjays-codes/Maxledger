@@ -222,7 +222,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
         <div className="app-lock" role="dialog" aria-modal="true" aria-label="App locked">
           <div className="app-lock-card">
             <span className="app-lock-icon">
-              <Lock size={22} />
+              <Lock size={18} strokeWidth={1.5} />
             </span>
             <h2>MaxLedger is locked</h2>
             <p>
@@ -259,7 +259,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
                 disabled={busy || pin.length === 0}
                 onClick={() => setPin(value => value.slice(0, -1))}
               >
-                <Delete size={20} />
+                <Delete size={18} strokeWidth={1.5} />
               </button>
             </div>
 
@@ -276,7 +276,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
                 className={`app-lock-fingerprint${info.hasPin ? "" : " big"}`}
                 onClick={() => void tryFingerprint()}
               >
-                <Fingerprint size={20} /> Use fingerprint
+                <Fingerprint size={18} strokeWidth={1.5} /> Use fingerprint
               </button>
             )}
 
