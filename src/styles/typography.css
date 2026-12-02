@@ -91,3 +91,21 @@
   color: var(--muted);
   font-weight: var(--weight-medium);
 }
+
+/* Phase 1B: hero balance and money in rows. Weights 400 and 500 only. */
+.t-hero {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.money-row {
+  font-size: var(--text-money);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
