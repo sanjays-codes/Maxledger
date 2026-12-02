@@ -148,10 +148,11 @@
 
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cash-page-midnight { scroll-behavior: auto; }
-  .cash-collect .cash-progress-bar { transition: none; }
-}
+/* Reduced motion: set by Settings, or by the phone when never chosen. */
+:root[data-motion="reduced"] .cash-page-midnight { scroll-behavior: auto; }
+
+:root[data-motion="reduced"] .cash-collect .cash-progress-bar { transition: none; }
+
 
 /* ---------- Header, quick pay and event status ---------- */
 .cash-page-midnight .cash-header .cash-actions {
