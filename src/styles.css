@@ -1,7 +1,7 @@
 :root {
   font-family: var(--font-sans);
   color: var(--text);
-  background: #090d0b;
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -73,7 +73,7 @@ button:disabled {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  color: #07140d;
+  color: var(--on-green);
   background: var(--green);
 }
 
@@ -88,7 +88,7 @@ button:disabled {
 .welcome > p,
 .section-heading > div > p {
   margin: 4px 0 0;
-  color: #8c9a91;
+  color: var(--muted);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -236,7 +236,7 @@ button:disabled {
 
 .custom-widget-title svg {
   flex-shrink: 0;
-  color: #8da397;
+  color: var(--muted);
 }
 
 .widget-size-button {
@@ -378,7 +378,7 @@ button:disabled {
   padding: 16px;
   border: 1px solid #31523e;
   border-radius: 16px;
-  background: #101a14;
+  background: var(--surface);
 }
 
 .dashboard-editor-heading {
@@ -453,7 +453,7 @@ button:disabled {
   padding: 10px 15px;
   border: 0;
   border-radius: 11px;
-  color: #07140d;
+  color: var(--on-green);
   background: var(--green);
   font-size: 12px;
   font-weight: 700;
@@ -488,7 +488,7 @@ button:disabled {
   border-radius: 10px;
   outline: none;
   color: var(--text);
-  background: #0b100d;
+  background: var(--bg);
 }
 
 .transaction-form input:focus,
@@ -610,7 +610,7 @@ button:disabled {
   border: 0;
   border-radius: 8px;
   color: #aab9af;
-  background: #1a241e;
+  background: var(--surface-3);
 }
 
 .row-action.delete-action {
@@ -685,7 +685,7 @@ button:disabled {
   min-width: 125px;
   color: #d9e7de;
   border: 1px solid var(--border);
-  background: #18231c;
+  background: var(--surface-2);
   font-size: 10px;
 }
 
@@ -752,7 +752,7 @@ button:disabled {
 
 .pending-card h3 {
   margin: 0;
-  color: #f1f5f2;
+  color: var(--text);
   font-size: 16px;
 }
 
@@ -771,7 +771,7 @@ button:disabled {
 .pending-amounts div {
   padding: 12px;
   border-radius: 12px;
-  background: #101714;
+  background: var(--surface);
 }
 
 .pending-amounts span {
@@ -782,7 +782,7 @@ button:disabled {
 }
 
 .pending-amounts strong {
-  color: #f1f5f2;
+  color: var(--text);
   font-size: 15px;
   overflow-wrap: anywhere;
 }
@@ -819,7 +819,7 @@ button:disabled {
 }
 
 .payment-status.cancelled {
-  color: #bdbdbd;
+  color: var(--text-2);
   background: #303030;
 }
 
@@ -869,8 +869,8 @@ button:disabled {
   padding: 12px;
   border: 1px solid #33443a;
   border-radius: 10px;
-  color: #f1f5f2;
-  background: #101714;
+  color: var(--text);
+  background: var(--surface);
   font: inherit;
 }
 
@@ -984,7 +984,7 @@ button:disabled {
   border: 1px solid #33443a;
   border-radius: 10px;
   color: var(--text);
-  background: #101714;
+  background: var(--surface);
 }
 
 .category-manager button,
@@ -1104,12 +1104,12 @@ button:disabled {
 ================================= */
 
 :root {
-  color: #f3f0e6;
-  background: #0b0d0b;
+  color: var(--text);
+  background: var(--bg);
 }
 
 html, body {
-  background: #0b0d0b;
+  background: var(--bg);
 }
 
 body {
@@ -1130,7 +1130,7 @@ body {
   width: 46px;
   height: 46px;
   border-radius: 15px;
-  color: #171b10;
+  color: var(--surface);
   background: linear-gradient(145deg,#c1ce91,#899b5b);
   box-shadow: 0 7px 24px rgba(167,184,121,.18);
 }
@@ -1195,7 +1195,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 13px;
   color: #d4d6c6;
-  background: #171b14;
+  background: var(--surface-2);
 }
 
 .custom-settings-button.selected {
@@ -1328,7 +1328,7 @@ body {
 .submit-button {
   min-height: 43px;
   border-radius: 13px;
-  color: #171b11;
+  color: var(--surface);
   background: linear-gradient(135deg,#c0cc91,#94a66a);
   box-shadow: 0 6px 17px rgba(151,173,103,.13);
   font-size: 12px;
@@ -1360,19 +1360,19 @@ body {
   border: 1px solid rgba(211,218,190,.15);
   border-radius: 12px;
   color: #f0eddf;
-  background: #0e110d;
+  background: var(--surface);
 }
 
 .transaction-search {
   border-color: var(--border);
   border-radius: 14px;
-  background: #151912;
+  background: var(--surface);
 }
 
 .filter-tabs button {
   border-color: var(--border);
   border-radius: 22px;
-  background: #171b14;
+  background: var(--surface-2);
   color: #c0c1b1;
 }
 
@@ -1408,7 +1408,7 @@ body {
 
 .row-action {
   border-radius: 10px;
-  background: #22271d;
+  background: var(--surface-3);
 }
 
 .export-panel {
@@ -1428,7 +1428,7 @@ body {
 .export-panel .add-button {
   color: #d8ddc6;
   border: 1px solid var(--border);
-  background: #22281c;
+  background: var(--surface-3);
   box-shadow: none;
 }
 
@@ -1463,7 +1463,7 @@ body {
 .pending-amounts div {
   border: 1px solid var(--border);
   border-radius: 13px;
-  background: #11150f;
+  background: var(--surface);
 }
 
 .payment-status.paid {
@@ -1512,7 +1512,7 @@ body {
 .signed-in-bar button {
   border-color: var(--border);
   color: #c6d59e;
-  background: #1a2015;
+  background: var(--surface-2);
 }
 
 .auth-card {
@@ -1577,7 +1577,7 @@ body {
 .welcome > p,
 .section-heading > div > p,
 .custom-eyebrow {
-  color: #60A5FA;
+  color: var(--blue);
 }
 
 .icon-button,
@@ -1651,7 +1651,7 @@ body {
 }
 
 .custom-recent-row > strong.income {
-  color: #60A5FA;
+  color: var(--blue);
 }
 
 .add-button,
@@ -1754,7 +1754,7 @@ body {
 
 .dashboard-editor-heading button,
 .dashboard-editor-row button {
-  color: #60A5FA;
+  color: var(--blue);
 }
 
 .dashboard-editor-row {
@@ -1768,7 +1768,7 @@ body {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline-color: #60A5FA;
+  outline-color: var(--blue);
 }
 
 /* Premium categories and backup screens */
@@ -2027,7 +2027,7 @@ select:focus-visible {
 
 .cash-primary-btn {
   background: var(--cash-green);
-  color: #07140e;
+  color: var(--on-green);
 }
 
 .cash-primary-btn:hover {
@@ -2035,7 +2035,7 @@ select:focus-visible {
 }
 
 .cash-secondary-btn {
-  background: #18221e;
+  background: var(--surface-2);
   border-color: var(--cash-border);
   color: var(--cash-text);
 }
@@ -2131,7 +2131,7 @@ select:focus-visible {
   width: 100%;
   min-width: 0;
   padding: 12px 13px;
-  background: #0b1110;
+  background: var(--surface);
   border: 1px solid #2a3931;
   border-radius: 9px;
   color: var(--cash-text);
@@ -2148,7 +2148,7 @@ select:focus-visible {
 
 .cash-page input::placeholder,
 .cash-page textarea::placeholder {
-  color: #8c9a91;
+  color: var(--muted);
 }
 
 .cash-page textarea {
@@ -2209,7 +2209,7 @@ select:focus-visible {
   gap: 10px;
   min-width: 0;
   padding: 11px;
-  background: #0c1310;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 9px;
   color: var(--cash-text);
@@ -2233,7 +2233,7 @@ select:focus-visible {
   flex-shrink: 0;
   width: 22px;
   height: 22px;
-  background: #202c25;
+  background: var(--surface-3);
   border-radius: 6px;
   color: var(--cash-muted);
   font-size: 12px;
@@ -2242,13 +2242,13 @@ select:focus-visible {
 
 .cash-member-option.selected .cash-member-check {
   background: var(--cash-green);
-  color: #06130c;
+  color: var(--on-green);
 }
 
 .cash-selected-members {
   margin: 18px 0;
   padding: 14px;
-  background: #0c1310;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 12px;
 }
@@ -2422,7 +2422,7 @@ select:focus-visible {
   gap: 10px;
   margin-top: 20px;
   padding: 14px;
-  background: #0c1310;
+  background: var(--surface);
   border: 1px solid #202c25;
   border-radius: 10px;
 }
@@ -2473,9 +2473,9 @@ select:focus-visible {
 .cash-event-notes {
   margin-top: 14px;
   padding: 10px 12px;
-  background: #0c1310;
+  background: var(--surface);
   border-radius: 8px;
-  color: #b2c0b7;
+  color: var(--text-2);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -2512,7 +2512,7 @@ select:focus-visible {
 .cash-payout-member {
   margin-bottom: 12px;
   padding: 14px;
-  background: #0c1310;
+  background: var(--surface);
   border: 1px solid #202c25;
   border-radius: 10px;
 }
@@ -2641,7 +2641,7 @@ select:focus-visible {
 
 .cash-payment-summary > div {
   padding: 12px;
-  background: #0c1310;
+  background: var(--surface);
   border-radius: 9px;
 }
 
@@ -2662,7 +2662,7 @@ select:focus-visible {
   gap: 6px;
   margin-bottom: 14px;
   padding: 5px;
-  background: #0c1310;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 10px;
 }
@@ -2681,7 +2681,7 @@ select:focus-visible {
 
 .cash-report-tabs button.active {
   background: var(--cash-green);
-  color: #07140e;
+  color: var(--on-green);
 }
 
 .cash-report-list {
@@ -3103,7 +3103,7 @@ select:focus-visible {
 }
 
 .cash-primary-btn {
-  color: #11150e;
+  color: var(--surface);
   background: var(--cash-accent);
   border: 1px solid var(--cash-accent);
 }
@@ -3172,7 +3172,7 @@ select:focus-visible {
   min-height: 44px;
   padding: 11px 13px;
   color: var(--cash-text);
-  background: #10140f;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 10px;
   outline: none;
@@ -3192,7 +3192,7 @@ select:focus-visible {
 
 .cash-page input::placeholder,
 .cash-page textarea::placeholder {
-  color: #8c9a91;
+  color: var(--muted);
 }
 
 .cash-page input[type="date"],
@@ -3428,7 +3428,7 @@ select:focus-visible {
 .cash-event-metrics > div {
   min-width: 0;
   padding: 12px;
-  background: #11150f;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 10px;
 }
@@ -3457,7 +3457,7 @@ select:focus-visible {
 .cash-distribution-member {
   min-width: 0;
   padding: 15px;
-  background: #11150f;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 12px;
 }
@@ -3687,7 +3687,7 @@ select:focus-visible {
   gap: 8px;
   padding: 5px;
   margin-bottom: 14px;
-  background: #10140f;
+  background: var(--surface);
   border: 1px solid var(--cash-border);
   border-radius: 11px;
 }
@@ -3705,7 +3705,7 @@ select:focus-visible {
 }
 
 .cash-report-tabs button.active {
-  color: #11150e;
+  color: var(--surface);
   background: var(--cash-accent);
 }
 
@@ -4312,7 +4312,7 @@ select:focus-visible {
 .recharts-tooltip-wrapper .recharts-default-tooltip,
 .recharts-tooltip-wrapper .recharts-tooltip-item,
 .recharts-tooltip-wrapper .recharts-tooltip-label {
-  color: #e8f1ec !important;
+  color: var(--text) !important;
 }
 
 /* Welcome screen shown after sign-in */
