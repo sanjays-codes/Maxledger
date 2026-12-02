@@ -226,7 +226,7 @@ export default function CategoryManager({
       <div className="cm-hero">
         <div className="cm-hero-icon"><Tags size={18} strokeWidth={1.5} /></div>
         <div className="cm-hero-copy">
-          <span>YOUR ORGANISATION</span>
+          <span>Your organisation</span>
           <h2>Categories</h2>
         </div>
         <div className="cm-hero-total">
@@ -367,7 +367,7 @@ export default function CategoryManager({
                     <Pencil size={18} strokeWidth={1.5} />
                   </button>
                   <button type="button" className="cm-danger" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.name}`}>
-                    <Trash2 size={16} />
+                    <Trash2 size={18} strokeWidth={1.5} />
                   </button>
                 </div>
               </article>
