@@ -35,6 +35,8 @@
 }
 
 .skeleton-row {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -42,7 +44,26 @@
   border: 1px solid var(--border, rgba(151, 177, 160, 0.14));
   border-radius: var(--radius-md, 14px);
   background: var(--surface, #101713);
+  animation: mx-rise var(--duration-slow) var(--ease-out) both;
 }
+
+/* One light sweep per row. Transform only, so it stays smooth at 120 Hz. */
+.skeleton-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(151, 177, 160, 0.1), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1.4s var(--ease-in-out) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.skeleton-row:nth-child(2) { animation-delay: var(--stagger); }
+.skeleton-row:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.skeleton-row:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.skeleton-row:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.skeleton-row:nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
 
 .skeleton-cards .skeleton-row {
   padding: 20px 16px;
@@ -51,14 +72,7 @@
 .skeleton-circle,
 .skeleton-line {
   display: block;
-  background: linear-gradient(
-    90deg,
-    var(--surface-2, #151f19) 25%,
-    rgba(151, 177, 160, 0.16) 50%,
-    var(--surface-2, #151f19) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.3s linear infinite;
+  background: var(--surface-3, #1b2822);
 }
 
 .skeleton-circle {
@@ -88,13 +102,16 @@
   width: 64px;
 }
 
-@keyframes skeleton-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+@keyframes skeleton-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 /* Reduced motion: set by Settings, or by the phone when never chosen. */
-:root[data-motion="reduced"] .skeleton-circle,
-:root[data-motion="reduced"] .skeleton-line {
+:root[data-motion="reduced"] .skeleton-row {
   animation: none;
+}
+
+:root[data-motion="reduced"] .skeleton-row::after {
+  display: none;
 }
