@@ -1,6 +1,6 @@
 :root {
   font-family: var(--font-sans);
-  color: #edf5ef;
+  color: var(--text);
   background: #090d0b;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -487,7 +487,7 @@ button:disabled {
   border: 1px solid #2b382f;
   border-radius: 10px;
   outline: none;
-  color: #edf5ef;
+  color: var(--text);
   background: #0b100d;
 }
 
@@ -519,7 +519,7 @@ button:disabled {
   min-width: 0;
   border: 0;
   outline: none;
-  color: #edf5ef;
+  color: var(--text);
   background: transparent;
   font-size: 12px;
 }
@@ -983,7 +983,7 @@ button:disabled {
   padding: 12px;
   border: 1px solid #33443a;
   border-radius: 10px;
-  color: #edf5ef;
+  color: var(--text);
   background: #101714;
 }
 
@@ -4171,7 +4171,7 @@ select:focus-visible {
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  color: #edf5ef;
+  color: var(--text);
   background: var(--surface);
   font-size: 12px;
 }
