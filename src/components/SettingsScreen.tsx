@@ -9,7 +9,6 @@ import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
-import "../styles/settings.css";
 
 type Section = "backup" | "reminders" | "security" | "account";
 
