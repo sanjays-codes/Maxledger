@@ -68,19 +68,19 @@ export default function ReportProblem() {
         aria-controls="fb-panel"
         onClick={() => setOpen(value => !value)}
       >
-        <MessageSquare size={20} />
+        <MessageSquare size={18} strokeWidth={1.5} />
         <span>
           <strong>Report a problem</strong>
           <small>Found a bug or have an idea? Tell us</small>
         </span>
-        <ChevronDown size={18} className={`fb-chevron${open ? " fb-chevron-open" : ""}`} />
+        <ChevronDown size={18} strokeWidth={1.5} className={`fb-chevron${open ? " fb-chevron-open" : ""}`} />
       </button>
 
       {open && (
         <div id="fb-panel" className="fb-panel">
           {sent ? (
             <div className="fb-done" role="status">
-              <CheckCircle2 size={28} />
+              <CheckCircle2 size={28} strokeWidth={1.5} />
               <strong>Thank you! Your report was sent.</strong>
               <span>We read every report and use it to improve MaxLedger.</span>
               <div className="fb-actions">
