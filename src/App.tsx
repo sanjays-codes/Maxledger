@@ -417,6 +417,24 @@ export default function App() {
     return groups;
   }, [visibleTransactions]);
 
+  // Rows that were not in the list a moment ago (a new entry, or a delete that
+  // was undone) slide in once. Nothing animates while the data first loads.
+  const knownIdsRef = useRef<Set<string> | null>(null);
+
+  const newTransactionIds = useMemo(() => {
+    const known = knownIdsRef.current;
+    if (!known) return new Set<string>();
+
+    return new Set(
+      data.transactions.filter(item => !known.has(item.id)).map(item => item.id)
+    );
+  }, [data.transactions]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    knownIdsRef.current = new Set(data.transactions.map(item => item.id));
+  }, [loaded, data.transactions]);
+
   const hasActiveFilters =
     search.trim() !== "" ||
     filter !== "all" ||
@@ -1141,7 +1159,7 @@ export default function App() {
           {showForm && (
             <form
               ref={formRef}
-              className="transaction-form home-form"
+              className="transaction-form home-form mx-sheet-in"
               onSubmit={saveTransaction}
               onChange={() => formError && setFormError("")}
             >
@@ -1284,7 +1302,7 @@ export default function App() {
               )}
 
               {formError && (
-                <p className="form-error" role="alert">
+                <p className="form-error mx-pop-in" role="alert">
                   {formError}
                 </p>
               )}
@@ -1469,16 +1487,30 @@ export default function App() {
                 />
               )
             ) : (
-              groupedTransactions.map(group => (
+              groupedTransactions.map(group => {
+                const dayNet = group.items.reduce(
+                  (sum, item) =>
+                    item.type === "income" ? sum + item.amount : sum - item.amount,
+                  0
+                );
+
+                return (
                 <div className="tx-day-group" key={group.date}>
                   <h3 className="tx-day">
                     {dayLabel(group.date)}
                     <span>{group.items.length}</span>
+                    <em className={`tx-day-net ${dayNet >= 0 ? "in" : "out"}`}>
+                      {dayNet >= 0 ? "+" : "−"}
+                      {money(Math.abs(dayNet))}
+                    </em>
                   </h3>
 
                   <div className="tx-card">
                     {group.items.map(item => (
-                      <article className="tx-row" key={item.id}>
+                      <article
+                        className={`tx-row${newTransactionIds.has(item.id) ? " mx-rise-in" : ""}`}
+                        key={item.id}
+                      >
                         <button
                           type="button"
                           className="tx-main"
@@ -1525,7 +1557,8 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </section>
         </>
