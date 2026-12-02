@@ -71,7 +71,7 @@
 
 .cash-event-title-row h3 {
   margin: 0;
-  color: #f1f7f2;
+  color: var(--text);
   font-size: var(--text-money);
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
@@ -135,7 +135,7 @@
 .cash-event-summary span {
   display: block;
   margin-bottom: 7px;
-  color: #8d9b91;
+  color: var(--muted);
   font-size: 9px;
   font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
@@ -143,7 +143,7 @@
 
 .cash-event-summary strong {
   display: block;
-  color: #eaf2ec;
+  color: var(--text);
   font-size: var(--text-caption);
   overflow-wrap: anywhere;
 }
@@ -196,16 +196,16 @@
 
 .cash-btn-secondary {
   color: #d4dfd7;
-  background: #18221b;
+  background: var(--surface-2);
 }
 
 .cash-btn-secondary:hover {
   border-color: rgba(53,209,138,.4);
-  background: #1b2b21;
+  background: var(--surface-3);
 }
 
 .cash-btn-primary {
-  color: #06130b;
+  color: var(--on-green);
   border-color: transparent;
   background: var(--green);
 }
@@ -228,7 +228,7 @@
   padding: 12px;
   border: 1px solid rgba(184,204,190,.1);
   border-radius: 12px;
-  color: #aebdb3;
+  color: var(--text-mid);
   background: rgba(255,255,255,.025);
   font-size: var(--text-caption);
   line-height: 1.55;
@@ -266,7 +266,7 @@
 
 .cash-report-hero h2 {
   margin: 0;
-  color: #f1f7f2;
+  color: var(--text);
   font-size: 22px;
   font-weight: var(--weight-medium);
 }
@@ -328,7 +328,7 @@
 }
 
 .cash-report-kpi-label {
-  color: #9ba99f;
+  color: var(--text-soft);
   font-size: 9px;
   font-weight: var(--weight-medium);
   letter-spacing: .09em;
@@ -337,7 +337,7 @@
 .cash-report-kpi strong {
   display: block;
   margin-top: 10px;
-  color: #f1f7f2;
+  color: var(--text);
   font-size: clamp(16px, 4vw, 21px);
   letter-spacing: -.04em;
   overflow-wrap: anywhere;
@@ -346,7 +346,7 @@
 .cash-report-kpi small {
   display: block;
   margin-top: 6px;
-  color: #829087;
+  color: var(--text-subtle);
   font-size: 9px;
   line-height: 1.45;
 }
@@ -364,7 +364,7 @@
 
 .cash-report-toolbar-title h3 {
   margin: 0;
-  color: #eaf2ec;
+  color: var(--text);
   font-size: var(--text-body);
 }
 
@@ -390,7 +390,7 @@
 
 .cash-report-table th {
   padding: 12px 11px;
-  color: #8f9d93;
+  color: var(--muted);
   background: rgba(255,255,255,.025);
   font-size: 9px;
   font-weight: var(--weight-medium);
@@ -421,7 +421,7 @@
   border: 1px solid rgba(85,217,149,.18);
   border-radius: 11px;
   color: #8ce6b4;
-  background: #1a3022;
+  background: var(--surface-3);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
 }
@@ -433,7 +433,7 @@
 
 .cash-report-person small {
   margin-top: 3px;
-  color: #829087;
+  color: var(--text-subtle);
   font-size: 9px;
 }
 
@@ -476,7 +476,7 @@
 .cash-empty h3 {
   display: block;
   margin: 0 0 5px;
-  color: #eaf2ec;
+  color: var(--text);
   font-size: var(--text-label);
 }
 
@@ -492,7 +492,7 @@
   padding: 21px;
   border: 1px solid rgba(184,204,190,.16);
   border-radius: 22px;
-  background: #111914;
+  background: var(--surface);
   box-shadow: 0 24px 80px rgba(0,0,0,.55);
 }
 
@@ -505,7 +505,7 @@
 
 .cash-modal-head h2 {
   margin: 0;
-  color: #f1f7f2;
+  color: var(--text);
   font-size: 19px;
 }
 
@@ -522,7 +522,7 @@
   border: 1px solid rgba(184,204,190,.13);
   border-radius: 11px;
   color: #c8d5cc;
-  background: #1a241d;
+  background: var(--surface-2);
   font-size: 20px;
 }
 
@@ -543,7 +543,7 @@
 .cash-field label {
   display: block;
   margin-bottom: 7px;
-  color: #a9b8ae;
+  color: var(--text-mid);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
 }
@@ -634,7 +634,7 @@
   padding: 5px;
   gap: 5px;
   border-radius: 14px;
-  background: #090e0b;
+  background: var(--bg);
 }
 
 .cash-tab {
@@ -643,7 +643,7 @@
 }
 
 .cash-tab.active {
-  color: #07150c;
+  color: var(--on-green);
   background: var(--green);
   box-shadow: 0 3px 12px rgba(53, 209, 138, .16);
 }
@@ -731,8 +731,8 @@
 
 .cash-report-table th {
   padding: 14px;
-  background: #151e18;
-  color: #8fa197;
+  background: var(--surface-2);
+  color: var(--muted);
 }
 
 .cash-report-table td {
@@ -748,7 +748,7 @@
 }
 
 .cash-report-person strong {
-  color: #f0f7f2;
+  color: var(--text);
   font-size: var(--text-caption);
 }
 
@@ -764,7 +764,7 @@
 .cash-report-progress {
   height: 8px;
   border-radius: 999px;
-  background: #202a23;
+  background: var(--surface-3);
 }
 
 .cash-report-progress span {
@@ -791,7 +791,7 @@
 }
 
 .cash-report-period-controls select:first-child {
-  background-color: #17231a;
+  background-color: var(--surface-2);
   border-color: rgba(53, 209, 138, .2);
 }
 
@@ -805,7 +805,7 @@
 }
 
 .cash-report-period-footer strong {
-  color: #65e5a6;
+  color: var(--green-bright);
   font-size: var(--text-caption);
 }
 
@@ -873,7 +873,7 @@
   border: 1px solid rgba(148, 163, 184, 0.08);
   border-radius: 22px !important;
   padding: 24px !important;
-  color: #f1f5f9;
+  color: var(--text);
 }
 
 /* Header */
@@ -943,7 +943,7 @@
 
 .cash-section h2,
 .cash-section h3 {
-  color: #f1f5f9;
+  color: var(--text);
   letter-spacing: -0.4px;
 }
 
@@ -990,7 +990,7 @@
 .cash-btn-primary {
   background: var(--green) !important;
   border-color: #10b981 !important;
-  color: #04130d !important;
+  color: var(--on-green) !important;
   box-shadow: 0 5px 18px rgba(16, 185, 129, 0.14);
 }
 
@@ -1175,7 +1175,7 @@
   font-size: clamp(22px, 5vw, 30px);
   font-weight: 850;
   letter-spacing: -0.05em;
-  color: #f4fff7;
+  color: var(--text);
 }
 
 .cash-header .cash-muted {
@@ -1213,7 +1213,7 @@
 }
 
 .cash-stat span {
-  color: #94a399;
+  color: var(--muted);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
   letter-spacing: 0.005em;
@@ -1222,7 +1222,7 @@
 .cash-stat strong {
   display: block;
   margin-top: 12px;
-  color: #f2fff6;
+  color: var(--text);
   font-size: clamp(22px, 5vw, 29px);
   font-weight: 850;
   letter-spacing: -0.045em;
@@ -1248,7 +1248,7 @@
 
 .cash-section > h3 {
   margin: 0 0 17px;
-  color: #f1f7f2;
+  color: var(--text);
   font-size: 18px;
   font-weight: var(--weight-medium);
   letter-spacing: -0.035em;
@@ -1277,7 +1277,7 @@
 }
 
 .cash-team-row strong {
-  color: #eaf2ec;
+  color: var(--text);
   font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
@@ -1297,7 +1297,7 @@
 
 .cash-button-primary {
   border-color: transparent !important;
-  color: #06130b !important;
+  color: var(--on-green) !important;
   background: var(--green) !important;
   box-shadow: 0 5px 18px rgba(53, 209, 138, 0.12);
 }
@@ -1357,7 +1357,7 @@
 
 .cash-section .cash-field label {
   margin-bottom: 8px;
-  color: #a6b6aa;
+  color: var(--text-mid);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
   letter-spacing: 0.025em;
@@ -1372,8 +1372,8 @@
   padding: 12px 14px;
   border: 1px solid rgba(184, 204, 190, 0.13);
   border-radius: 13px;
-  background: #0a100c;
-  color: #effaf2;
+  background: var(--bg);
+  color: var(--text);
   font-size: var(--text-label);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -1387,13 +1387,13 @@
 .cash-section .cash-field select:focus,
 .cash-section .cash-field textarea:focus {
   outline: none;
-  border-color: #35d18a;
+  border-color: var(--green-strong);
   box-shadow: 0 0 0 3px rgba(53, 209, 138, 0.09);
 }
 
 .cash-section form h4 {
   margin: 22px 0 14px;
-  color: #e8f5eb;
+  color: var(--text);
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
 }
@@ -1415,7 +1415,7 @@
 }
 
 .cash-section .cash-team-row input[type="checkbox"] {
-  accent-color: #35d18a;
+  accent-color: var(--green-strong);
   width: 17px !important;
   height: 17px;
   min-height: auto;
@@ -1474,7 +1474,7 @@
 }
 
 .cash-grid .cash-stat:nth-child(1) {
-  border-top: 2px solid #35d18a !important;
+  border-top: 2px solid var(--green-strong) !important;
 }
 
 .cash-grid .cash-stat:nth-child(2) {
@@ -1537,7 +1537,7 @@
 }
 
 .cash-event-meta {
-  color: #9aaa9f !important;
+  color: var(--text-soft) !important;
   font-size: var(--text-caption);
   line-height: 1.6;
 }
@@ -1557,7 +1557,7 @@
 .cash-progress {
   height: 8px !important;
   margin-top: 17px !important;
-  background: #202c24 !important;
+  background: var(--surface-3) !important;
 }
 
 .cash-event-actions {
@@ -1617,7 +1617,7 @@
 }
 
 .cash-member-info strong {
-  color: #f0f8f2 !important;
+  color: var(--text) !important;
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
 }
@@ -1632,7 +1632,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  color: #aebdb3 !important;
+  color: var(--text-mid) !important;
   font-size: var(--text-caption) !important;
 }
 
@@ -1668,7 +1668,7 @@
   padding: 8px 13px !important;
   border: 1px solid rgba(85, 217, 149, .2);
   border-radius: 10px;
-  color: #07150c;
+  color: var(--on-green);
   background: var(--green);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
@@ -1796,8 +1796,8 @@
   min-height: 45px;
   border: 1px solid rgba(85, 217, 149, 0.13) !important;
   border-radius: 12px !important;
-  background: #101912 !important;
-  color: #e5eee8 !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
   font-size: var(--text-caption) !important;
   transition: border-color 0.2s ease,
               box-shadow 0.2s ease;
@@ -1810,7 +1810,7 @@
 }
 
 .cash-filter-grid .cash-input::placeholder {
-  color: #8c9a91;
+  color: var(--muted);
 }
 
 @media (max-width: 650px) {
