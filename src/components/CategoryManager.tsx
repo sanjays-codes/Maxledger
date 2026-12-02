@@ -224,7 +224,7 @@ export default function CategoryManager({
   return (
     <section className="category-manager category-redesign cm">
       <div className="cm-hero">
-        <div className="cm-hero-icon"><Tags size={22} /></div>
+        <div className="cm-hero-icon"><Tags size={18} strokeWidth={1.5} /></div>
         <div className="cm-hero-copy">
           <span>YOUR ORGANISATION</span>
           <h2>Categories</h2>
@@ -242,7 +242,7 @@ export default function CategoryManager({
           aria-pressed={view === "expense"}
           onClick={() => setView("expense")}
         >
-          <TrendingDown size={16} /> Expense <span>{expenseMatches}</span>
+          <TrendingDown size={18} strokeWidth={1.5} /> Expense <span>{expenseMatches}</span>
         </button>
         <button
           type="button"
@@ -250,12 +250,12 @@ export default function CategoryManager({
           aria-pressed={view === "income"}
           onClick={() => setView("income")}
         >
-          <TrendingUp size={16} /> Income <span>{incomeMatches}</span>
+          <TrendingUp size={18} strokeWidth={1.5} /> Income <span>{incomeMatches}</span>
         </button>
       </div>
 
       <div className="transaction-search">
-        <Search size={18} />
+        <Search size={18} strokeWidth={1.5} />
         <input aria-label="Search categories"
           value={search}
           onChange={event => setSearch(event.target.value)}
@@ -263,7 +263,7 @@ export default function CategoryManager({
         />
         {search && (
           <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-            <X size={16} />
+            <X size={18} strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -276,7 +276,7 @@ export default function CategoryManager({
               <h3>{editingId ? "Edit category" : "Add a category"}</h3>
             </div>
             <button type="button" className="cm-close" onClick={resetForm} aria-label="Cancel">
-              <X size={18} />
+              <X size={18} strokeWidth={1.5} />
             </button>
           </div>
 
@@ -298,7 +298,7 @@ export default function CategoryManager({
               aria-pressed={type === "expense"}
               onClick={() => setType("expense")}
             >
-              <TrendingDown size={15} /> Expense
+              <TrendingDown size={18} strokeWidth={1.5} /> Expense
             </button>
             <button
               type="button"
@@ -306,7 +306,7 @@ export default function CategoryManager({
               aria-pressed={type === "income"}
               onClick={() => setType("income")}
             >
-              <TrendingUp size={15} /> Income
+              <TrendingUp size={18} strokeWidth={1.5} /> Income
             </button>
           </div>
 
@@ -328,13 +328,13 @@ export default function CategoryManager({
           </div>
 
           <button className="category-submit cm-submit" type="submit">
-            {editingId ? <Check size={17} /> : <Plus size={17} />}
+            {editingId ? <Check size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
             {editingId ? "Save changes" : "Add category"}
           </button>
         </form>
       ) : (
         <button type="button" className="cm-add" onClick={openAddForm}>
-          <Plus size={17} /> Add {view} category
+          <Plus size={18} strokeWidth={1.5} /> Add {view} category
         </button>
       )}
 
@@ -364,7 +364,7 @@ export default function CategoryManager({
                 </div>
                 <div className="cm-actions">
                   <button type="button" onClick={() => editCategory(category)} aria-label={`Edit ${category.name}`}>
-                    <Pencil size={16} />
+                    <Pencil size={18} strokeWidth={1.5} />
                   </button>
                   <button type="button" className="cm-danger" onClick={() => deleteCategory(category)} aria-label={`Delete ${category.name}`}>
                     <Trash2 size={16} />
@@ -377,7 +377,7 @@ export default function CategoryManager({
       ) : query ? (
         <EmptyState
           compact
-          icon={<Search size={18} />}
+          icon={<Search size={18} strokeWidth={1.5} />}
           title={`No ${view} categories match`}
           hint="Try a different name."
           actionLabel="Clear search"
@@ -386,7 +386,7 @@ export default function CategoryManager({
       ) : (
         <EmptyState
           compact
-          icon={<FolderOpen size={18} />}
+          icon={<FolderOpen size={18} strokeWidth={1.5} />}
           title={`No ${view} categories yet`}
           hint="Tap the button above to add one."
         />
