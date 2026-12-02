@@ -11,26 +11,52 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-2);
 }
-.app-shell .premium-label { color: var(--muted); }
+.app-shell .premium-label {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.005em;
+}
 .app-shell .premium-customise-button { min-height: var(--tap-min); }
 
 .app-shell .premium-widget-balance {
-  border-color: rgba(66, 223, 152, 0.28);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(66, 223, 152, 0.22), transparent 55%),
-    radial-gradient(ellipse at 0% 100%, rgba(106, 167, 255, 0.10), transparent 50%),
-    linear-gradient(150deg, #15271d, #0d1410 80%);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+/* The one ambient glow in the app. Opacity and scale only. */
+.app-shell .premium-widget-balance::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -45%;
+  right: -30%;
+  width: 85%;
+  aspect-ratio: 1;
+  background: var(--glow-green);
+  pointer-events: none;
+  contain: paint;
+  animation: mx-glow var(--duration-ambient) ease-in-out infinite alternate;
+}
+
+@keyframes mx-glow {
+  from { opacity: 0.55; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.08); }
 }
 
 /* Hierarchy: the balance is the one big thing. Everything else is smaller. */
 .app-shell .premium-balance-amount {
   margin: 14px 0 10px;
-  font-size: clamp(32px, 10vw, 40px);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-size: var(--text-hero);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 /* A negative balance is red, and the minus sign still shows. */
 .app-shell .premium-balance-amount.negative { color: var(--red); }
@@ -42,8 +68,8 @@
   margin-bottom: 16px;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 .premium-month-chip.up { color: var(--green); background: var(--green-soft); }
 .premium-month-chip.down { color: var(--red); background: var(--red-soft); }
@@ -70,7 +96,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -85,7 +111,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .premium-month-head strong { color: var(--text); }
@@ -120,8 +146,8 @@
   min-height: var(--tap-min);
   border: 0;
   border-radius: 14px;
-  font-weight: 750;
-  font-size: 14px;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-body);
   touch-action: manipulation;
 }
 .premium-quick-actions .quick-income { color: var(--on-green); background: var(--green); }
@@ -137,7 +163,7 @@
 
 /* Pending widget: the amount owed leads, the rows are quieter. */
 .app-shell .premium-pending-amount {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-title);
   font-variant-numeric: tabular-nums;
 }
@@ -164,7 +190,7 @@
   margin: 26px 0 14px;
 }
 .home-section-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.4px; }
-.home-section-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.home-section-head p { margin: 3px 0 0; color: var(--muted); font-size: var(--text-caption); }
 .home-add-button {
   display: inline-flex;
   align-items: center;
@@ -175,8 +201,8 @@
   border-radius: 999px;
   color: #07140d;
   background: var(--green);
-  font-weight: 750;
-  font-size: 13px;
+  font-weight: var(--weight-medium);
+  font-size: var(--text-label);
   touch-action: manipulation;
 }
 
@@ -204,8 +230,8 @@
   border-radius: 10px;
   color: var(--muted);
   background: transparent;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   touch-action: manipulation;
 }
 .type-toggle button.active.income { color: #07140d; background: var(--green); }
@@ -216,7 +242,7 @@
 .app-shell .home-amount-input {
   min-height: 56px;
   font-size: 24px;
-  font-weight: 750;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.5px;
 }
 .form-two-col {
@@ -249,7 +275,7 @@
   outline: none;
   color: var(--text);
   background: transparent;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .home-search-clear {
   display: grid;
@@ -283,8 +309,8 @@
   border-radius: 999px;
   color: #07140d;
   background: var(--green);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 .home-filter-panel {
   display: grid;
@@ -313,7 +339,7 @@
   color: var(--text);
   background: var(--bg);
 }
-.home-filter-panel .filter-date-field { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+.home-filter-panel .filter-date-field { display: grid; gap: 4px; color: var(--muted); font-size: var(--text-caption); }
 .home-clear-filters {
   display: inline-flex;
   align-items: center;
@@ -324,8 +350,8 @@
   border-radius: 10px;
   color: var(--red);
   background: rgba(255, 137, 130, 0.1);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 .app-shell .home-summary {
   display: flex;
@@ -335,11 +361,11 @@
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
-.home-summary .in { color: var(--green); font-weight: 700; }
-.home-summary .out { color: var(--red); font-weight: 700; }
+.home-summary .in { color: var(--green); font-weight: var(--weight-medium); }
+.home-summary .out { color: var(--red); font-weight: var(--weight-medium); }
 
 /* ---------- Transaction list ---------- */
 .home-transactions { display: grid; gap: 16px; }
@@ -349,22 +375,22 @@
   gap: 8px;
   margin: 0 0 8px 4px;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.3px;
 }
 .tx-day span {
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .tx-day-net {
   margin-left: auto;
   margin-right: 4px;
   font-size: var(--text-caption);
   font-style: normal;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -409,21 +435,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
 }
 .tx-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .tx-cat { color: var(--muted); }
 .tx-amount {
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 750;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 .tx-amount.income { color: var(--green); }
@@ -462,3 +488,40 @@
 :root[data-motion="reduced"] .premium-quick-actions button { transition: none; }
 
 :root[data-motion="reduced"] .premium-quick-actions button:active { transform: none; }
+
+
+/* ---------- Phase 2: money column, row entrance, new-row tint ---------- */
+.tx-amount {
+  min-width: 0;
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row {
+  animation: mx-rise var(--duration-slow) var(--ease-out) both;
+}
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+
+.tx-row.tx-new { position: relative; }
+.tx-row.tx-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--green-soft);
+  pointer-events: none;
+  animation: mx-flash 1200ms var(--ease-out) both;
+}
+
+@keyframes mx-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+:root[data-motion="reduced"] .app-shell .premium-widget-balance::before { display: none; }
+:root[data-motion="reduced"] .tx-row.tx-new::after { animation: none; opacity: 0; }
