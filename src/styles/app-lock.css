@@ -273,3 +273,31 @@
 :root[data-motion="reduced"] .app-lock-pad button:active:not(:disabled) {
   transform: none;
 }
+
+/* Unlock exit: the lock screen fades and lifts away. Opacity and transform
+   only. Taps pass straight through to the app, so nothing is delayed. */
+.app-lock-leaving {
+  pointer-events: none;
+  animation: app-lock-out 280ms var(--ease) forwards;
+}
+
+.app-lock-leaving .app-lock-card {
+  animation: app-lock-card-out 280ms var(--ease) forwards;
+}
+
+@keyframes app-lock-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes app-lock-card-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+
+:root[data-motion="reduced"] .app-lock-leaving {
+  display: none;
+}
