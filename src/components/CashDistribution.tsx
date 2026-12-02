@@ -59,6 +59,7 @@ import type {
   EventCategory,
   TeamMember,
 } from "../types";
+import { isReducedMotion } from "../services/motionPref";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
 
@@ -1203,7 +1204,7 @@ export default function CashDistribution({
   }
 
   function scrollToExport() {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = isReducedMotion();
 
     document.getElementById("cash-export")?.scrollIntoView({
       behavior: reduce ? "auto" : "smooth",
