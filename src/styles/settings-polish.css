@@ -217,3 +217,51 @@
 .settings-screen .backup-empty strong { font-size: 15px; }
 .settings-screen .backup-empty p { font-size: 13px; }
 .settings-screen .backup-footnote { font-size: 12px; }
+
+/* Motion setting (Phase 1B) */
+.settings-screen .st-motion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.settings-screen .st-motion-text { display: grid; gap: 2px; min-width: 0; }
+.settings-screen .st-motion-text strong { font-size: var(--text-body); font-weight: var(--weight-medium); }
+.settings-screen .st-motion-text small { font-size: var(--text-caption); color: var(--text-2); }
+
+.settings-screen .st-motion-choice {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+}
+
+.settings-screen .st-motion-choice button {
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.settings-screen .st-motion-choice button.active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.settings-screen .st-motion-choice button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
