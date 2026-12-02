@@ -1325,7 +1325,7 @@ export default function CashDistribution({
           display: block;
           margin-bottom: 6px;
           color: var(--cash-muted);
-          font-size: 13px;
+          font-size: var(--text-label);
         }
         .cash-header {
           display: flex;
@@ -1336,7 +1336,7 @@ export default function CashDistribution({
           margin-bottom: 20px;
         }
         .cash-header h2 { margin: 0 0 5px; font-size: 25px; }
-        .cash-muted { color: var(--cash-muted); font-size: 13px; }
+        .cash-muted { color: var(--cash-muted); font-size: var(--text-label); }
         .cash-grid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1352,7 +1352,7 @@ export default function CashDistribution({
         .cash-stat span {
           display: block;
           color: var(--cash-muted);
-          font-size: 12px;
+          font-size: var(--text-caption);
           margin-bottom: 8px;
         }
         .cash-stat strong { font-size: 22px; }
@@ -1378,7 +1378,7 @@ export default function CashDistribution({
           color: var(--on-green);
         }
         .cash-button-danger { color: var(--red); }
-        .cash-button-small { padding: 7px 10px; font-size: 12px; }
+        .cash-button-small { padding: 7px 10px; font-size: var(--text-caption); }
         .cash-form-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1403,7 +1403,7 @@ export default function CashDistribution({
           gap: 10px;
         }
         .cash-event-heading h4 { margin: 0 0 5px; }
-        .cash-event-meta { color: var(--cash-muted); font-size: 12px; }
+        .cash-event-meta { color: var(--cash-muted); font-size: var(--text-caption); }
         .cash-member-row {
           display: grid;
           grid-template-columns: 1fr 1fr auto auto;
@@ -1417,12 +1417,12 @@ export default function CashDistribution({
         }
         .cash-member-info span, .cash-member-amounts {
           color: var(--cash-muted);
-          font-size: 12px;
+          font-size: var(--text-caption);
         }
         .cash-member-amounts span { display: block; }
         .cash-paid { color: var(--cash-green); }
         .cash-pending { color: var(--amber); }
-        .cash-status { font-size: 12px; }
+        .cash-status { font-size: var(--text-caption); }
         .cash-payment-history {
           grid-column: 1 / -1;
           display: grid;
@@ -1434,7 +1434,7 @@ export default function CashDistribution({
           flex-wrap: wrap;
           gap: 8px;
           color: var(--cash-muted);
-          font-size: 12px;
+          font-size: var(--text-caption);
         }
         .cash-payment-actions {
           display: inline-flex;
@@ -1447,8 +1447,8 @@ export default function CashDistribution({
           color: var(--cash-green);
           cursor: pointer;
           font: inherit;
-          font-size: 12px;
-          font-weight: 700;
+          font-size: var(--text-caption);
+          font-weight: var(--weight-medium);
           white-space: nowrap;
         }
         .cash-delete-link {
@@ -1486,7 +1486,7 @@ export default function CashDistribution({
           text-align: left;
           padding: 10px;
           border-bottom: 1px solid var(--cash-border);
-          font-size: 13px;
+          font-size: var(--text-label);
         }
 
         /* Premium reporting dashboard */
@@ -1504,18 +1504,18 @@ export default function CashDistribution({
         }
         .cash-report-eyebrow {
           display: inline-flex; align-items: center; gap: 7px;
-          color: var(--green); font-size: var(--text-caption); font-weight: 800;
+          color: var(--green); font-size: var(--text-caption); font-weight: var(--weight-medium);
           margin-bottom: 8px;
         }
         .cash-report-hero h2 { margin: 0 0 7px; font-size: 23px; letter-spacing: -.03em; }
-        .cash-report-hero p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+        .cash-report-hero p { margin: 0; color: var(--muted); font-size: var(--text-label); line-height: 1.5; }
         .cash-report-tabs {
           display: inline-flex; gap: 5px; padding: 5px;
           background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
         }
         .cash-report-tabs .cash-tab {
           border: 0; border-radius: 8px; padding: 10px 13px;
-          background: transparent; color: var(--muted); font-size: 12px; font-weight: 700;
+          background: transparent; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-medium);
           cursor: pointer; transition: .18s ease;
         }
         .cash-report-tabs .cash-tab.active {
@@ -1533,7 +1533,7 @@ export default function CashDistribution({
         }
         .cash-report-kpi-label {
           display: flex; align-items: center; gap: 7px; color: var(--muted);
-          font-size: var(--text-caption); font-weight: 700; letter-spacing: .04em; margin-bottom: 10px;
+          font-size: var(--text-caption); font-weight: var(--weight-medium); letter-spacing: .04em; margin-bottom: 10px;
         }
         .cash-report-kpi strong { display: block; font-size: clamp(17px, 2.4vw, 23px); letter-spacing: -.025em; overflow-wrap: anywhere; }
         .cash-report-kpi small { display: block; margin-top: 6px; color: var(--text-subtle); font-size: var(--text-caption); }
@@ -1545,17 +1545,17 @@ export default function CashDistribution({
           display: flex; align-items: center; justify-content: space-between;
           flex-wrap: wrap; gap: 12px; margin-bottom: 15px;
         }
-        .cash-report-toolbar-title h3 { margin: 0 0 4px; font-size: 15px; }
-        .cash-report-toolbar-title p { margin: 0; color: var(--text-subtle); font-size: 12px; }
+        .cash-report-toolbar-title h3 { margin: 0 0 4px; font-size: var(--text-body); }
+        .cash-report-toolbar-title p { margin: 0; color: var(--text-subtle); font-size: var(--text-caption); }
         .cash-report-search { max-width: 280px; }
         .cash-report-period-controls {
           display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
           gap: 10px; margin-bottom: 17px;
         }
-        .cash-period-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: var(--text-caption); font-weight: 700; }
-        .cash-period-label { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+        .cash-period-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: var(--text-caption); font-weight: var(--weight-medium); }
+        .cash-period-label { margin: 0 0 14px; color: var(--muted); font-size: var(--text-caption); }
         .cash-period-label strong { color: var(--text); }
-        .cash-period-warning { margin: 0 0 14px; color: var(--amber); font-size: 12px; }
+        .cash-period-warning { margin: 0 0 14px; color: var(--amber); font-size: var(--text-caption); }
         .cash-period-exports { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
         .cash-period-exports .cash-button:disabled { opacity: .45; cursor: not-allowed; }
         .cash-report-progress {
@@ -1573,11 +1573,11 @@ export default function CashDistribution({
         .cash-report-table { width: 100%; border-collapse: collapse; min-width: 620px; }
         .cash-report-table th {
           padding: 12px 14px; text-align: left; color: var(--muted);
-          background: var(--bg); font-size: var(--text-caption); font-weight: 800;
+          background: var(--bg); font-size: var(--text-caption); font-weight: var(--weight-medium);
           white-space: nowrap;
         }
         .cash-report-table td {
-          padding: 14px; border-top: 1px solid var(--border); font-size: 12px;
+          padding: 14px; border-top: 1px solid var(--border); font-size: var(--text-caption);
           color: var(--text); vertical-align: middle;
         }
         .cash-report-table tbody tr:hover { background: rgba(96,165,250,.045); }
@@ -1585,13 +1585,13 @@ export default function CashDistribution({
         .cash-report-avatar {
           display: grid; place-items: center; flex: 0 0 34px; height: 34px;
           border-radius: 10px; color: var(--green); background: var(--green-soft);
-          border: 1px solid var(--green-line); font-size: 12px; font-weight: 800;
+          border: 1px solid var(--green-line); font-size: var(--text-caption); font-weight: var(--weight-medium);
         }
-        .cash-report-person strong { display: block; font-size: 12px; }
+        .cash-report-person strong { display: block; font-size: var(--text-caption); }
         .cash-report-person small { display: block; color: var(--text-subtle); font-size: var(--text-caption); margin-top: 3px; }
         .cash-report-status {
           display: inline-flex; align-items: center; border-radius: 999px;
-          padding: 5px 8px; font-size: var(--text-caption); font-weight: 800; white-space: nowrap;
+          padding: 5px 8px; font-size: var(--text-caption); font-weight: var(--weight-medium); white-space: nowrap;
         }
         .cash-report-status.paid { background: var(--green-soft); color: var(--green); }
         .cash-report-status.partial { background: var(--amber-soft); color: var(--amber); }
@@ -1604,7 +1604,7 @@ export default function CashDistribution({
         .cash-report-period-footer {
           display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
           margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border);
-          border-radius: 12px; background: var(--bg); color: var(--muted); font-size: 12px;
+          border-radius: 12px; background: var(--bg); color: var(--muted); font-size: var(--text-caption);
         }
         .cash-report-period-footer strong { color: var(--text); }
         @media(max-width: 760px) {
@@ -1677,7 +1677,7 @@ export default function CashDistribution({
         </div>
         <div className="cash-progress">
           <div
-            className="cash-progress-bar"
+            className="cash-progress-bar mx-grow-x"
             style={{
               width: `${stats.allocated > 0
                 ? Math.min(100, (stats.paid / stats.allocated) * 100)
@@ -2047,7 +2047,7 @@ export default function CashDistribution({
 
               return (
                 <article
-                  className={`cash-event-card cash-event-${eventStatus(event)}`}
+                  className={`cash-event-card mx-card-press cash-event-${eventStatus(event)}`}
                   key={event.id}
                 >
                   <div className="cash-event-top">
@@ -2106,7 +2106,7 @@ export default function CashDistribution({
 
                   <div className="cash-progress">
                     <div
-                      className="cash-progress-bar"
+                      className="cash-progress-bar mx-grow-x"
                       style={{
                         width: `${
                           allocated > 0
@@ -2515,7 +2515,7 @@ export default function CashDistribution({
               {filteredMemberReports.length === 0 ? (
                 <EmptyState
                   compact
-                  icon={<FileText size={18} />}
+                  icon={<FileText size={18} strokeWidth={1.5} />}
                   title="No report data found"
                   hint="Try another search or add team members to your roster."
                   actionLabel={reportSearch ? "Clear search" : undefined}
@@ -2790,7 +2790,7 @@ export default function CashDistribution({
           {teamMembers.length === 0 && (
             <EmptyState
               compact
-              icon={<Users size={18} />}
+              icon={<Users size={18} strokeWidth={1.5} />}
               title="No team members yet"
               hint="Add the people you share event money with."
             />
@@ -2912,7 +2912,7 @@ export default function CashDistribution({
           {eventCategories.length === 0 && (
             <EmptyState
               compact
-              icon={<Tag size={18} />}
+              icon={<Tag size={18} strokeWidth={1.5} />}
               title="No categories yet"
               hint="Add categories like Wedding or Concert to group your events."
             />
