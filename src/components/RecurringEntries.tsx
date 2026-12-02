@@ -439,7 +439,7 @@ export default function RecurringEntries({
         aria-controls="recurring-form"
         onClick={toggleForm}
       >
-        {showForm ? <X size={17} /> : <Plus size={17} />}
+        {showForm ? <X size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
         {showForm ? "Close" : "Add recurring entry"}
       </button>
 
@@ -463,7 +463,7 @@ export default function RecurringEntries({
               aria-pressed={type === "income"}
               onClick={() => setType("income")}
             >
-              <ArrowDownLeft size={16} /> Income
+              <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
             </button>
             <button
               type="button"
@@ -471,7 +471,7 @@ export default function RecurringEntries({
               aria-pressed={type === "expense"}
               onClick={() => setType("expense")}
             >
-              <ArrowUpRight size={16} /> Expense
+              <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
             </button>
           </div>
 
@@ -618,7 +618,7 @@ export default function RecurringEntries({
           )}
 
           <button className="submit-button" type="submit">
-            <Plus size={17} />
+            <Plus size={18} strokeWidth={1.5} />
             {editingId ? "Save changes" : "Save recurring entry"}
           </button>
         </form>
@@ -627,7 +627,7 @@ export default function RecurringEntries({
       {dueNow.length > 0 && (
         <div className="rec-due" role="region" aria-label="Waiting for your confirmation">
           <h3>
-            <Check size={15} aria-hidden="true" /> Waiting for you · {dueNow.length}
+            <Check size={18} strokeWidth={1.5} aria-hidden="true" /> Waiting for you · {dueNow.length}
           </h3>
           <ul>
             {dueNow.map(item => (
@@ -664,7 +664,7 @@ export default function RecurringEntries({
       {upcoming.length > 0 && (
         <div className="rec-upcoming">
           <h3>
-            <CalendarDays size={15} aria-hidden="true" /> Upcoming · next {UPCOMING_DAYS} days
+            <CalendarDays size={18} strokeWidth={1.5} aria-hidden="true" /> Upcoming · next {UPCOMING_DAYS} days
           </h3>
           <ul>
             {upcoming.map(item => (
@@ -687,7 +687,7 @@ export default function RecurringEntries({
       {entries.length > 0 && (
         <>
           <div className="transaction-search">
-            <Search size={18} />
+            <Search size={18} strokeWidth={1.5} />
             <input
               aria-label="Search recurring entries"
               value={search}
@@ -696,7 +696,7 @@ export default function RecurringEntries({
             />
             {search && (
               <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-                <X size={16} />
+                <X size={18} strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -742,7 +742,7 @@ export default function RecurringEntries({
                     <span
                       className={`rec-next rec-next-${nextDueInfo(item.nextDueDate, todayText).tone}`}
                     >
-                      <CalendarDays size={13} aria-hidden="true" />{" "}
+                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
                       {nextDueInfo(item.nextDueDate, todayText).text}
                     </span>
                   ) : (
@@ -763,16 +763,16 @@ export default function RecurringEntries({
 
               <div className="rec-actions">
                 <button type="button" aria-label={`Edit ${item.name}`} onClick={() => startEdit(item)}>
-                  <Pencil size={16} /> Edit
+                  <Pencil size={18} strokeWidth={1.5} /> Edit
                 </button>
                 {item.status === "active" && (
                   <button type="button" aria-label={`Pause ${item.name}`} onClick={() => pauseEntry(item)}>
-                    <Pause size={16} /> Pause
+                    <Pause size={18} strokeWidth={1.5} /> Pause
                   </button>
                 )}
                 {item.status === "paused" && (
                   <button type="button" aria-label={`Resume ${item.name}`} onClick={() => resumeEntry(item)}>
-                    <Play size={16} /> Resume
+                    <Play size={18} strokeWidth={1.5} /> Resume
                   </button>
                 )}
                 <button
