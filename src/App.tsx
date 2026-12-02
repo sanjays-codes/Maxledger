@@ -1,3 +1,4 @@
+import BottomNav from "./components/BottomNav";
 import {
   useCallback,
   useEffect,
@@ -1734,31 +1735,12 @@ export default function App() {
         <strong>Sanjay S</strong>
       </footer>
 
-      <nav className="bottom-nav" aria-label="Main">
-        {NAV_TABS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className={`nav-item ${activeTab === id ? "active" : ""}`}
-            aria-current={activeTab === id ? "page" : undefined}
-            onClick={() => setActiveTab(id)}
-          >
-            <Icon />
-            <span>{label}</span>
-            {id === "budgets" && recurringDueCount > 0 && (
-              <span
-                className="nav-badge"
-                role="img"
-                aria-label={`${recurringDueCount} recurring ${
-                  recurringDueCount === 1 ? "entry" : "entries"
-                } waiting`}
-              >
-                {recurringDueCount > 9 ? "9+" : recurringDueCount}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
+      <BottomNav
+        tabs={NAV_TABS}
+        active={activeTab}
+        onSelect={setActiveTab}
+        budgetBadge={recurringDueCount}
+      />
     </main>
   );
 }
