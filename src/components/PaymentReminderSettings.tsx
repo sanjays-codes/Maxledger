@@ -65,14 +65,14 @@ export default function PaymentReminderSettings({ payments, recurring = [] }: Pr
 
   return (
     <section className="settings-card" aria-labelledby="settings-reminders-title">
-      <span className="backup-kicker">REMINDERS</span>
+      <span className="backup-kicker">Reminders</span>
       <h3 id="settings-reminders-title">Payment reminders</h3>
 
       <ul className="settings-rows">
         <li className="settings-row settings-row-block">
           <div className="settings-row-line">
             <span className="settings-row-icon">
-              <BellRing size={18} />
+              <BellRing size={18} strokeWidth={1.5} />
             </span>
             <span className="settings-row-body">
               <strong>Due and overdue payments</strong>
