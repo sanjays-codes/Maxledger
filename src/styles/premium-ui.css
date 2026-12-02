@@ -1,4 +1,3 @@
-
 /* =========================================
    MAXLEDGER — PREMIUM DESIGN SYSTEM
    Dark / Emerald / Minimal
@@ -2022,12 +2021,12 @@ textarea:focus-visible {
 /* CASH DISTRIBUTION THEME */
 
 .pending-page .cash-page-midnight {
-  --cash-card: #101713;
-  --cash-card2: #17221b;
-  --cash-border: rgba(151, 177, 160, 0.16);
-  --cash-text: #edf5ef;
-  --cash-muted: #9db0a3;
-  --cash-blue: #36c67f;
+  --cash-card: var(--surface);
+  --cash-card2: var(--surface-2);
+  --cash-border: var(--border);
+  --cash-text: var(--text);
+  --cash-muted: var(--muted);
+  --cash-blue: var(--green);
 }
 /* CASH REPORT THEME */
 
