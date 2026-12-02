@@ -1,5 +1,3 @@
-import "../styles/cash-distribution-premium.css";
-import "../styles/cash-distribution-polish.css";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Tag, Users } from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
