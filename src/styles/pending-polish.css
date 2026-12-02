@@ -53,7 +53,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-weight: var(--weight-medium);
   cursor: pointer;
@@ -427,7 +427,7 @@
   min-height: var(--tap-min);
   border: 0;
   border-radius: var(--radius-md);
-  color: #04140c;
+  color: var(--on-green);
   background: var(--green);
   font-size: var(--text-body);
   font-weight: var(--weight-medium);
