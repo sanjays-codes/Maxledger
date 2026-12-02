@@ -14,12 +14,10 @@
 /* ---------- Hero ---------- */
 .app-shell .pp .pp-hero {
   padding: 18px;
-  border: 1px solid rgba(66, 223, 152, 0.28);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(66, 223, 152, 0.2), transparent 55%),
-    linear-gradient(150deg, #15271d, #0d1410 85%);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
 }
 
 .app-shell .pp .pp-hero-top {
@@ -31,18 +29,19 @@
 
 .app-shell .pp .pp-eyebrow {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.4px;
 }
 
 .app-shell .pp .pp-hero-amount {
-  margin: 6px 0 0;
+  margin: 6px 0 10px;
   color: var(--text);
-  font-size: clamp(30px, 9vw, 38px);
-  font-weight: 800;
-  letter-spacing: -1.2px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-hero);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .app-shell .pp .pp-add {
@@ -56,7 +55,7 @@
   border-radius: 999px;
   color: #04140c;
   background: var(--green);
-  font-weight: 800;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -81,19 +80,19 @@
   align-items: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .app-shell .pp .pp-stat strong {
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-money);
   font-variant-numeric: tabular-nums;
 }
 
 .app-shell .pp .pp-stat em {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-style: normal;
 }
 
@@ -144,8 +143,8 @@
 .app-shell .pp .pp-listbar > p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .app-shell .pp .pp-export {
@@ -157,14 +156,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--green);
   background: var(--surface);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -190,8 +189,8 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, var(--surface-2), var(--surface));
-  box-shadow: none;
+  background: var(--surface);
+  box-shadow: var(--highlight-top);
 }
 
 .app-shell .pp .pp-card::before {
@@ -226,21 +225,21 @@
 .app-shell .pp .pp-card h3 {
   margin: 0;
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-money);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .app-shell .pp .pp-card p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .app-shell .pp .pp-due {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-weight: 700;
+  font-weight: var(--weight-medium);
 }
 
 .app-shell .pp .pp-due-calm { color: var(--muted); }
@@ -269,8 +268,8 @@
   padding: 5px 10px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   text-transform: none;
   white-space: nowrap;
 }
@@ -295,7 +294,7 @@
   min-width: 34px;
   color: var(--muted);
   font-size: var(--text-caption);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -333,15 +332,15 @@
 
 .app-shell .pp .pp-amounts span {
   color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   letter-spacing: 0.3px;
   text-transform: uppercase;
 }
 
 .app-shell .pp .pp-amounts strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -367,8 +366,8 @@
   align-items: center;
   min-height: 36px;
   color: var(--green);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -384,21 +383,21 @@
 .app-shell .pp .payment-history-row p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .app-shell .pp .receipt-button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text);
   background: var(--surface);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -411,8 +410,8 @@
   border-radius: 999px;
   color: var(--green);
   background: var(--green-dark);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
 }
 
 .app-shell .pp .pp-export {
@@ -432,8 +431,8 @@
   border-radius: var(--radius-md);
   color: #04140c;
   background: var(--green);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -455,8 +454,8 @@
   border-radius: var(--radius-md);
   color: var(--text);
   background: transparent;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -478,7 +477,7 @@
 .app-shell .pp .pp-form .form-hint {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 
 .app-shell .pp .pp-form .cancel-button {
