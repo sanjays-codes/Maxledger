@@ -26,6 +26,10 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
+  // True for a moment after unlocking, so the lock screen can fade out.
+  // The app underneath is already usable and the overlay ignores taps.
+  const [leaving, setLeaving] = useState(false);
+  const prevLocked = useRef(true);
   // Counts wrong PINs so the dots can shake (visual only).
   const [shakeTick, setShakeTick] = useState(0);
   const wasEnabled = useRef<boolean | null>(null);
@@ -85,6 +89,27 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  // Fade the lock screen out after unlocking (visual only). Only fades if
+  // the lock screen was really on screen first.
+  const leaveTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (locked) {
+      window.clearTimeout(leaveTimer.current);
+      prevLocked.current = Boolean(info);
+      setLeaving(false);
+      return;
+    }
+
+    if (!prevLocked.current) return;
+
+    prevLocked.current = false;
+    setLeaving(true);
+    leaveTimer.current = window.setTimeout(() => setLeaving(false), 320);
+  }, [locked, info]);
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
 
   // Count down a wrong-PIN wait.
   useEffect(() => {
@@ -222,8 +247,13 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
         {children}
       </div>
 
-      {locked && (
-        <div className="app-lock" role="dialog" aria-modal="true" aria-label="App locked">
+      {(locked || leaving) && (
+        <div
+          className={`app-lock${locked ? "" : " app-lock-leaving"}`}
+          role="dialog"
+          aria-modal={locked ? "true" : undefined}
+          aria-hidden={locked ? undefined : true}
+          aria-label="App locked">
           <div className="app-lock-card">
             <span className="app-lock-icon">
               <Lock size={18} strokeWidth={1.5} />
