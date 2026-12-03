@@ -29,8 +29,12 @@ import EmptyState from "./EmptyState";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
+  bestIncomeMonth,
   categoryIncreases,
   forecastMonthEnd,
+  incomeBySource,
+  incomeCategoryChanges,
+  incomeSummary,
   monthKeyOf,
   monthlyTrend,
   monthOverMonth,
@@ -39,7 +43,7 @@ import {
   type Change,
   type TrendPoint
 } from "../services/insights";
-import { addMoney } from "../services/money";
+import { addMoney, sumMoney } from "../services/money";
 import { computePeriodRange } from "../services/periodRange";
 import { calculateTotals } from "../services/totals";
 
@@ -122,6 +126,17 @@ function changeTone(item: Change, upIsGood: boolean): string {
 
   return item.change > 0 === upIsGood ? "income" : "expense";
 }
+
+/** "12 Nov 2026" for a "YYYY-MM-DD" date. */
+const dateLabel = (date: string) => {
+  const [year, month, day] = date.split("-").map(Number);
+
+  return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+};
 
 const compactCurrency = (amount: number) => {
   if (amount >= 10000000) return `₹${+(amount / 10000000).toFixed(1)}Cr`;
@@ -311,6 +326,58 @@ export default function Analytics({
           : null
     };
   }, [mode, transactions, selectedMonth]);
+
+  // Income insights follow the chosen period in every mode.
+  const incomeStats = useMemo(
+    () => incomeSummary(filteredTransactions),
+    [filteredTransactions]
+  );
+
+  // The five biggest sources; anything smaller is grouped so the list stays short.
+  const incomeSourceRows = useMemo(() => {
+    const sources = incomeBySource(filteredTransactions);
+    const top = sources.slice(0, 5);
+    const rest = sources.slice(5);
+
+    if (rest.length === 0) return top;
+
+    return [
+      ...top,
+      {
+        category: `Other sources (${rest.length})`,
+        total: sumMoney(rest.map(item => item.total)),
+        count: rest.reduce((sum, item) => sum + item.count, 0),
+        share: rest.reduce((sum, item) => sum + item.share, 0)
+      }
+    ];
+  }, [filteredTransactions]);
+
+  // Monthly view only: which income sources moved against the month before.
+  const incomeChanges = useMemo(() => {
+    if (mode !== "monthly") return null;
+
+    const now = new Date();
+    const throughDay =
+      selectedMonth === monthKeyOf(now) ? now.getDate() : undefined;
+    const previousName = monthName(previousMonthKey(selectedMonth));
+
+    return {
+      previousLabel:
+        throughDay === undefined
+          ? previousName
+          : `${previousName}, same days (1–${throughDay})`,
+      items: incomeCategoryChanges(transactions, selectedMonth, 3, throughDay)
+    };
+  }, [mode, transactions, selectedMonth]);
+
+  // Yearly view only: the month that earned the most.
+  const bestMonth = useMemo(
+    () =>
+      mode === "yearly"
+        ? bestIncomeMonth(monthlyTrend(transactions, `${selectedYear}-12`, 12))
+        : null,
+    [mode, transactions, selectedYear]
+  );
 
   // Categories that exist in the chosen period, for the export filter.
   const exportCategories = useMemo(
@@ -694,6 +761,109 @@ export default function Analytics({
               )}
             </section>
           )}
+
+          <section className="analytics-panel" aria-label="Income insights">
+            <div className="analytics-heading">
+              <h3>Income insights</h3>
+              <p>{periodLabel}</p>
+            </div>
+
+            {incomeStats.count === 0 ? (
+              <EmptyState
+                compact
+                icon={<TrendingUp size={18} strokeWidth={1.5} />}
+                title="No income in this period"
+                hint="Pick another period or add an income entry."
+              />
+            ) : (
+              <>
+                <div className="an-deltas">
+                  <article className="an-delta">
+                    <span>Entries</span>
+                    <h3>{incomeStats.count}</h3>
+                  </article>
+
+                  <article className="an-delta">
+                    <span>Average</span>
+                    <h3 className="income">{currency(incomeStats.average)}</h3>
+                  </article>
+
+                  <article className="an-delta">
+                    <span>Largest</span>
+                    <h3 className="income">
+                      {currency(incomeStats.largest?.amount ?? 0)}
+                    </h3>
+                  </article>
+                </div>
+
+                {incomeStats.largest && (
+                  <p className="insight-note">
+                    Largest income: {incomeStats.largest.title} on{" "}
+                    {dateLabel(incomeStats.largest.date)}.
+                    {bestMonth &&
+                      ` Best month: ${monthName(bestMonth.month)} (${currency(
+                        bestMonth.income
+                      )}).`}
+                  </p>
+                )}
+
+                <div className="insight-block">
+                  <h4>Income sources</h4>
+
+                  <div className="an-cat-list">
+                    {incomeSourceRows.map(item => (
+                      <div className="an-cat-row" key={item.category}>
+                        <div className="an-cat-line">
+                          <span
+                            className="an-dot"
+                            style={{ background: CHART.income }}
+                          />
+                          <span className="an-cat-name">{item.category}</span>
+                          <span className="an-cat-share">
+                            {item.share.toFixed(0)}%
+                          </span>
+                          <strong>{currency(item.total)}</strong>
+                        </div>
+
+                        <div className="an-cat-bar">
+                          <span
+                            className="mx-grow-x"
+                            style={{
+                              width: `${item.share}%`,
+                              background: CHART.income
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {incomeChanges && incomeChanges.items.length > 0 && (
+              <div className="insight-block">
+                <h4>Income changes</h4>
+
+                <div className="analytics-category-list">
+                  {incomeChanges.items.map(item => (
+                    <div className="analytics-category-row" key={item.category}>
+                      <span>{item.category}</span>
+                      <strong
+                        className={`an-tone-${changeTone(item, true) || "flat"}`}
+                      >
+                        {describeChange(item)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="insight-note">
+                  Compared with {incomeChanges.previousLabel}
+                </p>
+              </div>
+            )}
+          </section>
 
           {mode === "yearly" && (
             <section className="analytics-panel">
