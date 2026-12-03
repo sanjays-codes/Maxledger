@@ -34,3 +34,28 @@ describe("summarizePending", () => {
     expect(summary.overdueAmount).toBe(1000);
   });
 });
+
+describe("summarizePending with a report period", () => {
+  const nov = { eventAttendedDate: "2026-11-10", receipts: [], createdAt: 1, updatedAt: 1 };
+  const list: PendingPayment[] = [
+    { ...nov, id: "n", customerName: "Nov", expectedAmount: 500, expectedDate: "2026-12-04", status: "pending" },
+    { ...nov, id: "o", customerName: "Oct", eventAttendedDate: "2026-10-24", expectedAmount: 700, expectedDate: "2026-12-08", status: "pending" },
+    { ...nov, id: "u", customerName: "No dates", eventAttendedDate: "", expectedAmount: 100, expectedDate: "", status: "pending" }
+  ];
+  const range = { from: "2026-11-01", to: "2026-11-31" };
+  const summary = summarizePending(list, "2026-12-03", range);
+
+  it("shows only payments whose event is in the period", () => {
+    expect(summary.open.map(item => item.id)).toEqual(["n"]);
+    expect(summary.outstanding).toBe(500);
+  });
+
+  it("counts what was left out so nothing disappears silently", () => {
+    expect(summary.outsideCount).toBe(2);
+    expect(summary.outsideAmount).toBe(800);
+  });
+
+  it("keeps every open payment when no period is given", () => {
+    expect(summarizePending(list, "2026-12-03").open).toHaveLength(3);
+  });
+});
