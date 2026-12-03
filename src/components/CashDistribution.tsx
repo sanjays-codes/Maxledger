@@ -2887,4 +2887,123 @@ export default function CashDistribution({
                       </strong>
                       <div className="cash-actions">
                         <button
-                          className="cash-butto
+                          className="cash-button cash-button-small"
+                          onClick={() => {
+                            setEditingCategoryId(item.id);
+                            setCategoryEditName(item.name);
+                            setCategoryEditEmoji(item.emoji || "");
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="cash-button cash-button-small cash-button-danger"
+                          onClick={() => deleteCategory(item.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+
+          {eventCategories.length === 0 && (
+            <EmptyState
+              compact
+              icon={<Tag size={18} strokeWidth={1.5} />}
+              title="No categories yet"
+              hint="Add categories to group your events."
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Payment dialog */}
+      {paymentOpen && (() => {
+        const payEvent = distributions.find((item) => item.id === paymentEventId);
+        const payMember = payEvent?.members.find((item) => item.id === paymentMemberId);
+
+        if (!payEvent || !payMember) return null;
+
+        return (
+          <div
+            className="cash-modal-backdrop cash-modal-overlay"
+            onClick={() => setPaymentOpen(false)}
+          >
+            <div
+              className="cash-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cash-payment-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="cash-modal-head">
+                <div>
+                  <h2 id="cash-payment-title">Record Payment</h2>
+                  <p>
+                    {payMember.name} · {payEvent.name} · Pending{" "}
+                    {money(memberPending(payMember))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="cash-modal-close"
+                  aria-label="Close"
+                  onClick={() => setPaymentOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+
+              <form onSubmit={savePayment}>
+                <div className="cash-form-grid">
+                  <div className="cash-field">
+                    <label htmlFor="cash-payment-amount">Amount</label>
+                    <input id="cash-payment-amount"
+                      inputMode="decimal"
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                    />
+                  </div>
+                  <div className="cash-field">
+                    <label htmlFor="cash-payment-date">Date</label>
+                    <input id="cash-payment-date"
+                      type="date"
+                      value={paymentDate}
+                      onChange={(e) => setPaymentDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="cash-field full cash-field-full">
+                    <label htmlFor="cash-payment-note">Reference note (optional)</label>
+                    <input id="cash-payment-note"
+                      value={paymentNote}
+                      onChange={(e) => setPaymentNote(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="cash-modal-actions">
+                  <button
+                    type="button"
+                    className="cash-button"
+                    onClick={() => setPaymentOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="cash-button cash-button-primary"
+                  >
+                    Save Payment
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  );
+}
