@@ -19,7 +19,7 @@ import {
   memberStatus,
   statusLabel,
 } from "./distributionMath";
-import { formatDate, formatTime12, money, moneyFixed, today } from "./format";
+import { formatDate, formatDateTime12, formatTime12, money, moneyFixed, today } from "./format";
 import { addMoney, subMoney, sumMoney } from "./money";
 import { PdfWriter, type PdfColors } from "./pdfWriter";
 import type { PdfSurface } from "./pdfSurface";
@@ -44,7 +44,14 @@ import {
   type SummaryRange
 } from "./pendingSummary";
 import { localToday } from "./pendingMath";
-import { calculateTotals } from "./totals";
+import { drawBarChart, drawDonutChart, drawLineChart, drawRankedBars } from "./pdfCharts";
+import {
+  buildLedgerModel,
+  monthLabel,
+  noteText,
+  type CategoryRow,
+  type TypeStats,
+} from "./reportModel";
 
 export type PdfDocument = (writer: PdfWriter) => void;
 
@@ -84,17 +91,77 @@ export interface LedgerReportOptions {
   pendingRange?: SummaryRange;
 }
 
+/** Customer name over the income category, or just the category when there is no name. */
+function pendingLabel(item: PendingPayment): string {
+  const category = item.category || "Pending payment";
+  const name = item.customerName?.trim();
+  return name && name !== category ? `${name}\n${category}` : category;
+}
+
 const PENDING_COLORS: Partial<Record<PendingStatusKey, string>> = {
   overdue: "#b53b3b",
   partially_paid: "#b7791f",
 };
 
+function drawAnalysis(
+  w: PdfWriter,
+  title: string,
+  noun: string,
+  stats: TypeStats,
+  rows: CategoryRow[],
+  color: string
+): void {
+  w.heading(title);
+
+  w.summaryCards(
+    [
+      { label: `Total ${noun}`, value: moneyFixed(stats.total), tone: noun === "income" ? "income" : "expense" },
+      { label: "Entries", value: String(stats.count) },
+      { label: `Average ${noun}`, value: moneyFixed(stats.average) },
+    ],
+    3
+  );
+
+  if (stats.highest) {
+    w.paragraph(
+      `Highest ${noun === "expenses" ? "expense" : noun}: ${moneyFixed(stats.highest.amount)} - ${stats.highest.title} ` +
+        `(${stats.highest.category}, ${formatDate(stats.highest.date)})`,
+      w.colors.ink,
+      9
+    );
+  }
+
+  w.table(
+    [
+      { header: "Category", weight: 40 },
+      { header: "Entries", weight: 14, align: "right" },
+      { header: "Amount", weight: 28, align: "right" },
+      { header: "Share", weight: 18, align: "right" },
+    ],
+    rows.map((row) => [
+      { text: row.category, bold: true },
+      String(row.count),
+      { text: moneyFixed(row.total), color },
+      `${row.share.toFixed(1)}%`,
+    ]),
+    { size: 8.5 }
+  );
+
+  const slices = rows.map((row) => ({ label: row.category, value: row.total }));
+
+  if (w.canDrawShapes && rows.length >= 2) {
+    w.space(2);
+    if (noun === "income") drawRankedBars(w, "Income by category", slices, color, moneyFixed);
+    else drawDonutChart(w, "Expense distribution by category", slices, moneyFixed);
+  }
+}
+
 export function drawLedgerReport(
   w: PdfWriter,
-  { subtitles, transactions, netLabel, includeMonthly, pendingPayments, pendingRange }: LedgerReportOptions
+  { subtitles, transactions, includeMonthly, pendingPayments, pendingRange }: LedgerReportOptions
 ): void {
-  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
-  const totals = calculateTotals(sorted);
+  const model = buildLedgerModel(transactions);
+  const sorted = model.transactions;
 
   w.titleBlock(subtitles);
 
@@ -104,10 +171,13 @@ export function drawLedgerReport(
 
   w.summaryCards(
     [
-      { label: "Total income", value: moneyFixed(totals.income), tone: "income" },
-      { label: "Total expenses", value: moneyFixed(totals.expenses), tone: "expense" },
-      { label: netLabel, value: moneyFixed(totals.savings) },
-      { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` },
+      { label: "Total income", value: moneyFixed(model.income.total), tone: "income" },
+      { label: "Total expenses", value: moneyFixed(model.expense.total), tone: "expense" },
+      { label: "Net cash flow", value: moneyFixed(model.net), tone: model.net < 0 ? "expense" : "income" },
+      { label: "Transactions", value: String(model.count) },
+      { label: "Average transaction", value: moneyFixed(model.average) },
+      { label: "Highest transaction", value: moneyFixed(model.highest ? Math.abs(model.highest.amount) : 0) },
+      { label: "Savings rate", value: `${model.savingsRate.toFixed(1)}%` },
       ...(pending
         ? [
             { label: "Pending to collect", value: moneyFixed(pending.outstanding) },
@@ -119,32 +189,67 @@ export function drawLedgerReport(
           ]
         : []),
     ],
-    2
+    3
   );
 
+  w.paragraph(
+    "Figures cover actual recorded income and expenses in this period only. Pending payments are expected money and are not counted as income. " +
+      "MaxLedger does not track an opening or closing balance, so none is shown.",
+    w.colors.muted,
+    8
+  );
+
+  const trend = model.trend;
+
+  if (trend && w.canDrawShapes) {
+    const unit = trend.granularity;
+    const labels = trend.points.map((p) => p.label);
+    const positive = trend.points.filter((p) => p.net > 0).length;
+    const negative = trend.points.filter((p) => p.net < 0).length;
+    const note = trend.truncated ? `Latest ${trend.points.length} ${unit}s shown` : undefined;
+
+    w.heading("Cash-Flow Analysis");
+    w.paragraph(
+      `Positive cash-flow ${unit}s: ${positive}. Negative cash-flow ${unit}s: ${negative}. ` +
+        `Net cash flow for the period: ${moneyFixed(model.net)}.`,
+      w.colors.ink,
+      9
+    );
+    drawBarChart(
+      w,
+      `Income vs expenses by ${unit}`,
+      labels,
+      [
+        { name: "Income", color: w.colors.income, values: trend.points.map((p) => p.income) },
+        { name: "Expenses", color: w.colors.expense, values: trend.points.map((p) => p.expenses) },
+      ],
+      note
+    );
+    w.space(3);
+    drawLineChart(w, `Net cash flow by ${unit}`, labels, trend.points.map((p) => p.net), "#0e8a56", note);
+    w.space(2);
+  }
+
+  if (model.income.count > 0) {
+    drawAnalysis(w, "Income Analysis", "income", model.income, model.incomeCategories, w.colors.income);
+  }
+
+  if (model.expense.count > 0) {
+    drawAnalysis(w, "Expense Analysis", "expenses", model.expense, model.expenseCategories, w.colors.expense);
+  }
+
   if (includeMonthly) {
-    const months: Record<string, { income: number; expenses: number }> = {};
-
-    for (const item of sorted) {
-      const month = item.date.slice(0, 7);
-      months[month] ??= { income: 0, expenses: 0 };
-      if (item.type === "income") months[month].income = addMoney(months[month].income, item.amount);
-      else months[month].expenses = addMoney(months[month].expenses, item.amount);
-    }
-
     w.heading("Monthly Summary");
 
-    const rows = Object.entries(months)
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([month, v]) => [
-        month,
-        { text: moneyFixed(v.income), color: w.colors.income },
-        { text: moneyFixed(v.expenses), color: w.colors.expense },
-        moneyFixed(subMoney(v.income, v.expenses)),
-      ]);
+    if (model.months.length === 0) {
+      w.paragraph("No monthly data available.");
+    } else {
+      w.paragraph(
+        `${model.positiveMonths} month(s) with positive cash flow, ${model.negativeMonths} with negative cash flow.`,
+        w.colors.muted,
+        9
+      );
 
-    if (rows.length === 0) w.paragraph("No monthly data available.");
-    else
       w.table(
         [
           { header: "Month", weight: 22 },
@@ -152,8 +257,14 @@ export function drawLedgerReport(
           { header: "Expenses", weight: 26, align: "right" },
           { header: "Net", weight: 26, align: "right" },
         ],
-        rows
+        [...model.months].reverse().map((m) => [
+          monthLabel(m.month),
+          { text: moneyFixed(m.income), color: w.colors.income },
+          { text: moneyFixed(m.expenses), color: w.colors.expense },
+          { text: moneyFixed(m.net), bold: true, color: m.net < 0 ? w.colors.expense : w.colors.income },
+        ])
       );
+    }
   }
 
   if (pending) {
@@ -166,7 +277,7 @@ export function drawLedgerReport(
 
       w.table(
         [
-          { header: "Category", weight: 21 },
+          { header: "Customer / Category", weight: 21 },
           { header: "Event date", weight: 13 },
           { header: "Expected on", weight: 13 },
           { header: "Expected", weight: 14, align: "right" },
@@ -178,7 +289,7 @@ export function drawLedgerReport(
           const status = pending.statusOf(item);
 
           return [
-            { text: item.category || "Pending payment", bold: true },
+            { text: pendingLabel(item), bold: true },
             item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
             item.expectedDate ? formatDate(item.expectedDate) : "—",
             moneyFixed(item.expectedAmount),
@@ -200,53 +311,30 @@ export function drawLedgerReport(
     }
   }
 
-  w.heading("Spending by Category");
-
-  const spent: Record<string, number> = {};
-  for (const item of sorted) {
-    if (item.type === "expense") spent[item.category] = addMoney(spent[item.category] || 0, item.amount);
-  }
-
-  const categoryRows = Object.entries(spent)
-    .sort((a, b) => b[1] - a[1])
-    .map(([category, amount]) => [category, moneyFixed(amount)]);
-
-  if (categoryRows.length === 0) w.paragraph("No expenses recorded.");
-  else
-    w.table(
-      [
-        { header: "Category", weight: 60 },
-        { header: "Total spent", weight: 40, align: "right" },
-      ],
-      categoryRows
-    );
-
-  w.heading("Transaction History");
+  w.heading("Transaction Details");
 
   if (sorted.length === 0) {
     w.paragraph("No transactions recorded.");
   } else {
     w.table(
       [
-        { header: "Date", weight: 15 },
-        { header: "Title", weight: 27 },
-        { header: "Category", weight: 18 },
-        { header: "Type", weight: 10 },
-        { header: "Event date", weight: 15 },
-        { header: "Paid on", weight: 15 },
-        { header: "Amount", weight: 18, align: "right" },
+        { header: "Date", weight: 14 },
+        { header: "Description", weight: 25 },
+        { header: "Category", weight: 16 },
+        { header: "Type", weight: 9 },
+        { header: "Amount", weight: 16, align: "right" },
+        { header: "Notes", weight: 24 },
       ],
       sorted.map((item) => [
-        item.date,
+        formatDate(item.date),
         item.title,
         item.category,
         item.type === "income" ? "Income" : "Expense",
-        item.eventAttendedDate || "—",
-        item.paymentDate || "—",
         {
           text: moneyFixed(item.amount),
           color: item.type === "income" ? w.colors.income : w.colors.expense,
         },
+        noteText(item, formatDate) || "—",
       ]),
       { size: 8 }
     );
@@ -260,14 +348,14 @@ export function drawLedgerReport(
 /* ---------- Cash distribution ---------- */
 
 const OVERVIEW_COLUMNS = [
-  { header: "Event", weight: 22 },
-  { header: "Date", weight: 13 },
-  { header: "In", weight: 9 },
-  { header: "Out", weight: 9 },
+  { header: "Event", weight: 20 },
+  { header: "Date", weight: 12 },
+  { header: "In", weight: 8 },
+  { header: "Out", weight: 8 },
   { header: "Allocated", weight: 13, align: "right" as const },
   { header: "Paid", weight: 13, align: "right" as const },
   { header: "Pending", weight: 13, align: "right" as const },
-  { header: "Status", weight: 8 },
+  { header: "Status", weight: 13 },
 ];
 
 const MEMBER_COLUMNS = [
@@ -297,18 +385,74 @@ export function drawCashDistributionReport(
     pending: sumMoney(source.map(eventPending)),
   };
 
-  w.banner(
-    `Cash Distribution Report - ${label} - ${today()}`,
-    "#101b35",
-    "#ffffff",
-    "#c1cbe0"
+  w.titleBlock([`Cash Distribution Report - ${label}`, `Generated ${formatDateTime12()}`]);
+
+  w.summaryCards(
+    [
+      { label: "Events", value: String(source.length) },
+      { label: "Total allocated", value: moneyFixed(totals.allocated) },
+      { label: "Total paid", value: moneyFixed(totals.paid), tone: "income" },
+      { label: "Total pending", value: moneyFixed(totals.pending), tone: "expense" },
+    ],
+    4
   );
 
-  w.summaryCards([
-    { label: "Total Allocated", value: money(totals.allocated) },
-    { label: "Total Paid", value: money(totals.paid), tone: "income" },
-    { label: "Total Pending", value: money(totals.pending), tone: "expense" },
-  ]);
+  w.paragraph(
+    "Allocated is the amount set aside for each team member at an event. Paid is what has been recorded as paid out; pending is the difference.",
+    w.colors.muted,
+    8
+  );
+
+  if (source.length >= 2 && w.canDrawShapes) {
+    const ranked = [...source].sort((a, b) => eventAllocated(b) - eventAllocated(a)).slice(0, 8);
+    drawBarChart(
+      w,
+      "Event distribution: paid vs pending",
+      ranked.map((event) => event.eventName),
+      [
+        { name: "Paid", color: w.colors.income, values: ranked.map(eventPaid) },
+        { name: "Pending", color: "#b7791f", values: ranked.map(eventPending) },
+      ],
+      source.length > ranked.length ? `Top ${ranked.length} of ${source.length} events by allocated amount` : undefined
+    );
+    w.space(3);
+  }
+
+  const people = new Map<string, { name: string; events: number; allocated: number; paid: number; pending: number }>();
+  for (const event of source) {
+    for (const member of event.members) {
+      const key = member.teamMemberId || member.memberName;
+      const row = people.get(key) ?? { name: member.memberName, events: 0, allocated: 0, paid: 0, pending: 0 };
+      row.events += 1;
+      row.allocated = addMoney(row.allocated, member.allocatedAmount);
+      row.paid = addMoney(row.paid, memberPaid(member));
+      row.pending = addMoney(row.pending, memberPending(member));
+      people.set(key, row);
+    }
+  }
+
+  if (source.length > 1 && people.size > 0) {
+    w.heading("Team member summary", false);
+    w.table(
+      [
+        { header: "Team member", weight: 28 },
+        { header: "Events", weight: 10, align: "right" },
+        { header: "Allocated", weight: 20, align: "right" },
+        { header: "Paid", weight: 20, align: "right" },
+        { header: "Pending", weight: 20, align: "right" },
+      ],
+      [...people.values()]
+        .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name))
+        .map((row) => [
+          { text: row.name, bold: true },
+          String(row.events),
+          moneyFixed(row.allocated),
+          { text: moneyFixed(row.paid), color: w.colors.income },
+          { text: moneyFixed(row.pending), bold: row.pending > 0, color: row.pending > 0 ? w.colors.expense : undefined },
+        ]),
+      { size: 8.5 }
+    );
+  }
 
   // A quick overview first, so the whole period reads at a glance.
   if (source.length > 1) {
@@ -324,9 +468,9 @@ export function drawCashDistributionReport(
           formatDate(event.eventAttendedDate),
           formatTime12(event.inTime) || "-",
           formatTime12(event.outTime) || "-",
-          money(eventAllocated(event)),
-          money(eventPaid(event)),
-          money(eventPending(event)),
+          moneyFixed(eventAllocated(event)),
+          moneyFixed(eventPaid(event)),
+          moneyFixed(eventPending(event)),
           { text: statusLabel(status), bold: true, color: STATUS_COLORS[status] },
         ];
       }),
@@ -343,9 +487,9 @@ export function drawCashDistributionReport(
         .filter(Boolean)
         .join(" - "),
       times: eventTimesLabel(event),
-      total: `Allocated ${money(eventAllocated(event))}`,
-      paid: money(eventPaid(event)),
-      pending: money(eventPending(event)),
+      total: `Allocated ${moneyFixed(eventAllocated(event))}`,
+      paid: moneyFixed(eventPaid(event)),
+      pending: moneyFixed(eventPending(event)),
     });
 
     w.table(
@@ -357,9 +501,9 @@ export function drawCashDistributionReport(
 
             return [
               { text: member.memberName, bold: true },
-              money(member.allocatedAmount),
-              money(memberPaid(member)),
-              money(memberPending(member)),
+              moneyFixed(member.allocatedAmount),
+              moneyFixed(memberPaid(member)),
+              moneyFixed(memberPending(member)),
               {
                 text: history.length ? history.join("\n") : "No payment recorded",
                 color: w.colors.muted,
