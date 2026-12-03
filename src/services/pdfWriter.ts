@@ -1,3 +1,4 @@
+import { LOGO_ASPECT, LOGO_PNG } from "./pdfLogo";
 import type { PdfSurface } from "./pdfSurface";
 
 /**
@@ -13,6 +14,9 @@ import type { PdfSurface } from "./pdfSurface";
 
 const PT = 0.352778; // millimetres per point
 const LINE = 1.35; // line height as a multiple of the font size
+const BANNER = "#101613"; // deep charcoal
+const EMERALD = "#1cb877";
+const BANNER_MUTED = "#9db0a6";
 
 export interface PdfColors {
   ink: string;
@@ -141,6 +145,10 @@ export class PdfWriter {
 
   readonly margin = 14;
   private readonly top = 14;
+  /** Where content starts on pages after the first (room for the running header). */
+  private readonly continuationTop = 24;
+  /** Short text shown in the running header of pages 2 and up. */
+  runningTitle = "";
   private readonly bottomReserve = 16; // room for the page number
   private y: number;
   private readonly width: number;
@@ -153,7 +161,29 @@ export class PdfWriter {
     this.y = this.top;
   }
 
+  /** The drawing surface, for chart code. */
+  get surface(): PdfSurface {
+    return this.s;
+  }
+
+  /** Whether charts can be drawn (the surface supports filled shapes). */
+  get canDrawShapes(): boolean {
+    return typeof this.s.polygon === "function";
+  }
+
+  /** Reserves `height` mm (moving to a new page if needed) and lets `draw` paint inside it. */
+  block(height: number, draw: (x: number, top: number, width: number) => void) {
+    this.ensure(height);
+    draw(this.margin, this.y, this.width);
+    this.y += height;
+  }
+
   /* ---------- helpers ---------- */
+
+  /** Text made safe for the built-in font; flags the PDF for the image fallback if it cannot be drawn. */
+  safeText(value: unknown): string {
+    return this.safe(value);
+  }
 
   private safe(value: unknown): string {
     const { text, supported } = toPdfText(value);
@@ -201,7 +231,7 @@ export class PdfWriter {
 
   newPage() {
     this.s.addPage();
-    this.y = this.top;
+    this.y = this.continuationTop;
   }
 
   space(mm: number) {
@@ -222,23 +252,36 @@ export class PdfWriter {
   /* ---------- blocks ---------- */
 
   /** Plain title block used by ledger reports. */
+  /**
+   * Report cover banner: charcoal panel with the logo, the report title and
+   * the period / generated lines. `subtitles[0]` is the title line.
+   */
   titleBlock(subtitles: string[]) {
-    // Accent bar beside the title, then the subtitle lines and a rule.
-    this.s.setFillColor(this.colors.accent);
-    this.s.rect(this.margin, this.y + 0.8, 1.8, 8.6, "F");
-    this.drawText("MaxLedger", this.margin + 5, this.y, 21, { bold: true, color: this.colors.accent });
-    this.y += this.lineHeight(21) + 1.5;
+    const lines = subtitles.filter(Boolean);
+    const [title = "Financial Report", ...rest] = lines;
+    this.runningTitle = title;
 
-    for (const line of subtitles) {
-      this.drawText(line, this.margin, this.y, 9.5, { color: this.colors.muted });
-      this.y += this.lineHeight(9.5);
-    }
+    const height = 24 + rest.length * 5.2;
+    const x = this.margin;
+    const logoH = 13;
+    const logoW = logoH * LOGO_ASPECT;
 
-    this.y += 2;
-    this.s.setDrawColor(this.colors.accent);
-    this.s.setLineWidth(0.6);
-    this.s.line(this.margin, this.y, this.margin + this.width, this.y);
-    this.y += 5;
+    this.s.setFillColor(BANNER);
+    this.s.rect(x, this.y, this.width, height, "F", 3);
+    this.s.image?.(LOGO_PNG, x + 6, this.y + 5, logoW, logoH);
+
+    const tx = x + 6 + logoW + 5;
+    this.drawText("MaxLedger", tx, this.y + 5.5, 17, { bold: true, color: "#ffffff" });
+    this.drawText(title, tx, this.y + 13.2, 9.5, { color: EMERALD, bold: true });
+
+    rest.forEach((line, index) => {
+      this.drawText(line, x + 6, this.y + 21 + index * 5.2, 8.5, { color: BANNER_MUTED });
+    });
+
+    this.s.setFillColor(EMERALD);
+    this.s.rect(x, this.y + height - 0.9, this.width, 0.9, "F");
+
+    this.y += height + 7;
   }
 
   /** Dark banner used by the cash distribution report. */
@@ -311,8 +354,8 @@ export class PdfWriter {
   heading(text: string, rule = true) {
     this.ensure(26); // never leave a heading alone at the bottom of a page
     this.y += 3;
-    this.s.setFillColor(this.colors.accent);
-    this.s.rect(this.margin, this.y + 0.6, 1.4, 5.6, "F");
+    this.s.setFillColor(EMERALD);
+    this.s.rect(this.margin, this.y + 0.6, 1.2, 5.6, "F");
     this.drawText(text, this.margin + 4, this.y, 13, { bold: true });
     this.y += this.lineHeight(13) + 1;
 
@@ -619,19 +662,33 @@ export class PdfWriter {
     this.y += 5;
   }
 
-  /** Adds "Page x of y" to every page. Call once, after the last block. */
+  /** Adds the running header (pages 2+) and footer to every page. Call once, after the last block. */
   finish() {
     const total = this.s.pageCount();
+    const right = this.s.pageWidth - this.margin;
+    const bottom = this.s.pageHeight;
 
     for (let page = 1; page <= total; page += 1) {
       this.s.goToPage(page);
+
+      if (page > 1) {
+        const logoH = 6;
+        this.s.setFillColor(BANNER);
+        this.s.rect(this.margin, 8, this.width, 10, "F", 2);
+        this.s.image?.(LOGO_PNG, this.margin + 3, 9.5, logoH * LOGO_ASPECT, logoH);
+        this.font(9, true, "#ffffff");
+        this.s.text("MaxLedger", this.margin + 4 + logoH * LOGO_ASPECT, 14.4, "left");
+        this.font(8, false, BANNER_MUTED);
+        this.s.text(this.safe(this.runningTitle), right - 3, 14.2, "right");
+      }
+
       this.s.setDrawColor(this.colors.rowLine);
       this.s.setLineWidth(0.25);
-      this.s.line(this.margin, this.s.pageHeight - 12, this.s.pageWidth - this.margin, this.s.pageHeight - 12);
-      this.font(8, true, this.colors.accent);
-      this.s.text("MaxLedger", this.margin, this.s.pageHeight - 8, "left");
-      this.font(8, false, this.colors.footer);
-      this.s.text(`Page ${page} of ${total}`, this.s.pageWidth - this.margin, this.s.pageHeight - 8, "right");
+      this.s.line(this.margin, bottom - 12, right, bottom - 12);
+      this.font(7.5, false, this.colors.footer);
+      this.s.text("MaxLedger - Confidential financial report", this.margin, bottom - 8, "left");
+      this.font(8, true, this.colors.ink);
+      this.s.text(`Page ${page} of ${total}`, right, bottom - 8, "right");
     }
 
     this.s.goToPage(total);
