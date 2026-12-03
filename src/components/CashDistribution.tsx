@@ -2943,7 +2943,7 @@ export default function CashDistribution({
                 <div>
                   <h2 id="cash-payment-title">Record Payment</h2>
                   <p>
-                    {payMember.name} · {payEvent.name} · Pending{" "}
+                    {payMember.memberName} · {payEvent.eventName} · Pending{" "}
                     {money(memberPending(payMember))}
                   </p>
                 </div>
