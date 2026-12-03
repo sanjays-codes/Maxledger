@@ -3,7 +3,9 @@ import {
   categoryIncreases,
   dayKeyOf,
   forecastMonthEnd,
+  monthlyTrend,
   monthOverMonth,
+  monthsBetween,
   previousMonthKey
 } from "./insights";
 
@@ -187,5 +189,63 @@ describe("forecastMonthEnd", () => {
 describe("dayKeyOf", () => {
   it("pads month and day", () => {
     expect(dayKeyOf(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+});
+
+describe("same-days comparison for a running month", () => {
+  const rows = [
+    expense("2026-11-02", 100),
+    expense("2026-11-20", 900),
+    expense("2026-12-01", 150),
+    expense("2026-12-03", 50)
+  ];
+
+  it("does not compare 3 days of December with all of November", () => {
+    const full = monthOverMonth(rows, "2026-12");
+    const sameDays = monthOverMonth(rows, "2026-12", 3);
+
+    expect(full.expenses.previous).toBe(1000);
+    expect(sameDays.expenses.previous).toBe(100);
+    expect(sameDays.expenses.current).toBe(200);
+    expect(sameDays.expenses.change).toBe(100);
+  });
+
+  it("applies the same cut to category increases", () => {
+    const result = categoryIncreases(rows, "2026-12", 3, 3);
+
+    expect(result[0].change).toBe(100);
+  });
+});
+
+describe("monthlyTrend", () => {
+  it("ends at the chosen month, not at today", () => {
+    const trend = monthlyTrend([income("2026-11-05", 10)], "2026-11", 3);
+
+    expect(trend.map(point => point.month)).toEqual(["2026-09", "2026-10", "2026-11"]);
+    expect(trend[2].income).toBe(10);
+  });
+
+  it("adds money exactly", () => {
+    const trend = monthlyTrend(
+      [expense("2026-11-01", 0.1), expense("2026-11-02", 0.2)],
+      "2026-11",
+      1
+    );
+
+    expect(trend[0].expenses).toBe(0.3);
+  });
+});
+
+describe("monthsBetween", () => {
+  it("lists every month a range touches", () => {
+    expect(monthsBetween("2026-10-15", "2026-12-02")).toEqual(["2026-10", "2026-11", "2026-12"]);
+  });
+
+  it("keeps only the latest months past the cap", () => {
+    expect(monthsBetween("2026-01-01", "2026-12-31", 2)).toEqual(["2026-11", "2026-12"]);
+  });
+
+  it("returns nothing for a missing date", () => {
+    expect(monthsBetween("", "2026-12-31")).toEqual([]);
   });
 });
