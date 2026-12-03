@@ -1,7 +1,9 @@
 import type { PendingPayment } from "../types";
 import { sumMoney } from "./money";
-import { escapeHtml, formatDate, formatDateTime12, money, today } from "./format";
+import { escapeHtml, formatDate, formatDateTime12, money, moneyFixed, today } from "./format";
 import { savePdfDocument } from "./pdf";
+import { drawDonutChart } from "./pdfCharts";
+import { analyzePending, customerName } from "./pendingAnalysis";
 import type { PdfWriter } from "./pdfWriter";
 import {
   outstandingAmount,
@@ -56,7 +58,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
   const paymentRows = sorted
     .map(item =>
       row([
-        escapeHtml(item.category || "Pending payment"),
+        escapeHtml(`${customerName(item)}${customerName(item) === (item.category || "Pending payment") ? "" : " - " + (item.category || "Pending payment")}`),
         escapeHtml(item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—"),
         escapeHtml(item.expectedDate ? formatDate(item.expectedDate) : "—"),
         money(item.expectedAmount),
@@ -97,7 +99,7 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
       <h2>Payments</h2>
       ${tableOrEmpty(
         {
-          headers: ["Category", "Event date", "Expected on", "Expected", "Received", "Remaining", "Status"],
+          headers: ["Customer / Category", "Event date", "Expected on", "Expected", "Received", "Remaining", "Status"],
           rows: paymentRows
         },
         "No pending payments."
@@ -121,23 +123,96 @@ export function buildPendingReportHtml({ payments, label }: PendingReportOptions
 
 /* ---------- Text PDF ---------- */
 
+const STATUS_TEXT_COLORS: Partial<Record<string, string>> = {
+  overdue: "#b53b3b",
+  partially_paid: "#b7791f",
+  paid: "#0f7a46"
+};
+
 export function drawPendingReport(
   w: PdfWriter,
   { payments, label }: PendingReportOptions
 ): void {
   const sorted = sortPayments(payments);
-  const totals = totalsFor(sorted);
+  const analysis = analyzePending(sorted);
 
   w.titleBlock(subtitles(label));
 
   w.summaryCards(
     [
-      { label: "Expected", value: money(totals.expected) },
-      { label: "Received", value: money(totals.received), tone: "income" },
-      { label: "Outstanding", value: money(totals.outstanding), tone: "expense" }
+      { label: "Expected (not income)", value: moneyFixed(analysis.expected) },
+      { label: "Received", value: moneyFixed(analysis.received), tone: "income" },
+      { label: "Outstanding", value: moneyFixed(analysis.outstanding), tone: "expense" },
+      {
+        label: `Overdue (${analysis.overdueCount})`,
+        value: moneyFixed(analysis.overdueAmount),
+        tone: analysis.overdueAmount > 0 ? "expense" : undefined
+      },
+      { label: `Upcoming (${analysis.upcomingCount})`, value: moneyFixed(analysis.upcomingAmount) },
+      { label: `No date set (${analysis.undatedCount})`, value: moneyFixed(analysis.undatedAmount) }
     ],
     3
   );
+
+  w.paragraph(
+    "These are expected incoming payments. They are not counted as income until money is received and recorded.",
+    w.colors.muted,
+    8
+  );
+
+  if (analysis.statuses.length > 0) {
+    w.heading("Payment Status Breakdown");
+
+    w.table(
+      [
+        { header: "Status", weight: 30 },
+        { header: "Payments", weight: 16, align: "right" },
+        { header: "Expected", weight: 27, align: "right" },
+        { header: "Still to collect", weight: 27, align: "right" }
+      ],
+      analysis.statuses.map(row => [
+        { text: row.label, bold: true, color: STATUS_TEXT_COLORS[row.key] },
+        String(row.count),
+        moneyFixed(row.expected),
+        moneyFixed(row.remaining)
+      ]),
+      { size: 8.5 }
+    );
+
+    if (w.canDrawShapes && analysis.statuses.length >= 2) {
+      drawDonutChart(
+        w,
+        "Payments by status",
+        analysis.statuses.map(row => ({ label: row.label, value: row.count })),
+        value => `${value} ${value === 1 ? "payment" : "payments"}`,
+        total => String(total)
+      );
+    }
+  }
+
+  if (analysis.customers.length > 0) {
+    w.heading("Pending by Customer");
+
+    w.table(
+      [
+        { header: "Customer", weight: 30 },
+        { header: "Open", weight: 10, align: "right" },
+        { header: "Expected", weight: 20, align: "right" },
+        { header: "Received", weight: 20, align: "right" },
+        { header: "Remaining", weight: 20, align: "right" },
+        { header: "Next due", weight: 18 }
+      ],
+      analysis.customers.map(row => [
+        { text: row.name, bold: true },
+        String(row.count),
+        moneyFixed(row.expected),
+        { text: moneyFixed(row.received), color: w.colors.income },
+        { text: moneyFixed(row.remaining), bold: true },
+        row.nextDate ? formatDate(row.nextDate) : "—"
+      ]),
+      { size: 8 }
+    );
+  }
 
   w.heading("Payments");
 
@@ -146,24 +221,30 @@ export function drawPendingReport(
   } else {
     w.table(
       [
-        { header: "Category", weight: 22 },
-        { header: "Event date", weight: 13 },
-        { header: "Expected on", weight: 13 },
-        { header: "Expected", weight: 14, align: "right" },
-        { header: "Received", weight: 14, align: "right" },
-        { header: "Remaining", weight: 14, align: "right" },
-        { header: "Status", weight: 14 }
+        { header: "Customer / Category", weight: 21 },
+        { header: "Event date", weight: 12 },
+        { header: "Expected on", weight: 12 },
+        { header: "Expected", weight: 13, align: "right" },
+        { header: "Received", weight: 13, align: "right" },
+        { header: "Remaining", weight: 13, align: "right" },
+        { header: "Status", weight: 12 }
       ],
-      sorted.map(item => [
-        item.category || "Pending payment",
-        item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
-        item.expectedDate ? formatDate(item.expectedDate) : "—",
-        money(item.expectedAmount),
-        { text: money(receivedTotal(item)), color: w.colors.income },
-        money(remainingAmount(item)),
-        PENDING_STATUS_LABELS[pendingStatusKey(item)]
-      ]),
-      { size: 8 }
+      sorted.map(item => {
+        const status = pendingStatusKey(item);
+        const category = item.category || "Pending payment";
+        const name = customerName(item);
+
+        return [
+          { text: name === category ? name : `${name}\n${category}`, bold: true },
+          item.eventAttendedDate ? formatDate(item.eventAttendedDate) : "—",
+          item.expectedDate ? formatDate(item.expectedDate) : "—",
+          moneyFixed(item.expectedAmount),
+          { text: moneyFixed(receivedTotal(item)), color: w.colors.income },
+          moneyFixed(status === "paid" || status === "cancelled" ? 0 : remainingAmount(item)),
+          { text: PENDING_STATUS_LABELS[status], bold: true, color: STATUS_TEXT_COLORS[status] }
+        ];
+      }),
+      { size: 7.5 }
     );
   }
 
@@ -174,7 +255,7 @@ export function drawPendingReport(
       item.category || "Pending payment",
       formatDate(receipt.receivedDate),
       receipt.method,
-      money(receipt.amount),
+      moneyFixed(receipt.amount),
       receipt.notes || "—"
     ])
   );
