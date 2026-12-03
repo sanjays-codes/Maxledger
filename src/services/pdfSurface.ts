@@ -22,6 +22,10 @@ export interface PdfSurface {
   textWidth(value: string): number;
   rect(x: number, y: number, w: number, h: number, style: "F" | "S" | "FD", radius?: number): void;
   line(x1: number, y1: number, x2: number, y2: number): void;
+  /** Optional: draws a PNG data URI. Surfaces without it simply skip the logo. */
+  /** Optional: filled or stroked closed shape. Charts that need it are skipped without it. */
+  polygon?(points: [number, number][], style: "F" | "S" | "FD"): void;
+  image?(dataUri: string, x: number, y: number, w: number, h: number): void;
 
   addPage(): void;
   pageCount(): number;
@@ -42,6 +46,8 @@ export interface JsPdfLike {
   rect(x: number, y: number, w: number, h: number, style?: string): unknown;
   roundedRect(x: number, y: number, w: number, h: number, rx: number, ry: number, style?: string): unknown;
   line(x1: number, y1: number, x2: number, y2: number): unknown;
+  lines(lines: number[][], x: number, y: number, scale?: number[], style?: string, closed?: boolean): unknown;
+  addImage(data: string, format: string, x: number, y: number, w: number, h: number): unknown;
   addPage(): unknown;
   getNumberOfPages(): number;
   setPage(page: number): unknown;
@@ -78,6 +84,16 @@ export function createJsPdfSurface(doc: JsPdfLike): PdfSurface {
         ? doc.roundedRect(x, y, w, h, radius, radius, style)
         : doc.rect(x, y, w, h, style)),
     line: (x1, y1, x2, y2) => void doc.line(x1, y1, x2, y2),
+    polygon: (points, style) => {
+      const [first, ...rest] = points;
+      if (!first) return;
+      const deltas = rest.map((point, index) => {
+        const previous = index === 0 ? first : rest[index - 1];
+        return [point[0] - previous[0], point[1] - previous[1]];
+      });
+      void doc.lines(deltas, first[0], first[1], [1, 1], style, true);
+    },
+    image: (dataUri, x, y, w, h) => void doc.addImage(dataUri, "PNG", x, y, w, h),
 
     addPage: () => void doc.addPage(),
     pageCount: () => doc.getNumberOfPages(),
