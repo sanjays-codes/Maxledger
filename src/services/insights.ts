@@ -13,6 +13,13 @@ export interface Change {
   percent: number | null;
 }
 
+export interface TrendPoint {
+  /** "YYYY-MM". */
+  month: string;
+  income: number;
+  expenses: number;
+}
+
 export interface MonthOverMonth {
   income: Change;
   expenses: Change;
@@ -69,16 +76,32 @@ function makeChange(current: number, previous: number): Change {
   };
 }
 
-const inMonth = (rows: Row[], month: string) =>
-  rows.filter(item => item.date.slice(0, 7) === month);
+/**
+ * Rows of one month. With `throughDay`, only days 1..throughDay, so a month
+ * that is still running can be compared with the same days of the month before.
+ */
+const inMonth = (rows: Row[], month: string, throughDay?: number) =>
+  rows.filter(
+    item =>
+      item.date.slice(0, 7) === month &&
+      (throughDay === undefined || Number(item.date.slice(8, 10)) <= throughDay)
+  );
 
 const totalOf = (rows: Row[], type: Row["type"]) =>
   sumMoney(rows.filter(item => item.type === type).map(item => item.amount));
 
-/** Income, expenses and savings for a month compared with the month before. */
-export function monthOverMonth(rows: Row[], month: string): MonthOverMonth {
-  const now = inMonth(rows, month);
-  const before = inMonth(rows, previousMonthKey(month));
+/**
+ * Income, expenses and savings for a month compared with the month before.
+ * Pass `throughDay` for a month that is not over yet: both months are then cut
+ * at that day, so 3 days of December are not compared with all of November.
+ */
+export function monthOverMonth(
+  rows: Row[],
+  month: string,
+  throughDay?: number
+): MonthOverMonth {
+  const now = inMonth(rows, month, throughDay);
+  const before = inMonth(rows, previousMonthKey(month), throughDay);
 
   const income = makeChange(totalOf(now, "income"), totalOf(before, "income"));
   const expenses = makeChange(totalOf(now, "expense"), totalOf(before, "expense"));
@@ -114,10 +137,11 @@ function expenseByCategory(rows: Row[]): Map<string, number> {
 export function categoryIncreases(
   rows: Row[],
   month: string,
-  limit = 3
+  limit = 3,
+  throughDay?: number
 ): CategoryIncrease[] {
-  const now = expenseByCategory(inMonth(rows, month));
-  const before = expenseByCategory(inMonth(rows, previousMonthKey(month)));
+  const now = expenseByCategory(inMonth(rows, month, throughDay));
+  const before = expenseByCategory(inMonth(rows, previousMonthKey(month), throughDay));
 
   return [...now.entries()]
     .map(([category, current]) => ({
@@ -127,6 +151,35 @@ export function categoryIncreases(
     .filter(item => item.change > 0)
     .sort((a, b) => b.change - a.change || a.category.localeCompare(b.category))
     .slice(0, limit);
+}
+
+/** Income and expenses for each of `count` months ending at `endMonth`, oldest first. */
+export function monthlyTrend(rows: Row[], endMonth: string, count: number): TrendPoint[] {
+  const [year, mon] = endMonth.split("-").map(Number);
+
+  return Array.from({ length: count }, (_, index) => {
+    const month = monthKeyOf(new Date(year, mon - 1 - (count - 1 - index), 1));
+    const monthRows = inMonth(rows, month);
+
+    return { month, income: totalOf(monthRows, "income"), expenses: totalOf(monthRows, "expense") };
+  });
+}
+
+/** Every "YYYY-MM" from the start date's month to the end date's month, capped to the latest `max`. */
+export function monthsBetween(from: string, to: string, max = 12): string[] {
+  const months: string[] = [];
+  let [year, mon] = from.slice(0, 7).split("-").map(Number);
+  const end = to.slice(0, 7);
+
+  if (!year || !mon || !end) return months;
+
+  while (monthKeyOf(new Date(year, mon - 1, 1)) <= end && months.length < 600) {
+    months.push(monthKeyOf(new Date(year, mon - 1, 1)));
+    mon += 1;
+    if (mon > 12) { mon = 1; year += 1; }
+  }
+
+  return months.slice(-max);
 }
 
 /**
