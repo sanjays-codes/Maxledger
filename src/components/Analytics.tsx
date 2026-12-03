@@ -426,7 +426,7 @@ export default function Analytics({
       exportRows,
       exportLabel,
       // Pending payments have no category, so only add them to the full report.
-      activeCategory === ALL_CATEGORIES ? pendingPayments : [],
+      activeCategory === ALL_CATEGORIES ? pendingPayments : undefined,
       { from: reportRange.from, to: reportRange.to }
     );
   };
