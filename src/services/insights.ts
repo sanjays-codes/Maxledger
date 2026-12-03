@@ -218,3 +218,113 @@ export function forecastMonthEnd(rows: Row[], today: Date): MonthEndForecast {
     early: daysElapsed < FORECAST_MIN_DAYS
   };
 }
+
+/** Income rows only need a title on top of the usual fields, and it is optional. */
+type IncomeRow = Row & { title?: string };
+
+export interface IncomeSummary {
+  total: number;
+  /** Number of income entries. */
+  count: number;
+  /** total / count, rounded to the paisa. 0 when there is no income. */
+  average: number;
+  /** The single biggest income entry, or null when there is none. */
+  largest: { title: string; amount: number; date: string } | null;
+}
+
+export interface IncomeSource {
+  category: string;
+  total: number;
+  count: number;
+  /** Percent of all income, 0 to 100. */
+  share: number;
+}
+
+/** Totals for the income rows in `rows`. Expense rows are ignored. */
+export function incomeSummary(rows: IncomeRow[]): IncomeSummary {
+  const incomeRows = rows.filter(item => item.type === "income");
+  const total = sumMoney(incomeRows.map(item => item.amount));
+
+  let largest: IncomeSummary["largest"] = null;
+
+  incomeRows.forEach(item => {
+    if (largest === null || item.amount > largest.amount) {
+      largest = { title: item.title ?? item.category, amount: item.amount, date: item.date };
+    }
+  });
+
+  return {
+    total,
+    count: incomeRows.length,
+    average: incomeRows.length === 0 ? 0 : round2(total / incomeRows.length),
+    largest
+  };
+}
+
+/** Where income came from, biggest source first. Ties sort by name. */
+export function incomeBySource(rows: Row[]): IncomeSource[] {
+  const grouped = new Map<string, { total: number; count: number }>();
+
+  rows
+    .filter(item => item.type === "income")
+    .forEach(item => {
+      const entry = grouped.get(item.category) ?? { total: 0, count: 0 };
+
+      grouped.set(item.category, {
+        total: addMoney(entry.total, item.amount),
+        count: entry.count + 1
+      });
+    });
+
+  const all = sumMoney([...grouped.values()].map(entry => entry.total));
+
+  return [...grouped.entries()]
+    .map(([category, entry]) => ({
+      category,
+      total: entry.total,
+      count: entry.count,
+      share: all > 0 ? (entry.total / all) * 100 : 0
+    }))
+    .sort((a, b) => b.total - a.total || a.category.localeCompare(b.category));
+}
+
+/**
+ * Income categories that moved against the month before, biggest move first
+ * (rises and falls together). A category with no income last month counts as
+ * new (percent is null); one with none this month shows as a full drop.
+ */
+export function incomeCategoryChanges(
+  rows: Row[],
+  month: string,
+  limit = 3,
+  throughDay?: number
+): CategoryIncrease[] {
+  const totalsOf = (monthRows: Row[]) =>
+    new Map(incomeBySource(monthRows).map(item => [item.category, item.total]));
+
+  const now = totalsOf(inMonth(rows, month, throughDay));
+  const before = totalsOf(inMonth(rows, previousMonthKey(month), throughDay));
+
+  return [...new Set([...now.keys(), ...before.keys()])]
+    .map(category => ({
+      category,
+      ...makeChange(now.get(category) ?? 0, before.get(category) ?? 0)
+    }))
+    .filter(item => item.change !== 0)
+    .sort(
+      (a, b) =>
+        Math.abs(b.change) - Math.abs(a.change) || a.category.localeCompare(b.category)
+    )
+    .slice(0, limit);
+}
+
+/** The trend point with the most income, or null when no month has any. */
+export function bestIncomeMonth(points: TrendPoint[]): TrendPoint | null {
+  let best: TrendPoint | null = null;
+
+  points.forEach(point => {
+    if (point.income > 0 && (best === null || point.income > best.income)) best = point;
+  });
+
+  return best;
+}
