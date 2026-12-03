@@ -32,10 +32,16 @@ import {
   categoryIncreases,
   forecastMonthEnd,
   monthKeyOf,
+  monthlyTrend,
   monthOverMonth,
+  monthsBetween,
   previousMonthKey,
-  type Change
+  type Change,
+  type TrendPoint
 } from "../services/insights";
+import { addMoney } from "../services/money";
+import { computePeriodRange } from "../services/periodRange";
+import { calculateTotals } from "../services/totals";
 
 interface Props {
   transactions: Transaction[];
@@ -199,19 +205,12 @@ export default function Analytics({
     endDate
   ]);
 
-  const totalIncome = filteredTransactions
-    .filter(item => item.type === "income")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  const totalExpenses = filteredTransactions
-    .filter(item => item.type === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
-
-  const savings = totalIncome - totalExpenses;
-
-  const savingsRate = totalIncome > 0
-    ? (savings / totalIncome) * 100
-    : 0;
+  const {
+    income: totalIncome,
+    expenses: totalExpenses,
+    savings,
+    savingsRate
+  } = useMemo(() => calculateTotals(filteredTransactions), [filteredTransactions]);
 
   const categoryData = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -219,8 +218,7 @@ export default function Analytics({
     filteredTransactions
       .filter(item => item.type === "expense")
       .forEach(item => {
-        totals[item.category] =
-          (totals[item.category] || 0) + item.amount;
+        totals[item.category] = addMoney(totals[item.category] || 0, item.amount);
       });
 
     return Object.entries(totals)
@@ -228,55 +226,39 @@ export default function Analytics({
       .sort((a, b) => b.value - a.value);
   }, [filteredTransactions]);
 
+  // The chart follows the period you picked: six months ending at the chosen
+  // month, the twelve months of the chosen year, or the months a custom range
+  // touches (latest 12). It never drifts to "today".
   const trendData = useMemo(() => {
-    if (mode === "yearly") {
-      return Array.from({ length: 12 }, (_, index) => {
-        const date = new Date(Number(selectedYear), index, 1);
-        const key = monthKey(date);
+    const labelFor = (month: string, withYear: boolean) => {
+      const [year, mon] = month.split("-").map(Number);
 
-        const monthTransactions = transactions.filter(
-          item => item.date.slice(0, 7) === key
-        );
-
-        return {
-          month: date.toLocaleDateString("en-IN", {
-            month: "short"
-          }),
-          income: monthTransactions
-            .filter(item => item.type === "income")
-            .reduce((sum, item) => sum + item.amount, 0),
-          expenses: monthTransactions
-            .filter(item => item.type === "expense")
-            .reduce((sum, item) => sum + item.amount, 0)
-        };
+      return new Date(year, mon - 1, 1).toLocaleDateString("en-IN", {
+        month: "short",
+        ...(withYear ? { year: "2-digit" as const } : {})
       });
+    };
+
+    let points: TrendPoint[];
+
+    if (mode === "yearly") {
+      points = monthlyTrend(transactions, `${selectedYear}-12`, 12);
+    } else if (mode === "custom") {
+      const months = monthsBetween(startDate, endDate, 12);
+
+      points = months.length
+        ? monthlyTrend(transactions, months[months.length - 1], months.length)
+        : [];
+    } else {
+      points = monthlyTrend(transactions, selectedMonth, 6);
     }
 
-    return Array.from({ length: 6 }, (_, index) => {
-      const date = new Date();
-      date.setDate(1);
-      date.setMonth(date.getMonth() - (5 - index));
-
-      const key = monthKey(date);
-
-      const monthTransactions = transactions.filter(
-        item => item.date.slice(0, 7) === key
-      );
-
-      return {
-        month: date.toLocaleDateString("en-IN", {
-          month: "short",
-          year: "2-digit"
-        }),
-        income: monthTransactions
-          .filter(item => item.type === "income")
-          .reduce((sum, item) => sum + item.amount, 0),
-        expenses: monthTransactions
-          .filter(item => item.type === "expense")
-          .reduce((sum, item) => sum + item.amount, 0)
-      };
-    });
-  }, [transactions, mode, selectedYear]);
+    return points.map(point => ({
+      month: labelFor(point.month, mode !== "yearly"),
+      income: point.income,
+      expenses: point.expenses
+    }));
+  }, [transactions, mode, selectedYear, selectedMonth, startDate, endDate]);
 
   const periodLabel = useMemo(() => {
     if (mode === "monthly") {
@@ -302,42 +284,27 @@ export default function Analytics({
     mode === "custom" &&
     (!startDate || !endDate || startDate > endDate);
 
-  const yearlyIncome = useMemo(
-    () =>
-      transactions
-        .filter(
-          item =>
-            item.type === "income" &&
-            item.date.startsWith(selectedYear)
-        )
-        .reduce((sum, item) => sum + item.amount, 0),
-    [transactions, selectedYear]
-  );
-
-  const yearlyExpenses = useMemo(
-    () =>
-      transactions
-        .filter(
-          item =>
-            item.type === "expense" &&
-            item.date.startsWith(selectedYear)
-        )
-        .reduce((sum, item) => sum + item.amount, 0),
-    [transactions, selectedYear]
-  );
-
   const insights = useMemo(() => {
     if (mode !== "monthly") return null;
 
-    const change = monthOverMonth(transactions, selectedMonth);
+    const now = new Date();
+    const isRunning = selectedMonth === monthKeyOf(now);
+
+    // A month that is still running is compared with the same days of the
+    // month before, not with all of it.
+    const throughDay = isRunning ? now.getDate() : undefined;
+    const change = monthOverMonth(transactions, selectedMonth, throughDay);
     if (!change.hasData) return null;
 
-    const now = new Date();
+    const previousName = monthName(previousMonthKey(selectedMonth));
 
     return {
-      previousLabel: monthName(previousMonthKey(selectedMonth)),
+      previousLabel:
+        throughDay === undefined
+          ? previousName
+          : `${previousName}, same days (1–${throughDay})`,
       change,
-      increases: categoryIncreases(transactions, selectedMonth),
+      increases: categoryIncreases(transactions, selectedMonth, 3, throughDay),
       forecast:
         selectedMonth === monthKeyOf(now)
           ? forecastMonthEnd(transactions, now)
@@ -374,12 +341,26 @@ export default function Analytics({
 
   const canExport = !invalidRange && exportRows.length > 0;
 
+  // The report's pending section covers the same dates as its transactions.
+  const reportRange = useMemo(
+    () =>
+      computePeriodRange(mode, {
+        day: "",
+        month: selectedMonth,
+        year: selectedYear,
+        from: startDate,
+        to: endDate
+      }),
+    [mode, selectedMonth, selectedYear, startDate, endDate]
+  );
+
   const exportPDF = () => {
     printPeriodFinancialReport(
       exportRows,
       exportLabel,
       // Pending payments have no category, so only add them to the full report.
-      activeCategory === ALL_CATEGORIES ? pendingPayments : []
+      activeCategory === ALL_CATEGORIES ? pendingPayments : [],
+      { from: reportRange.from, to: reportRange.to }
     );
   };
 
@@ -610,9 +591,13 @@ export default function Analytics({
             </div>
 
             <p className="an-rate-text">
-              {totalIncome > 0
-                ? `Saving ${savingsRate.toFixed(1)}% of income`
-                : "No income in this period"}
+              {totalIncome <= 0
+                ? totalExpenses > 0
+                  ? "No income in this period"
+                  : "No activity in this period"
+                : savingsRate >= 0
+                  ? `Saving ${savingsRate.toFixed(1)}% of income`
+                  : `Spent ${(100 - savingsRate).toFixed(1)}% of income`}
             </p>
 
             <div className="an-flows">
@@ -720,17 +705,17 @@ export default function Analytics({
               <div className="analytics-summary">
                 <article className="an-delta">
                   <span>Yearly income</span>
-                  <h3 className="income">{currency(yearlyIncome)}</h3>
+                  <h3 className="income">{currency(totalIncome)}</h3>
                 </article>
 
                 <article className="an-delta">
                   <span>Yearly expenses</span>
-                  <h3 className="expense">{currency(yearlyExpenses)}</h3>
+                  <h3 className="expense">{currency(totalExpenses)}</h3>
                 </article>
 
                 <article className="an-delta">
                   <span>Yearly net savings</span>
-                  <h3>{currency(yearlyIncome - yearlyExpenses)}</h3>
+                  <h3>{signedCurrency(savings)}</h3>
                 </article>
               </div>
             </section>
@@ -742,7 +727,9 @@ export default function Analytics({
               <p>
                 {mode === "yearly"
                   ? `Monthly trend · ${selectedYear}`
-                  : "Last 6 months"}
+                  : mode === "custom"
+                    ? "Months in your range"
+                    : `6 months to ${monthName(selectedMonth)}`}
               </p>
             </div>
 
