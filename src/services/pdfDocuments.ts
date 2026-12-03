@@ -36,7 +36,14 @@ import {
   remainingAmount,
   type PendingStatusKey,
 } from "./pendingMath";
-import { summarizePending } from "./pendingSummary";
+import {
+  pendingEmptyText,
+  pendingIntro,
+  pendingOutsideNote,
+  summarizePending,
+  type SummaryRange
+} from "./pendingSummary";
+import { localToday } from "./pendingMath";
 import { calculateTotals } from "./totals";
 
 export type PdfDocument = (writer: PdfWriter) => void;
@@ -73,6 +80,8 @@ export interface LedgerReportOptions {
   includeMonthly: boolean;
   /** When given, the report shows what is still waiting to be collected. */
   pendingPayments?: PendingPayment[];
+  /** When given, only pending payments with an event date in it are shown. */
+  pendingRange?: SummaryRange;
 }
 
 const PENDING_COLORS: Partial<Record<PendingStatusKey, string>> = {
@@ -82,14 +91,16 @@ const PENDING_COLORS: Partial<Record<PendingStatusKey, string>> = {
 
 export function drawLedgerReport(
   w: PdfWriter,
-  { subtitles, transactions, netLabel, includeMonthly, pendingPayments }: LedgerReportOptions
+  { subtitles, transactions, netLabel, includeMonthly, pendingPayments, pendingRange }: LedgerReportOptions
 ): void {
   const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
   const totals = calculateTotals(sorted);
 
   w.titleBlock(subtitles);
 
-  const pending = pendingPayments ? summarizePending(pendingPayments) : null;
+  const pending = pendingPayments
+    ? summarizePending(pendingPayments, localToday(), pendingRange)
+    : null;
 
   w.summaryCards(
     [
@@ -129,7 +140,7 @@ export function drawLedgerReport(
         month,
         { text: moneyFixed(v.income), color: w.colors.income },
         { text: moneyFixed(v.expenses), color: w.colors.expense },
-        moneyFixed(v.income - v.expenses),
+        moneyFixed(subMoney(v.income, v.expenses)),
       ]);
 
     if (rows.length === 0) w.paragraph("No monthly data available.");
@@ -149,18 +160,9 @@ export function drawLedgerReport(
     w.heading("Pending Payments");
 
     if (pending.open.length === 0) {
-      w.paragraph("Nothing is waiting to be collected.");
+      w.paragraph(pendingEmptyText(pending, Boolean(pendingRange)));
     } else {
-      w.paragraph(
-        `Status as of ${formatDate(today())} (not limited to the report period). ` +
-          `${pending.open.length} ${pending.open.length === 1 ? "payment" : "payments"} open, ` +
-          `${moneyFixed(pending.outstanding)} to collect` +
-          (pending.overdueCount > 0
-            ? `, ${pending.overdueCount} overdue (${moneyFixed(pending.overdueAmount)}).`
-            : "."),
-        w.colors.muted,
-        9
-      );
+      w.paragraph(pendingIntro(pending, Boolean(pendingRange)), w.colors.muted, 9);
 
       w.table(
         [
@@ -192,13 +194,17 @@ export function drawLedgerReport(
         { size: 8 }
       );
     }
+
+    if (pendingRange && pending.outsideCount > 0) {
+      w.paragraph(pendingOutsideNote(pending), w.colors.muted, 9);
+    }
   }
 
   w.heading("Spending by Category");
 
   const spent: Record<string, number> = {};
   for (const item of sorted) {
-    if (item.type === "expense") spent[item.category] = (spent[item.category] || 0) + item.amount;
+    if (item.type === "expense") spent[item.category] = addMoney(spent[item.category] || 0, item.amount);
   }
 
   const categoryRows = Object.entries(spent)
