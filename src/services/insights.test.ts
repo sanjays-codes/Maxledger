@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  bestIncomeMonth,
   categoryIncreases,
   dayKeyOf,
   forecastMonthEnd,
+  incomeBySource,
+  incomeCategoryChanges,
+  incomeSummary,
   monthlyTrend,
   monthOverMonth,
   monthsBetween,
@@ -247,5 +251,98 @@ describe("monthsBetween", () => {
 
   it("returns nothing for a missing date", () => {
     expect(monthsBetween("", "2026-12-31")).toEqual([]);
+  });
+});
+
+describe("incomeSummary", () => {
+  it("counts, averages and finds the largest income", () => {
+    const result = incomeSummary([
+      { ...income("2026-11-02", 1000), title: "Gig A" },
+      { ...income("2026-11-09", 3000), title: "Gig B" },
+      expense("2026-11-10", 500)
+    ]);
+
+    expect(result.total).toBe(4000);
+    expect(result.count).toBe(2);
+    expect(result.average).toBe(2000);
+    expect(result.largest).toEqual({ title: "Gig B", amount: 3000, date: "2026-11-09" });
+  });
+
+  it("is empty when there is no income", () => {
+    expect(incomeSummary([expense("2026-11-02", 50)])).toEqual({
+      total: 0,
+      count: 0,
+      average: 0,
+      largest: null
+    });
+  });
+
+  it("falls back to the category when a row has no title", () => {
+    expect(incomeSummary([income("2026-11-02", 10, "Tips")]).largest?.title).toBe("Tips");
+  });
+});
+
+describe("incomeBySource", () => {
+  it("groups income by category with shares, biggest first", () => {
+    const result = incomeBySource([
+      income("2026-11-01", 300, "Events"),
+      income("2026-11-02", 100, "Tips"),
+      income("2026-11-03", 100, "Events"),
+      expense("2026-11-04", 999, "Events")
+    ]);
+
+    expect(result.map(item => item.category)).toEqual(["Events", "Tips"]);
+    expect(result[0]).toMatchObject({ total: 400, count: 2, share: 80 });
+    expect(result[1]).toMatchObject({ total: 100, count: 1, share: 20 });
+  });
+
+  it("returns nothing without income", () => {
+    expect(incomeBySource([expense("2026-11-04", 5)])).toEqual([]);
+  });
+});
+
+describe("incomeCategoryChanges", () => {
+  const rows = [
+    income("2026-10-05", 1000, "Events"),
+    income("2026-10-06", 500, "Tips"),
+    income("2026-11-05", 1500, "Events"),
+    income("2026-11-06", 200, "Sales")
+  ];
+
+  it("lists rises, new sources and falls, biggest move first", () => {
+    const result = incomeCategoryChanges(rows, "2026-11");
+
+    expect(result.map(item => [item.category, item.change])).toEqual([
+      ["Events", 500],
+      ["Tips", -500],
+      ["Sales", 200]
+    ]);
+    expect(result[2].percent).toBeNull();
+  });
+
+  it("respects the limit", () => {
+    expect(incomeCategoryChanges(rows, "2026-11", 1)).toHaveLength(1);
+  });
+
+  it("cuts both months at the same day for a running month", () => {
+    const result = incomeCategoryChanges(rows, "2026-11", 3, 5);
+
+    expect(result.map(item => item.category)).toEqual(["Events"]);
+  });
+});
+
+describe("bestIncomeMonth", () => {
+  it("picks the month with the most income", () => {
+    const best = bestIncomeMonth([
+      { month: "2026-01", income: 10, expenses: 0 },
+      { month: "2026-02", income: 90, expenses: 0 },
+      { month: "2026-03", income: 40, expenses: 0 }
+    ]);
+
+    expect(best?.month).toBe("2026-02");
+  });
+
+  it("is null when no month has income", () => {
+    expect(bestIncomeMonth([{ month: "2026-01", income: 0, expenses: 5 }])).toBeNull();
   });
 });
