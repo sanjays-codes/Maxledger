@@ -1,5 +1,4 @@
 import type { AppData } from "../types";
-import { addMoney, subMoney } from "./money";
 import { escapeHtml, formatDate, formatDateTime12, moneyFixed as money } from "./format";
 import { PENDING_STATUS_LABELS, receivedTotal, remainingAmount } from "./pendingMath";
 import {
@@ -12,7 +11,8 @@ import {
 import { localToday } from "./pendingMath";
 import { savePdfDocument } from "./pdf";
 import { drawLedgerReport } from "./pdfDocuments";
-import { calculateTotals } from "./totals";
+import { buildLedgerModel, monthLabel, noteText, type CategoryRow, type TypeStats } from "./reportModel";
+import { auth } from "./supabase";
 import {
   footer,
   htmlDocument,
@@ -25,80 +25,38 @@ import { showToast } from "./toast";
 
 type Transactions = AppData["transactions"];
 
-function getCategoryRows(transactions: Transactions): string {
-  const categoryTotals: Record<string, number> = {};
+function analysisHtml(title: string, noun: string, stats: TypeStats, rows: CategoryRow[], tone: "income" | "expense"): string {
+  const highest = stats.highest
+    ? `<p class="subtitle">${escapeHtml(
+        `Highest ${noun === "expenses" ? "expense" : noun}: ${money(stats.highest.amount)} - ${stats.highest.title} (${stats.highest.category}, ${formatDate(stats.highest.date)})`
+      )}</p>`
+    : "";
 
-  transactions
-    .filter(item => item.type === "expense")
-    .forEach(item => {
-      categoryTotals[item.category] = addMoney(
-        categoryTotals[item.category] || 0,
-        item.amount
-      );
-    });
-
-  return Object.entries(categoryTotals)
-    .sort((a, b) => b[1] - a[1])
-    .map(([category, amount]) =>
-      row([escapeHtml(category), money(amount)])
-    )
-    .join("");
-}
-
-function getTransactionRows(transactions: Transactions): string {
-  return [...transactions]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .map(item =>
-      row(
-        [
-          escapeHtml(item.date),
-          escapeHtml(item.title),
-          escapeHtml(item.category),
-          item.type === "income" ? "Income" : "Expense",
-          escapeHtml(item.eventAttendedDate || "—"),
-          escapeHtml(item.paymentDate || "—"),
-          money(item.amount)
-        ],
-        ["", "", "", "", "", "", item.type]
-      )
-    )
-    .join("");
-}
-
-function getMonthlyRows(transactions: Transactions): string {
-  const monthlyTotals: Record<string, { income: number; expenses: number }> = {};
-
-  transactions.forEach(item => {
-    const month = item.date.slice(0, 7);
-
-    if (!monthlyTotals[month]) {
-      monthlyTotals[month] = { income: 0, expenses: 0 };
-    }
-
-    if (item.type === "income") {
-      monthlyTotals[month].income = addMoney(monthlyTotals[month].income, item.amount);
-    } else {
-      monthlyTotals[month].expenses = addMoney(
-        monthlyTotals[month].expenses,
-        item.amount
-      );
-    }
-  });
-
-  return Object.entries(monthlyTotals)
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([month, values]) =>
-      row(
-        [
-          escapeHtml(month),
-          money(values.income),
-          money(values.expenses),
-          money(subMoney(values.income, values.expenses))
-        ],
-        ["", "income", "expense", ""]
-      )
-    )
-    .join("");
+  return `
+    <h2>${title}</h2>
+    ${summaryCards(
+      [
+        { label: `Total ${noun}`, value: money(stats.total), tone },
+        { label: "Entries", value: String(stats.count) },
+        { label: `Average ${noun}`, value: money(stats.average) }
+      ],
+      3
+    )}
+    ${highest}
+    ${tableOrEmpty(
+      {
+        headers: ["Category", "Entries", "Amount", "Share"],
+        rows: rows
+          .map(item =>
+            row(
+              [escapeHtml(item.category), String(item.count), money(item.total), `${item.share.toFixed(1)}%`],
+              ["", "", tone, ""]
+            )
+          )
+          .join("")
+      },
+      ""
+    )}`;
 }
 
 interface ReportOptions {
@@ -121,14 +79,10 @@ export function buildReportHtml({
   title,
   subtitles,
   transactions,
-  netLabel,
   includeMonthly
 }: ReportOptions): string {
-  const sorted = [...transactions].sort(
-    (a, b) => b.date.localeCompare(a.date)
-  );
-
-  const totals = calculateTotals(sorted);
+  const model = buildLedgerModel(transactions);
+  const sorted = model.transactions;
   const pending = pendingPayments
     ? summarizePending(pendingPayments, localToday(), pendingRange)
     : null;
@@ -175,7 +129,15 @@ export function buildReportHtml({
       ${tableOrEmpty(
         {
           headers: ["Month", "Income", "Expenses", "Net"],
-          rows: getMonthlyRows(sorted)
+          rows: [...model.months]
+            .reverse()
+            .map(m =>
+              row(
+                [escapeHtml(monthLabel(m.month)), money(m.income), money(m.expenses), money(m.net)],
+                ["", "income", "expense", m.net < 0 ? "expense" : "income"]
+              )
+            )
+            .join("")
         },
         "No monthly data available."
       )}`
@@ -187,10 +149,13 @@ export function buildReportHtml({
 
       ${summaryCards(
         [
-          { label: "Total income", value: money(totals.income), tone: "income" },
-          { label: "Total expenses", value: money(totals.expenses), tone: "expense" },
-          { label: netLabel, value: money(totals.savings) },
-          { label: "Savings rate", value: `${totals.savingsRate.toFixed(1)}%` },
+          { label: "Total income", value: money(model.income.total), tone: "income" },
+          { label: "Total expenses", value: money(model.expense.total), tone: "expense" },
+          { label: "Net cash flow", value: money(model.net), tone: model.net < 0 ? "expense" : "income" },
+          { label: "Transactions", value: String(model.count) },
+          { label: "Average transaction", value: money(model.average) },
+          { label: "Highest transaction", value: money(model.highest ? Math.abs(model.highest.amount) : 0) },
+          { label: "Savings rate", value: `${model.savingsRate.toFixed(1)}%` },
           ...(pending
             ? [
                 { label: "Pending to collect", value: money(pending.outstanding) },
@@ -202,30 +167,36 @@ export function buildReportHtml({
               ]
             : [])
         ],
-        2
+        3
       )}
+      <p class="subtitle">Figures cover actual recorded income and expenses in this period only. Pending payments are expected money and are not counted as income. MaxLedger does not track an opening or closing balance, so none is shown.</p>
+
+      ${model.income.count > 0 ? analysisHtml("Income Analysis", "income", model.income, model.incomeCategories, "income") : ""}
+      ${model.expense.count > 0 ? analysisHtml("Expense Analysis", "expenses", model.expense, model.expenseCategories, "expense") : ""}
 
       ${monthly}
 
       ${pendingSection}
 
-      <h2>Spending by Category</h2>
+      <h2>Transaction Details</h2>
       ${tableOrEmpty(
         {
-          headers: ["Category", "Total spent"],
-          rows: getCategoryRows(sorted)
-        },
-        "No expenses recorded."
-      )}
-
-      <h2>Transaction History</h2>
-      ${tableOrEmpty(
-        {
-          headers: [
-            "Date", "Title", "Category", "Type",
-            "Event date", "Paid on", "Amount"
-          ],
-          rows: getTransactionRows(sorted)
+          headers: ["Date", "Description", "Category", "Type", "Amount", "Notes"],
+          rows: sorted
+            .map(item =>
+              row(
+                [
+                  escapeHtml(formatDate(item.date)),
+                  escapeHtml(item.title),
+                  escapeHtml(item.category),
+                  item.type === "income" ? "Income" : "Expense",
+                  money(item.amount),
+                  escapeHtml(noteText(item, formatDate) || "—").replace(/\n/g, "<br>")
+                ],
+                ["", "", "", "", item.type, ""]
+              )
+            )
+            .join("")
         },
         "No transactions recorded."
       )}
@@ -247,19 +218,24 @@ async function saveReport(options: ReportOptions): Promise<void> {
       .replace(/[^a-zA-Z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "");
 
+    const preparedFor = auth.currentUser?.displayName?.trim();
+    const subtitles = preparedFor
+      ? [...options.subtitles, `Prepared for ${preparedFor}`]
+      : options.subtitles;
+
     await savePdfDocument(
       `${safe || "MaxLedger-Report"}-${stamp}.pdf`,
       "ledger",
       writer =>
         drawLedgerReport(writer, {
-          subtitles: options.subtitles,
+          subtitles,
           transactions: options.transactions,
           netLabel: options.netLabel,
           includeMonthly: options.includeMonthly,
           pendingPayments: options.pendingPayments,
           pendingRange: options.pendingRange
         }),
-      () => buildReportHtml(options)
+      () => buildReportHtml({ ...options, subtitles })
     );
   } catch (error) {
     console.error("PDF export failed:", error);
