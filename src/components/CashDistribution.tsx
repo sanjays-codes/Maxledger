@@ -132,7 +132,7 @@ export default function CashDistribution({
   const [exportYear, setExportYear] = useState(today().slice(0, 4));
   const [exportFrom, setExportFrom] = useState(`${today().slice(0, 7)}-01`);
   const [exportTo, setExportTo] = useState(today());
-  const [exportCategory, setExportCategory] = useState("");
+  const [exportCategories, setExportCategories] = useState<string[]>([]);
   const [exportMemberId, setExportMemberId] = useState("");
 
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -334,7 +334,8 @@ export default function CashDistribution({
         distributions,
         {
           mode: exportMode,
-          category: exportCategory,
+          category: "",
+          categories: exportCategories,
           memberId: exportMemberId,
           memberName: exportMemberOptions.find(
             (person) => person.id === exportMemberId
@@ -347,7 +348,7 @@ export default function CashDistribution({
       exportMode,
       exportPeriodChoice,
       exportPeriodRange,
-      exportCategory,
+      exportCategories,
       exportMemberId,
       exportMemberOptions,
     ]
@@ -357,7 +358,7 @@ export default function CashDistribution({
     exportPeriodChoice !== "all" && exportPeriodRange.invalid;
 
   const exportNeedsChoice =
-    (exportMode === "category" && !exportCategory) ||
+    (exportMode === "category" && exportCategories.length === 0) ||
     (exportMode === "member" && !exportMemberId) ||
     exportPeriodInvalid;
 
@@ -367,7 +368,7 @@ export default function CashDistribution({
         exportPeriodInvalid
           ? `Choose a valid ${exportPeriodChoice === "custom" ? "date range" : "period"} to export.`
           : exportMode === "category"
-            ? "Pick a category to export."
+            ? "Pick at least one category to export."
             : "Pick a team member to export."
       );
       return;
@@ -2287,21 +2288,36 @@ export default function CashDistribution({
           </div>
 
           {exportMode === "category" && (
-            <div className="cash-field">
-              <label htmlFor="cash-export-category">Category</label>
-              <select id="cash-export-category"
-                className="cash-input"
-                value={exportCategory}
-                onChange={(e) => setExportCategory(e.target.value)}
+            <div className="cash-field cash-export-categories">
+              <span id="cash-export-category-label">
+                Categories (pick one or more)
+              </span>
+              <div
+                className="chip-row chip-row-wrap"
+                role="group"
+                aria-labelledby="cash-export-category-label"
               >
-                <option value="">Select category</option>
-                {categoryChoices.map((name) => (
-                  <option key={name} value={name}>
-                    {categoryLabel(name)}
-                  </option>
-                ))}
-                <option value={NO_CATEGORY}>No category</option>
-              </select>
+                {[...categoryChoices, NO_CATEGORY].map((name) => {
+                  const selected = exportCategories.includes(name);
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      className={`filter-chip${selected ? " filter-chip-active" : ""}`}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setExportCategories((current) =>
+                          current.includes(name)
+                            ? current.filter((item) => item !== name)
+                            : [...current, name]
+                        )
+                      }
+                    >
+                      {name === NO_CATEGORY ? "No category" : categoryLabel(name)}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
