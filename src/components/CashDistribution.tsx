@@ -142,7 +142,7 @@ export default function CashDistribution({
     useState<string | null>(null);
   const [categoryEditName, setCategoryEditName] = useState("");
   const [categoryEditEmoji, setCategoryEditEmoji] = useState("");
-  const [eventSort, setEventSort] = useState("newest");
+  const [eventSort, setEventSort] = useState("pendingFirst");
 
   const [paymentEventId, setPaymentEventId] = useState<string | null>(null);
   const [paymentMemberId, setPaymentMemberId] = useState<string | null>(null);
@@ -437,6 +437,16 @@ export default function CashDistribution({
     const items = [...filteredEvents];
 
     switch (eventSort) {
+      case "pendingFirst":
+        return items.sort((a, b) => {
+          const aOpen = eventPending(a) > 0.009 ? 1 : 0;
+          const bOpen = eventPending(b) > 0.009 ? 1 : 0;
+          if (aOpen !== bOpen) return bOpen - aOpen;
+          return (b.eventAttendedDate || "").localeCompare(
+            a.eventAttendedDate || ""
+          );
+        });
+
       case "oldest":
         return items.sort((a, b) =>
           (a.eventAttendedDate || "").localeCompare(
@@ -716,6 +726,15 @@ export default function CashDistribution({
     setFormOpen(true);
   }
 
+  // In Custom Amount mode the total is always the sum of the member amounts,
+  // so adding or changing a person never causes a mismatch.
+  const customTotal = useMemo(
+    () => Math.round(
+      selected.reduce((sum, id) => sum + (Number(amounts[id]) || 0), 0) * 100
+    ) / 100,
+    [selected, amounts]
+  );
+
   function saveEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -773,18 +792,6 @@ export default function CashDistribution({
         allocationAmounts[id] = value;
       }
 
-      const allocatedTotal = Object.values(allocationAmounts)
-        .reduce((sum, value) => sum + value, 0);
-
-      if (
-        total.trim() &&
-        Math.abs(allocatedTotal - totalValue) > 0.01
-      ) {
-        showToast(
-          `The allocations add up to ${money(allocatedTotal)}, not ${money(totalValue)}.`
-        );
-        return;
-      }
     }
 
     const existing = editingId
@@ -1792,14 +1799,15 @@ export default function CashDistribution({
                 <label>
                   {split === "equal"
                     ? "Total Amount (₹)"
-                    : "Optional Total (₹)"}
+                    : "Total (auto, ₹)"}
                 </label>
                 <input aria-label="Total amount to split"
                   type="number"
                   min="0"
                   step="0.01"
-                  value={total}
+                  value={split === "equal" ? total : String(customTotal)}
                   onChange={(e) => setTotal(e.target.value)}
+                  readOnly={split !== "equal"}
                   required={split === "equal"}
                 />
               </div>
@@ -1956,6 +1964,7 @@ export default function CashDistribution({
             value={eventSort}
             onChange={(e) => setEventSort(e.target.value)}
             >
+            <option value="pendingFirst">Pending first</option>
             <option value="newest">Newest events</option>
             <option value="oldest">Oldest events</option>
             <option value="pending">Highest pending amount</option>
