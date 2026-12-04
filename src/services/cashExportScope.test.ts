@@ -50,6 +50,26 @@ describe("scopeEvents", () => {
     expect(result.label).toBe("Category - Wedding");
   });
 
+  it("combines several categories", () => {
+    const result = scopeEvents(events, {
+      mode: "category",
+      category: "",
+      categories: ["Wedding", "Party", NO_CATEGORY],
+      memberId: ""
+    });
+    expect(result.events.map(item => item.id)).toEqual(["1", "2", "3", "4"]);
+    expect(result.label).toBe("3 categories");
+
+    const two = scopeEvents(events, {
+      mode: "category",
+      category: "",
+      categories: ["Wedding", "Party"],
+      memberId: ""
+    });
+    expect(two.events.map(item => item.id)).toEqual(["1", "2", "3"]);
+    expect(two.label).toBe("Categories - Wedding, Party");
+  });
+
   it("filters events without a category", () => {
     const result = scopeEvents(events, {
       mode: "category",
