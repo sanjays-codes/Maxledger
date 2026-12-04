@@ -1,0 +1,16 @@
+# Extends the default gitleaks rules.
+# These files hold CLIENT keys that are public by design (they ship inside the
+# app). Access is controlled by Supabase row-level security, Firestore rules and
+# key restrictions in Google Cloud, not by hiding the key.
+# Do NOT add private keys, keystores or passwords here.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public client keys (reviewed)"
+paths = [
+  '''src/services/supabaseConfig\.ts''',
+  '''src/services/legacyFirebase\.ts''',
+  '''google-services\.json''',
+  '''\.github/workflows/supabase-keepalive\.yml''',
+]
