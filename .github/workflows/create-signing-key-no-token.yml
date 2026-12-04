@@ -3,7 +3,7 @@ name: Create permanent signing key (no token)
 # Use this ONLY if your repository is PRIVATE and you cannot make the ADMIN_PAT
 # token. It makes the key and shows it as text in the run summary. You copy that
 # text into the repository secret ANDROID_DEBUG_KEYSTORE_BASE64 yourself, then
-# DELETE this run so the text disappears. See SIGNING-SETUP.md.
+# DELETE this run so the text disappears. See the "Android signing" section of README.md.
 on:
   workflow_dispatch:
 
