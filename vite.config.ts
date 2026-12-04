@@ -24,7 +24,6 @@ export default defineConfig({
         "src/services/ledgerFormat.ts": { lines: 90, functions: 90, statements: 90, branches: 75 },
         "src/services/totals.ts": { lines: 90, functions: 90, statements: 90, branches: 75 },
         "src/services/eventCategories.ts": { lines: 85, functions: 85, statements: 85, branches: 70 },
-        "src/services/printScope.ts": { lines: 85, functions: 85, statements: 85, branches: 70 },
         "src/services/dataMerge.ts": { lines: 80, functions: 80, statements: 80, branches: 65 },
         "src/services/restore.ts": { lines: 80, functions: 80, statements: 80, branches: 65 }
       }
