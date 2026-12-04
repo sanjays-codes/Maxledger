@@ -53,7 +53,7 @@ Targets are set per file in `vite.config.ts` and checked by CI on every push.
 | ---------------------------------------------------------- | ----- | -------- |
 | `money.ts` (exact money maths)                             | 95%   | 85%      |
 | `ledgerFormat.ts`, `totals.ts` (saved format, totals)      | 90%   | 75%      |
-| `eventCategories.ts`, `printScope.ts` (cash distribution)  | 85%   | 70%      |
+| `eventCategories.ts` (cash distribution)                  | 85%   | 70%      |
 | `dataMerge.ts`, `restore.ts` (sync merge, backup restore)  | 80%   | 65%      |
 
 Code that handles money, saved data or backups is held to the highest bar,
@@ -98,3 +98,18 @@ src/
   styles/            CSS
   types.ts           data types
 ```
+
+## Android signing
+
+Release APKs are signed with one permanent key so updates install over older
+builds. The key is stored as the repository secret `ANDROID_DEBUG_KEYSTORE_BASE64`.
+
+1. Make the repository private, then run **Create permanent signing key (no token)**
+   once from the Actions tab.
+2. Copy the key text from the run summary into the secret above.
+3. Add the printed SHA-1 in Firebase, under your Android app's fingerprints.
+4. Delete that workflow run so the key text disappears.
+5. Run **Build MaxLedger Android Release APK** whenever you want a new APK.
+
+This key is an Android debug-style key. It suits sideloading. Before any Play Store
+release, create a separate upload key and keep it out of the repository.
