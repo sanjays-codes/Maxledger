@@ -113,7 +113,8 @@ export default function PendingPayments({
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
-  const [filter, setFilter] = useState("all");
+  // Starts on payments that are still owed (pending, partly paid or overdue).
+  const [filter, setFilter] = useState("current");
   const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<RangePreset>("all");
   const receiveLock = useRef(false);
@@ -402,6 +403,7 @@ export default function PendingPayments({
   );
 
   const statusOrder = [
+    "current",
     "all",
     "pending",
     "partially_paid",
@@ -411,6 +413,7 @@ export default function PendingPayments({
   ] as const;
 
   const statusLabels: Record<(typeof statusOrder)[number], string> = {
+    current: "Pending now",
     all: "All",
     pending: "Pending",
     partially_paid: "Partially paid",
@@ -419,18 +422,34 @@ export default function PendingPayments({
     cancelled: "Cancelled"
   };
 
+  // "current" means still owed: pending, partly paid or overdue.
+  const matchesStatus = (payment: PendingPayment, id: string) => {
+    if (id === "all") return true;
+    const status = getStatus(payment);
+    if (id === "current") return status !== "paid" && status !== "cancelled";
+    return status === id;
+  };
+
   const statusChips = statusOrder.map(id => ({
     id,
     label: statusLabels[id],
     count:
       id === "all"
         ? baseList.length
-        : baseList.filter(payment => getStatus(payment) === id).length
+        : baseList.filter(payment => matchesStatus(payment, id)).length
   }));
 
-  const filteredPayments = baseList.filter(
-    payment => filter === "all" || getStatus(payment) === filter
-  );
+  // Soonest expected receiving date first. Payments with no date go last.
+  const filteredPayments = baseList
+    .filter(payment => matchesStatus(payment, filter))
+    .sort((a, b) => {
+      if (a.expectedDate !== b.expectedDate) {
+        if (!a.expectedDate) return 1;
+        if (!b.expectedDate) return -1;
+        return a.expectedDate.localeCompare(b.expectedDate);
+      }
+      return a.createdAt - b.createdAt;
+    });
 
   // Describes what is on screen so the PDF header says what it contains.
   const exportLabel = [
@@ -628,6 +647,14 @@ export default function PendingPayments({
               hint="Add a payment to track money owed to you."
               actionLabel="Add payment"
               onAction={openAddForm}
+            />
+          ) : filter === "current" && !query && datePreset === "all" ? (
+            <EmptyState
+              icon={<CheckCircle />}
+              title="Nothing pending right now"
+              hint="Every payment has been received or cancelled."
+              actionLabel="Show all payments"
+              onAction={() => setFilter("all")}
             />
           ) : (
             <EmptyState
