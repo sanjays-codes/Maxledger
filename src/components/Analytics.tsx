@@ -151,8 +151,6 @@ const monthKey = (date: Date) =>
 
 const currentDate = new Date();
 
-const ALL_CATEGORIES = "__all__";
-
 export default function Analytics({
   transactions,
   pendingPayments,
@@ -160,7 +158,8 @@ export default function Analytics({
 }: Props) {
   const [mode, setMode] = useState<ReportMode>("monthly");
 
-  const [exportCategory, setExportCategory] = useState(ALL_CATEGORIES);
+  // Chosen export categories. An empty list means every category.
+  const [exportSelected, setExportSelected] = useState<string[]>([]);
 
   const [selectedMonth, setSelectedMonth] = useState(
     monthKey(currentDate)
@@ -388,23 +387,38 @@ export default function Analytics({
     [filteredTransactions]
   );
 
-  // A category that is not in the new period falls back to "all".
-  const activeCategory = exportCategories.includes(exportCategory)
-    ? exportCategory
-    : ALL_CATEGORIES;
+  // Chosen categories that exist in the current period. If none are left
+  // (for example after changing the period), the export covers all categories.
+  const activeCategories = useMemo(
+    () => exportSelected.filter(name => exportCategories.includes(name)),
+    [exportSelected, exportCategories]
+  );
+  const allCategories = activeCategories.length === 0;
 
   const exportRows = useMemo(
     () =>
-      activeCategory === ALL_CATEGORIES
+      allCategories
         ? filteredTransactions
-        : filteredTransactions.filter(item => item.category === activeCategory),
-    [filteredTransactions, activeCategory]
+        : filteredTransactions.filter(item =>
+            activeCategories.includes(item.category)
+          ),
+    [filteredTransactions, activeCategories, allCategories]
   );
 
-  const exportLabel =
-    activeCategory === ALL_CATEGORIES
-      ? periodLabel
-      : `${periodLabel} - ${activeCategory}`;
+  const exportLabel = allCategories
+    ? periodLabel
+    : `${periodLabel} - ${
+        activeCategories.length <= 2
+          ? activeCategories.join(", ")
+          : `${activeCategories.length} categories`
+      }`;
+
+  const toggleExportCategory = (name: string) =>
+    setExportSelected(current =>
+      current.includes(name)
+        ? current.filter(item => item !== name)
+        : [...current, name]
+    );
 
   const canExport = !invalidRange && exportRows.length > 0;
 
@@ -426,7 +440,7 @@ export default function Analytics({
       exportRows,
       exportLabel,
       // Pending payments have no category, so only add them to the full report.
-      activeCategory === ALL_CATEGORIES ? pendingPayments : undefined,
+      allCategories ? pendingPayments : undefined,
       { from: reportRange.from, to: reportRange.to }
     );
   };
@@ -571,21 +585,45 @@ export default function Analytics({
           </summary>
 
         <div className="analytics-export">
-          <label className="analytics-date-control">
-            Category
-            <select
-              value={activeCategory}
-              onChange={event => setExportCategory(event.target.value)}
-              disabled={invalidRange}
-            >
-              <option value={ALL_CATEGORIES}>All categories</option>
-              {exportCategories.map(name => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div
+            className="analytics-export-categories"
+            role="group"
+            aria-label="Categories to export"
+          >
+            <span className="analytics-export-categories-title">
+              Categories
+            </span>
+            <div className="chip-row chip-row-wrap">
+              <button
+                type="button"
+                className={`filter-chip${
+                  allCategories ? " filter-chip-active" : ""
+                }`}
+                aria-pressed={allCategories}
+                onClick={() => setExportSelected([])}
+                disabled={invalidRange}
+              >
+                All categories
+              </button>
+              {exportCategories.map(name => {
+                const selected = activeCategories.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`filter-chip${
+                      selected ? " filter-chip-active" : ""
+                    }`}
+                    aria-pressed={selected}
+                    onClick={() => toggleExportCategory(name)}
+                    disabled={invalidRange}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <p className="analytics-export-count" aria-live="polite">
             {invalidRange
