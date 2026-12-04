@@ -8,6 +8,8 @@ export interface ExportScope {
   mode: ExportScopeMode;
   /** Category name, or NO_CATEGORY for events without one. Used when mode is "category". */
   category: string;
+  /** Several categories (or NO_CATEGORY). When set and not empty it replaces `category`. */
+  categories?: string[];
   /** Team member id. Used when mode is "member". */
   memberId: string;
   /** Used for the label when the member is no longer in the team list. */
@@ -30,13 +32,28 @@ export function scopeEvents(
   scope: ExportScope
 ): ScopedExport {
   if (scope.mode === "category") {
-    const name = scope.category;
-    const picked = events.filter(event => matchesCategoryFilter(event, name));
+    const names = scope.categories?.length ? scope.categories : [scope.category];
+    const picked = events.filter(event =>
+      names.some(name => matchesCategoryFilter(event, name))
+    );
+    const show = (name: string) =>
+      name === NO_CATEGORY ? "No category" : name || "None";
+
+    if (names.length === 1) {
+      const name = names[0];
+      return {
+        events: picked,
+        label:
+          name === NO_CATEGORY ? "No category" : `Category - ${name || "None"}`
+      };
+    }
 
     return {
       events: picked,
       label:
-        name === NO_CATEGORY ? "No category" : `Category - ${name || "None"}`
+        names.length <= 2
+          ? `Categories - ${names.map(show).join(", ")}`
+          : `${names.length} categories`
     };
   }
 
