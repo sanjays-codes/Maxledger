@@ -281,3 +281,32 @@
 /* Reduced motion: set by Settings, or by the phone when never chosen. */
 :root[data-motion="reduced"] .analytics-page .an-rate span,
 :root[data-motion="reduced"] .analytics-page .an-cat-bar span { transition: none; }
+
+/* ---------- Export: multi-select category chips ---------- */
+.analytics-page .analytics-export-categories {
+  display: grid;
+  gap: 6px;
+}
+
+.analytics-page .analytics-export-categories-title {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.analytics-page .chip-row.chip-row-wrap {
+  flex-wrap: wrap;
+  max-height: 176px;
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.analytics-page .chip-row-wrap .filter-chip {
+  min-height: var(--tap-min);
+}
+
+.analytics-page .chip-row-wrap .filter-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
