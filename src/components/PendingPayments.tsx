@@ -28,6 +28,7 @@ import { isReducedMotion } from "../services/motionPref";
 import SuccessCheck from "./SuccessCheck";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
+import MoneyText from "./ui/MoneyText";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
 import {
   localToday,
@@ -66,6 +67,15 @@ const daysUntil = (iso: string): number => dayNumber(iso) - dayNumber(localToday
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** Which badge colour each payment status uses. The label always says the status too. */
+const STATUS_BADGE: Record<PendingStatusKey, string> = {
+  pending: "mx-badge--warn",
+  partially_paid: "mx-badge--info",
+  overdue: "mx-badge--bad",
+  paid: "mx-badge--ok",
+  cancelled: ""
+};
 
 /** The due line on a card: what it says and how urgent it looks. */
 function dueInfo(
@@ -476,12 +486,14 @@ export default function PendingPayments({
 
   return (
     <section className="pending-module pp">
-      <div className="pp-hero">
+      <div className="pp-hero mx-card mx-card--hero">
         <div className="pp-hero-top">
           <div>
             <span className="pp-eyebrow">Outstanding amount</span>
             <h2 className="pp-hero-amount" aria-label={money(outstanding)}>
-              <span aria-hidden="true">{money(shownOutstanding)}</span>
+              <span aria-hidden="true">
+                <MoneyText text={money(shownOutstanding)} className="mx-money--display" />
+              </span>
             </h2>
             <span
               className={`double-rule${entering ? " mx-grow-x" : ""}`}
@@ -489,24 +501,24 @@ export default function PendingPayments({
             />
           </div>
 
-          <button type="button" className="pp-add" onClick={openAddForm}>
+          <button type="button" className="pp-add mx-btn mx-btn--primary" onClick={openAddForm}>
             <Plus size={18} strokeWidth={1.5} /> Add
           </button>
         </div>
 
         <div className="pp-hero-stats">
-          <div className={`pp-stat${lateCount > 0 ? " pp-stat-alert" : ""}`}>
+          <div className={`pp-stat mx-card-inner${lateCount > 0 ? " pp-stat-alert" : ""}`}>
             <span>
               {lateCount > 0 && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
               Overdue
             </span>
-            <strong>{money(lateTotal)}</strong>
+            <strong><MoneyText text={money(lateTotal)} className="mx-money--fit" /></strong>
             <em>{lateCount === 0 ? "Nothing overdue" : plural(lateCount, "payment")}</em>
           </div>
 
-          <div className="pp-stat">
+          <div className="pp-stat mx-card-inner">
             <span>Collected</span>
-            <strong>{money(collectedTotal)}</strong>
+            <strong><MoneyText text={money(collectedTotal)} className="mx-money--fit" /></strong>
             <em>of {money(billedTotal)}</em>
           </div>
         </div>
@@ -682,7 +694,7 @@ export default function PendingPayments({
 
           return (
             <article
-              className={`pending-card pp-card pp-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
+              className={`pending-card pp-card mx-card pp-${status}${entering && index < 6 ? " mx-rise-in" : ""}`}
               key={payment.id}
             >
               <div className="pp-card-top">
@@ -711,7 +723,7 @@ export default function PendingPayments({
                     </p>
                   )}
                 </div>
-                <span className={`payment-status ${status}`}>
+                <span className={`payment-status mx-badge ${STATUS_BADGE[status]} ${status}`}>
                   {status === "paid" && <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />}
                   {status === "overdue" && <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />}
                   {statusLabels[status]}
@@ -743,15 +755,15 @@ export default function PendingPayments({
               <div className="pending-amounts pp-amounts">
                 <div>
                   <span>Expected</span>
-                  <strong>{money(payment.expectedAmount)}</strong>
+                  <strong><MoneyText text={money(payment.expectedAmount)} className="mx-money--fit" /></strong>
                 </div>
                 <div>
                   <span>Received</span>
-                  <strong>{money(received)}</strong>
+                  <strong><MoneyText text={money(received)} className="mx-money--fit" /></strong>
                 </div>
                 <div className="pp-amount-left">
                   <span>Remaining</span>
-                  <strong>{money(remaining(payment))}</strong>
+                  <strong><MoneyText text={money(remaining(payment))} className="mx-money--fit" /></strong>
                 </div>
               </div>
 
@@ -781,7 +793,7 @@ export default function PendingPayments({
                   {canReceive && (
                     <button
                       type="button"
-                      className="pp-primary"
+                      className="pp-primary mx-btn mx-btn--primary mx-btn--block"
                       onClick={() => openReceiveForm(payment.id)}
                     >
                       <CheckCircle size={18} strokeWidth={1.5} /> Record received
@@ -792,6 +804,7 @@ export default function PendingPayments({
                     {status !== "cancelled" && (
                       <button
                         type="button"
+                        className="mx-btn mx-btn--secondary mx-btn--sm"
                         aria-label={`Edit payment for ${payment.customerName}`}
                         onClick={() => openEditForm(payment.id)}
                       >
@@ -802,6 +815,7 @@ export default function PendingPayments({
                     {canReceive && (
                       <button
                         type="button"
+                        className="mx-btn mx-btn--secondary mx-btn--sm"
                         aria-label={`Cancel payment for ${payment.customerName}`}
                         onClick={() => cancelPayment(payment.id)}
                       >
@@ -811,7 +825,7 @@ export default function PendingPayments({
 
                     <button
                       type="button"
-                      className="pp-danger"
+                      className="pp-danger mx-btn mx-btn--danger mx-btn--sm"
                       aria-label={`Delete payment for ${payment.customerName}`}
                       onClick={() => deletePayment(payment.id)}
                     >
