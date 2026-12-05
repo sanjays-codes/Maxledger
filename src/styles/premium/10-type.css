@@ -1,0 +1,83 @@
+/*
+  Premium Phase 2: money numbers.
+  New class names only (.mx-money, .mx-money-sym, .mx-money--*), so nothing
+  changes until a component uses them. Sizes and tracking come from tokens.css.
+  Digits keep a fixed width so amounts line up and do not jump while counting.
+  Slashed zero is off. Amounts never wrap; long ones shrink with clamp().
+*/
+.mx-money {
+  display: inline-block;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1, "zero" 0;
+  letter-spacing: 0; /* small figures keep the font's own spacing; only display size is tightened */
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* The rupee sign: smaller and muted, so the digits lead. */
+.mx-money-sym {
+  margin-right: 0.08em;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/* Display size: the hero token, tight tracking. Very long amounts shrink (see MoneyText). */
+.mx-money--display {
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+}
+.mx-money--display.mx-money--long {
+  font-size: clamp(1.5rem, 1rem + 2.6vw, 2.25rem);
+}
+
+/* Row size: size is inherited from the row; only alignment and digits are set. */
+.mx-money--row {
+  line-height: var(--leading-tight);
+}
+
+/* Inside a flex or grid cell, let the amount shrink and clip rather than push. */
+.mx-money--fit {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+/* Sign and colour stay separate: the minus or plus is text, never colour alone. */
+.mx-money--in .mx-money-sym { color: var(--green-strong); }
+.mx-money--out .mx-money-sym { color: var(--red); }
+
+/*
+  Home type scale. Same sizes as before, now from the tokens, except where a
+  size was under 12px or an amount was smaller than the text beside it.
+  Scoped under .app-shell (like home-polish.css) so it wins without !important.
+  Weights are 400, 500 and 600 only.
+*/
+.app-shell .premium-dashboard-heading h2 { font-size: var(--text-title); }
+.app-shell .premium-section-header h3 { font-size: var(--text-section); }
+
+.app-shell .premium-transaction-details strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+.app-shell .premium-transaction-details span {
+  font-size: var(--text-caption); /* was 11px; 12px is the floor */
+}
+.app-shell .premium-transaction-amount { font-size: var(--text-body); }
+.app-shell .premium-transaction-amount strong { font-weight: var(--weight-medium); }
+
+.app-shell .premium-pending-row { font-size: var(--text-label); }
+.app-shell .premium-pending-row strong { font-weight: var(--weight-medium); }
+.app-shell .premium-pending-meta { font-size: var(--text-caption); }
+
+.app-shell .premium-empty-state p {
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+.app-shell .premium-empty-state span { font-size: var(--text-caption); }
+.app-shell .premium-widget-edit-bar,
+.app-shell .premium-widget-edit-bar button { font-size: var(--text-caption); }
