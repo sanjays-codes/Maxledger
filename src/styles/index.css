@@ -30,3 +30,5 @@
 @import "./nav.css";
 @import "./premium/00-base.css";
 @import "./premium/10-type.css";
+@import "./premium/20-primitives.css";
+@import "./premium/30-shell.css";
