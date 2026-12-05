@@ -207,6 +207,7 @@ function checkTransaction(item: Obj, now: number): Transaction | string {
     notes: optString(item.notes),
     accountId: optString(item.accountId),
     paymentId: optString(item.paymentId),
+    distributionId: optString(item.distributionId),
     receiptId: optString(item.receiptId),
     recurringId: optString(item.recurringId),
     recurringDueDate: isIsoDate(item.recurringDueDate) ? item.recurringDueDate : undefined,
@@ -273,6 +274,7 @@ function makePaymentChecker(issues: Collector) {
       eventAttendedDate: isIsoDate(item.eventAttendedDate)
         ? item.eventAttendedDate
         : undefined,
+      distributionId: optString(item.distributionId),
       location: optString(item.location),
       inTime: optString(item.inTime),
       outTime: optString(item.outTime),
