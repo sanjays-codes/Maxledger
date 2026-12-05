@@ -41,6 +41,7 @@ import {
 } from "./services/recurringGenerate";
 import Analytics from "./components/Analytics";
 import SmartInsights from "./components/SmartInsights";
+import { ensureExpenseCategory } from "./services/eventReport";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
 import HelpCenter from "./components/HelpCenter";
@@ -301,13 +302,22 @@ export default function App() {
   useEffect(() => {
     if (!loaded) return;
 
-    void syncPaymentReminders(data.pendingPayments, data.recurringEntries ?? []);
+    void syncPaymentReminders(data.pendingPayments, data.recurringEntries ?? [], {
+      cashDistributions: data.cashDistributions,
+      budgets: data.budgets,
+      transactions: data.transactions
+    });
 
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void syncPaymentReminders(
           dataRef.current.pendingPayments,
-          dataRef.current.recurringEntries ?? []
+          dataRef.current.recurringEntries ?? [],
+          {
+            cashDistributions: dataRef.current.cashDistributions,
+            budgets: dataRef.current.budgets,
+            transactions: dataRef.current.transactions
+          }
         );
       }
     };
@@ -315,7 +325,7 @@ export default function App() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [data.pendingPayments, data.recurringEntries, loaded]);
+  }, [data.pendingPayments, data.recurringEntries, data.cashDistributions, data.budgets, data.transactions, loaded]);
 
   // Tapping a reminder opens the Pending tab.
   useEffect(() => onReminderTapped(() => setActiveTab("pending")), []);
@@ -1802,6 +1812,12 @@ export default function App() {
             onAddEventExpense={expense =>
               setData(current => ({
                 ...current,
+                categories: ensureExpenseCategory(
+                  current.categories,
+                  expense.category,
+                  Date.now(),
+                  crypto.randomUUID()
+                ),
                 transactions: [expense, ...current.transactions]
               }))
             }
