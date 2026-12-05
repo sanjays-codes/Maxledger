@@ -57,9 +57,13 @@ import type {
   DistributionMember,
   DistributionPayment,
   EventCategory,
+  PendingPayment,
   TeamMember,
+  Transaction,
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
+import EventProfit from "./EventProfit";
+import EventCompare from "./EventCompare";
 import { confirmAction } from "../services/confirm";
 import { showToast } from "../services/toast";
 
@@ -73,6 +77,13 @@ interface Props {
   ) => void;
   onDistributionsChange: (items: CashDistribution[]) => void;
   onTeamMembersChange: (items: TeamMember[]) => void;
+  /** Customer payments, so an event can be linked to the money it earned. */
+  pendingPayments: PendingPayment[];
+  onPendingPaymentsChange: (items: PendingPayment[]) => void;
+  /** Ledger transactions, for expenses linked to an event. */
+  transactions: Transaction[];
+  expenseCategories: string[];
+  onAddEventExpense: (expense: Transaction) => void;
 }
 
 type SplitMode = "equal" | "custom";
@@ -87,6 +98,11 @@ export default function CashDistribution({
   onCategoriesChange,
   onDistributionsChange,
   onTeamMembersChange,
+  pendingPayments,
+  onPendingPaymentsChange,
+  transactions,
+  expenseCategories,
+  onAddEventExpense,
 }: Props) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -2049,6 +2065,12 @@ export default function CashDistribution({
           )
         ) : (
           <div className="cash-event-list">
+            <EventCompare
+              events={distributions}
+              payments={pendingPayments}
+              transactions={transactions}
+            />
+
             {sortedEvents.map((event) => {
               const allocated = eventAllocated(event);
               const paid = eventPaid(event);
@@ -2260,6 +2282,15 @@ export default function CashDistribution({
                           <strong>Notes:</strong> {event.notes}
                         </div>
                       )}
+
+                      <EventProfit
+                        event={event}
+                        payments={pendingPayments}
+                        onChange={onPendingPaymentsChange}
+                        transactions={transactions}
+                        expenseCategories={expenseCategories}
+                        onAddExpense={onAddEventExpense}
+                      />
 
                       <div className="cash-member-list">
                         {event.members.map((member) =>
