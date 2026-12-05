@@ -37,6 +37,7 @@ import { dueForConfirmation } from "../services/recurringGenerate";
 import { confirmAction } from "../services/confirm";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
+import MoneyText from "./MoneyText";
 import { isReducedMotion } from "../services/motionPref";
 
 interface Props {
@@ -93,6 +94,15 @@ function daysBetween(from: string, to: string): number {
 }
 
 /** The next-due line: how soon it is, how urgent it looks, and the date. */
+const STATUS_LABEL: Record<RecurringStatus, string> = {
+  active: "Active",
+  paused: "Paused",
+  completed: "Completed"
+};
+
+/** Overdue is red and due-soon is amber; both also say so in words. */
+const NEXT_BADGE = { late: "mx-badge--bad", soon: "mx-badge--warn", calm: "" } as const;
+
 function nextDueInfo(
   nextDueDate: string,
   todayText: string
@@ -405,7 +415,7 @@ export default function RecurringEntries({
   const emptyForFilter = entries.length > 0 && visible.length === 0;
 
   return (
-    <section className="rec">
+    <section className="rec rec7">
       <div className="section-heading">
         <div>
           <p>Repeating money</p>
@@ -415,14 +425,18 @@ export default function RecurringEntries({
 
       {entries.length > 0 && (
         <>
-          <div className="rec-stats">
+          <div className="rec-stats mx-card">
             <div className="rec-stat rec-stat-income">
               <span>Expected income / month</span>
-              <strong>{money(expected.income)}</strong>
+              <strong>
+                <MoneyText text={money(expected.income)} className="mx-money--fit" />
+              </strong>
             </div>
             <div className="rec-stat rec-stat-expense">
               <span>Expected expenses / month</span>
-              <strong>{money(expected.expense)}</strong>
+              <strong>
+                <MoneyText text={money(expected.expense)} className="mx-money--fit" />
+              </strong>
             </div>
           </div>
           <p className="form-hint rec-note">
@@ -434,7 +448,7 @@ export default function RecurringEntries({
 
       <button
         type="button"
-        className="rec-add"
+        className={`rec-add mx-btn mx-btn--block ${showForm ? "mx-btn--ghost" : "mx-btn--secondary"}`}
         aria-expanded={showForm}
         aria-controls="recurring-form"
         onClick={toggleForm}
@@ -625,7 +639,7 @@ export default function RecurringEntries({
       )}
 
       {dueNow.length > 0 && (
-        <div className="rec-due" role="region" aria-label="Waiting for your confirmation">
+        <div className="rec-due mx-card" role="region" aria-label="Waiting for your confirmation">
           <h3>
             <Check size={18} strokeWidth={1.5} aria-hidden="true" /> Waiting for you · {dueNow.length}
           </h3>
@@ -639,17 +653,21 @@ export default function RecurringEntries({
                     {item.moreDue > 0 ? ` · ${item.moreDue} more after this` : ""} ·{" "}
                     <span className={`rec-${item.entry.type}`}>
                       {item.entry.type === "income" ? "+" : "-"}
-                      {money(item.entry.amount)}
+                      <MoneyText text={money(item.entry.amount)} />
                     </span>
                   </span>
                 </div>
                 <div className="rec-due-actions">
-                  <button type="button" onClick={() => onConfirm(item.entry.id, item.dueDate)}>
+                  <button
+                    type="button"
+                    className="mx-btn mx-btn--primary mx-btn--sm"
+                    onClick={() => onConfirm(item.entry.id, item.dueDate)}
+                  >
                     Add
                   </button>
                   <button
                     type="button"
-                    className="rec-skip"
+                    className="rec-skip mx-btn mx-btn--ghost mx-btn--sm"
                     onClick={() => onSkip(item.entry.id, item.dueDate)}
                   >
                     Skip
@@ -662,7 +680,7 @@ export default function RecurringEntries({
       )}
 
       {upcoming.length > 0 && (
-        <div className="rec-upcoming">
+        <div className="rec-upcoming mx-card">
           <h3>
             <CalendarDays size={18} strokeWidth={1.5} aria-hidden="true" /> Upcoming · next {UPCOMING_DAYS} days
           </h3>
@@ -670,13 +688,17 @@ export default function RecurringEntries({
             {upcoming.map(item => (
               <li key={item.id}>
                 <span className="rec-up-name">{item.name}</span>
-                <span className={item.nextDueDate < todayText ? "rec-overdue" : "rec-up-date"}>
+                <span
+                  className={
+                    item.nextDueDate < todayText ? "rec-overdue mx-badge mx-badge--bad" : "rec-up-date"
+                  }
+                >
                   {item.nextDueDate < todayText ? "Overdue · " : ""}
                   {formatDate(item.nextDueDate)}
                 </span>
                 <span className={`rec-amount rec-${item.type}`}>
                   {item.type === "income" ? "+" : "-"}
-                  {money(item.amount)}
+                  <MoneyText text={money(item.amount)} className="mx-money--fit" />
                 </span>
               </li>
             ))}
@@ -732,60 +754,64 @@ export default function RecurringEntries({
         />
       ) : (
         <ul className="rec-list" aria-label="Recurring entries">
-          {visible.map(item => (
-            <li className={`rec-item rec-item-${item.status}`} key={item.id}>
-              <div className="rec-item-main">
-                <div className="rec-item-text">
-                  <strong>{item.name}</strong>
-                  <span>{describeFrequency(item)}</span>
-                  {item.status === "active" ? (
-                    <span
-                      className={`rec-next rec-next-${nextDueInfo(item.nextDueDate, todayText).tone}`}
-                    >
-                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" />{" "}
-                      {nextDueInfo(item.nextDueDate, todayText).text}
-                    </span>
-                  ) : (
-                    <span className="rec-next rec-next-calm">
-                      {item.status === "completed" ? "Finished" : "Paused"}
-                    </span>
-                  )}
-                  <span>
-                    {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
-                    {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
+          {visible.map(item => {
+            const due = nextDueInfo(item.nextDueDate, todayText);
+
+            return (
+              <li className={`rec-item mx-card rec-item-${item.status}`} key={item.id}>
+                <div className="rec-item-main">
+                  <div className="rec-item-text">
+                    <strong>{item.name}</strong>
+                    <span>{describeFrequency(item)}</span>
+                  </div>
+                  <span className={`rec-amount rec-${item.type}`}>
+                    {item.type === "income" ? "+" : "-"}
+                    <MoneyText text={money(item.amount)} className="mx-money--fit" />
                   </span>
                 </div>
-                <span className={`rec-amount rec-${item.type}`}>
-                  {item.type === "income" ? "+" : "-"}
-                  {money(item.amount)}
-                </span>
-              </div>
 
-              <div className="rec-actions">
-                <button type="button" aria-label={`Edit ${item.name}`} onClick={() => startEdit(item)}>
-                  <Pencil size={18} strokeWidth={1.5} /> Edit
-                </button>
-                {item.status === "active" && (
-                  <button type="button" aria-label={`Pause ${item.name}`} onClick={() => pauseEntry(item)}>
-                    <Pause size={18} strokeWidth={1.5} /> Pause
+                <div className="rec-badges">
+                  <span className={`mx-badge rec-status rec-status-${item.status}`}>
+                    {STATUS_LABEL[item.status]}
+                  </span>
+                  {item.status === "active" && (
+                    <span className={`rec-next mx-badge rec-next-${due.tone} ${NEXT_BADGE[due.tone]}`}>
+                      <CalendarDays size={14} strokeWidth={1.5} aria-hidden="true" /> {due.text}
+                    </span>
+                  )}
+                </div>
+
+                <p className="rec-meta">
+                  {item.category} · {item.mode === "automatic" ? "Automatic" : "Confirm first"}
+                  {item.endDate ? ` · Ends ${formatDate(item.endDate)}` : ""}
+                </p>
+
+                <div className="rec-actions">
+                  <button type="button" aria-label={`Edit ${item.name}`} onClick={() => startEdit(item)}>
+                    <Pencil size={18} strokeWidth={1.5} /> Edit
                   </button>
-                )}
-                {item.status === "paused" && (
-                  <button type="button" aria-label={`Resume ${item.name}`} onClick={() => resumeEntry(item)}>
-                    <Play size={18} strokeWidth={1.5} /> Resume
+                  {item.status === "active" && (
+                    <button type="button" aria-label={`Pause ${item.name}`} onClick={() => pauseEntry(item)}>
+                      <Pause size={18} strokeWidth={1.5} /> Pause
+                    </button>
+                  )}
+                  {item.status === "paused" && (
+                    <button type="button" aria-label={`Resume ${item.name}`} onClick={() => resumeEntry(item)}>
+                      <Play size={18} strokeWidth={1.5} /> Resume
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rec-danger"
+                    aria-label={`Delete ${item.name}`}
+                    onClick={() => void deleteEntry(item)}
+                  >
+                    <Trash2 size={18} strokeWidth={1.5} /> Delete
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="rec-danger"
-                  aria-label={`Delete ${item.name}`}
-                  onClick={() => void deleteEntry(item)}
-                >
-                  <Trash2 size={18} strokeWidth={1.5} /> Delete
-                </button>
-              </div>
-            </li>
-          ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
