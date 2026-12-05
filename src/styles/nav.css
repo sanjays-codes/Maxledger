@@ -14,7 +14,7 @@
   align-items: stretch;
   justify-content: space-between;
   width: min(100%, 620px);
-  padding: 8px var(--nav-pad) calc(8px + env(safe-area-inset-bottom));
+  padding: 8px var(--nav-pad) calc(8px + var(--safe-bottom));
   border: 1px solid var(--glass-border);
   border-bottom: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -104,7 +104,7 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  color: #1b0a09;
+  color: var(--bg);
   background: var(--amber);
   font-size: var(--text-caption);
   font-weight: var(--weight-medium);
