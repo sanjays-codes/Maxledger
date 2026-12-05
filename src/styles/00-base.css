@@ -1,0 +1,57 @@
+/*
+  Premium base layer. Imported LAST in index.css, so it wins on equal
+  specificity. Phase 1 keeps it small and safe: it sets platform behaviour
+  (colour scheme, tap highlight, text rendering, selection, scrollbars) and
+  does NOT change colours, spacing or backgrounds. Colours come from tokens.css.
+*/
+:root {
+  color-scheme: dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--safe-top) + var(--space-4));
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+
+/* Quick taps without the 300 ms delay on controls. */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Browser surfaces themed from the palette (caret, checkbox, radio, range). */
+input,
+textarea,
+select {
+  caret-color: var(--green);
+  accent-color: var(--green);
+}
+
+::selection {
+  background: var(--green-soft);
+  color: var(--text);
+}
+
+/* Quiet, thin scrollbars (desktop and tablet). Phones overlay their own. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Keyboard focus: one ring everywhere. Mouse and touch taps show none. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
