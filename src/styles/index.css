@@ -28,3 +28,5 @@
 @import "./insights-polish.css";
 @import "./event-profit.css";
 @import "./nav.css";
+@import "./premium/00-base.css";
+@import "./premium/10-type.css";
