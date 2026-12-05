@@ -40,6 +40,7 @@ import {
   skipOccurrence
 } from "./services/recurringGenerate";
 import Analytics from "./components/Analytics";
+import SmartInsights from "./components/SmartInsights";
 import CustomDashboard from "./components/CustomDashboard";
 import SettingsScreen from "./components/SettingsScreen";
 import HelpCenter from "./components/HelpCenter";
@@ -188,7 +189,7 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
-  const [analyticsView, setAnalyticsView] = useState<"analytics" | "planner">("analytics");
+  const [analyticsView, setAnalyticsView] = useState<"analytics" | "insights" | "planner">("analytics");
   // Opening Help always remounts it, so it starts fresh at the right place.
   const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
   const openHelp = useCallback((tutorialId?: string) => {
@@ -1693,7 +1694,7 @@ export default function App() {
 
       {activeTab === "analytics" && (
         <>
-          <div className="filter-tabs pl-switch" role="group" aria-label="Analytics or planner">
+          <div className="filter-tabs pl-switch" role="group" aria-label="Analytics, insights or planner">
             <button
               type="button"
               className={analyticsView === "analytics" ? "filter-active" : ""}
@@ -1701,6 +1702,15 @@ export default function App() {
               onClick={() => setAnalyticsView("analytics")}
             >
               Analytics
+            </button>
+
+            <button
+              type="button"
+              className={analyticsView === "insights" ? "filter-active" : ""}
+              aria-pressed={analyticsView === "insights"}
+              onClick={() => setAnalyticsView("insights")}
+            >
+              Insights
             </button>
 
             <button
@@ -1718,6 +1728,13 @@ export default function App() {
               transactions={data.transactions}
               pendingPayments={data.pendingPayments}
               onExportCSV={rows => void exportTransactionsCSV(rows)}
+            />
+          ) : analyticsView === "insights" ? (
+            <SmartInsights
+              transactions={data.transactions}
+              pendingPayments={data.pendingPayments}
+              budgets={data.budgets}
+              recurringEntries={data.recurringEntries}
             />
           ) : (
             <Suspense fallback={<Skeleton rows={4} variant="cards" label="Loading planner" />}>
@@ -1774,6 +1791,18 @@ export default function App() {
                   current.teamMembers,
                   items
                 )
+              }))
+            }
+            pendingPayments={data.pendingPayments}
+            onPendingPaymentsChange={handlePendingChange}
+            transactions={data.transactions}
+            expenseCategories={data.categories
+              .filter(item => item.type === "expense")
+              .map(item => item.name)}
+            onAddEventExpense={expense =>
+              setData(current => ({
+                ...current,
+                transactions: [expense, ...current.transactions]
               }))
             }
           />
