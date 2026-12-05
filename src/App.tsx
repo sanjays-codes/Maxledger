@@ -1096,7 +1096,8 @@ export default function App() {
   if (!loaded) {
     return (
       <main className="app-shell" aria-busy="true">
-        <Skeleton rows={6} label="Loading your ledger" />
+        {activeTab === "home" && <div className="mx-hero-skel" aria-hidden="true" />}
+        <Skeleton rows={activeTab === "home" ? 4 : 6} label="Loading your ledger" />
       </main>
     );
   }
@@ -1604,7 +1605,7 @@ export default function App() {
                             </span>
                           </span>
 
-                          <span className={`tx-amount ${item.type}`}>
+                          <span className={`tx-amount mx-money mx-money--row ${item.type}`}>
                             {item.type === "income" ? "+" : "−"}
                             {money(item.amount)}
                           </span>
