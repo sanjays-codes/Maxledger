@@ -1,0 +1,332 @@
+/*
+  Premium Phase 6: forms and sheets. Loaded last.
+
+  Scope: the add / edit transaction sheet (.mx-sheet-layer). Every rule is
+  scoped under .mx-sheet-layer so it out-ranks the older .transaction-form
+  rules without !important, and nothing else in the app is touched.
+  Tokens only; the scrim and sheet timings live in tokens.css.
+
+  Motion: transform and opacity only. Open 280 ms, close 160 ms (faster out
+  than in). With data-motion="reduced" nothing animates and the sheet is
+  removed at once (App.tsx). No backdrop-filter, no animated blur or shadow.
+*/
+
+/* ---------- Layer, scrim, panel ---------- */
+
+.mx-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.mx-sheet-layer .mx-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: mx-scrim-in var(--duration-sheet-in) var(--ease-out) both;
+}
+
+.mx-sheet-layer .mx-form-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  margin: 0;
+  padding: var(--space-3) var(--space-5) calc(var(--space-5) + var(--safe-bottom));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-2);
+  box-shadow: var(--elev-3);
+  outline: none;
+  overscroll-behavior: contain;
+  animation: mx-sheet-up var(--duration-sheet-in) var(--ease-out) both;
+}
+
+/* Closing: faster than opening, and ignore taps so Save cannot fire twice. */
+.mx-sheet-layer[data-closing="true"] {
+  pointer-events: none;
+}
+
+.mx-sheet-layer[data-closing="true"] .mx-scrim {
+  animation: mx-scrim-out var(--duration-sheet-out) var(--ease-in-out) both;
+}
+
+.mx-sheet-layer[data-closing="true"] .mx-form-sheet {
+  animation: mx-sheet-down var(--duration-sheet-out) var(--ease-in-out) both;
+}
+
+@keyframes mx-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes mx-sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes mx-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mx-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- Heading ---------- */
+
+.mx-sheet-layer .form-heading {
+  gap: var(--space-3);
+}
+
+.mx-sheet-layer .mx-form-sheet .mx-sheet__title {
+  margin: 0;
+  font-size: var(--text-title);
+}
+
+.mx-sheet-layer .mx-form-sheet .icon-button {
+  flex-shrink: 0;
+  width: var(--hit);
+  height: var(--hit);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* ---------- Fields ---------- */
+
+.mx-sheet-layer .mx-field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mx-sheet-layer .mx-form-sheet label {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/* 16 px text so the Android web view never zooms the page on focus. */
+.mx-sheet-layer .mx-form-sheet input,
+.mx-sheet-layer .mx-form-sheet select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hit);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: var(--leading-tight);
+}
+
+.mx-sheet-layer .mx-form-sheet input::placeholder {
+  color: var(--text-subtle);
+}
+
+.mx-sheet-layer .mx-form-sheet input:focus,
+.mx-sheet-layer .mx-form-sheet select:focus {
+  border-color: var(--green-line);
+  box-shadow: none;
+}
+
+.mx-sheet-layer .mx-form-sheet input:focus-visible,
+.mx-sheet-layer .mx-form-sheet select:focus-visible,
+.mx-sheet-layer .mx-form-sheet button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.mx-sheet-layer .mx-form-sheet [aria-invalid="true"] {
+  border-color: var(--red-line);
+}
+
+.mx-sheet-layer .mx-form-sheet input:disabled,
+.mx-sheet-layer .mx-form-sheet select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Category and date share a row. Stack them on very narrow phones. */
+.mx-sheet-layer .form-two-col {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 359px) {
+  .mx-sheet-layer .form-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Amount: first and largest ---------- */
+
+.mx-sheet-layer .mx-amount-field {
+  position: relative;
+}
+
+.mx-sheet-layer .mx-amount-field__symbol {
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: calc(clamp(1.5rem, 1.1rem + 3vw, 2rem) * 0.7);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.mx-sheet-layer .mx-form-sheet .home-amount-input {
+  min-height: 64px;
+  padding-left: calc(var(--space-4) + 1.1rem + var(--space-1));
+  border-radius: var(--radius-md);
+  caret-color: var(--green);
+  font-size: clamp(1.5rem, 1.1rem + 3vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.mx-sheet-layer .mx-form-sheet[data-type="expense"] .home-amount-input {
+  caret-color: var(--red);
+}
+
+.mx-sheet-layer .mx-form-sheet .home-amount-input::-webkit-outer-spin-button,
+.mx-sheet-layer .mx-form-sheet .home-amount-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* ---------- Type toggle ---------- */
+
+/* Outer radius 14 minus 4 padding = 10 for the buttons. */
+.mx-sheet-layer .type-toggle {
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.mx-sheet-layer .type-toggle button {
+  min-height: var(--hit);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.mx-sheet-layer .type-toggle button.active.income {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.mx-sheet-layer .type-toggle button.active.expense {
+  background: var(--red);
+  color: var(--on-green);
+}
+
+.mx-sheet-layer .type-toggle button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Inline error: under its field, with a mark that is not only colour ---------- */
+
+.mx-sheet-layer .mx-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--red);
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+  animation: mx-error-in var(--duration) var(--ease-out) both;
+}
+
+.mx-sheet-layer .mx-field-error::before {
+  content: "!";
+  content: "!" / "";
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 0.8em;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+@keyframes mx-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Save ---------- */
+
+.mx-sheet-layer .mx-form-sheet .submit-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  box-shadow: none;
+  color: var(--on-green);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.mx-sheet-layer .mx-form-sheet .submit-button:hover {
+  background: var(--green-bright);
+  box-shadow: none;
+}
+
+/* ---------- Press feedback: scale 0.98, 120 ms, transform only ---------- */
+
+.mx-sheet-layer .mx-form-sheet button {
+  transition: transform var(--duration-fast) var(--ease-press);
+  touch-action: manipulation;
+}
+
+.mx-sheet-layer .mx-form-sheet button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ---------- Reduced motion (Settings switch or the phone's setting) ---------- */
+
+:root[data-motion="reduced"] .mx-sheet-layer .mx-scrim,
+:root[data-motion="reduced"] .mx-sheet-layer .mx-form-sheet,
+:root[data-motion="reduced"] .mx-sheet-layer .mx-field-error {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .mx-sheet-layer .mx-form-sheet button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .mx-sheet-layer .mx-form-sheet button:active:not(:disabled) {
+  transform: none;
+}
