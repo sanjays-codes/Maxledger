@@ -1,0 +1,473 @@
+/*
+  Premium Phase 3: component primitives.
+  NEW class names only (.mx-card, .mx-row, .mx-chip, .mx-btn, .mx-input,
+  .mx-sheet, .mx-badge, .mx-divider, .mx-kpi). No existing element or class
+  is restyled, so adding this file changes nothing until a screen uses a class.
+  Later phases swap screens onto these one at a time. Demo markup for every
+  class is in docs/premium/PRIMITIVES.md.
+
+  Rules this file follows:
+  - Colours, sizes, radii and motion come from tokens.css. No hex.
+  - Depth comes from the surface ladder and hairline borders. No glow.
+  - Press feedback is transform only (scale 0.98, 120 ms). Nothing else animates.
+  - Touch targets are at least --hit (44px). Small controls keep a 44px hit
+    area with an invisible ::after, so they can look compact.
+  - Focus ring uses --ring.
+  - No !important, no backdrop-filter, no infinite animation.
+  - Reduced motion follows <html data-motion="reduced"> like motion.css.
+  - State is read from ARIA or data-state, never from extra class names.
+*/
+
+/* ---------- Shared: focus and press ---------- */
+
+.mx-btn,
+.mx-chip,
+.mx-input,
+.mx-row--tap {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mx-btn:focus-visible,
+.mx-chip:focus-visible,
+.mx-row--tap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.mx-btn,
+.mx-chip,
+.mx-row--tap {
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.mx-btn:active:not(:disabled):not([aria-disabled="true"]),
+.mx-chip:active:not(:disabled),
+.mx-row--tap:active {
+  transform: scale(0.98);
+}
+
+:root[data-motion="reduced"] .mx-btn,
+:root[data-motion="reduced"] .mx-chip,
+:root[data-motion="reduced"] .mx-row--tap {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .mx-btn:active,
+:root[data-motion="reduced"] .mx-chip:active,
+:root[data-motion="reduced"] .mx-row--tap:active {
+  transform: none;
+}
+
+/* ---------- Card ---------- */
+
+/*
+  Radius nesting: an inner shape's radius is the outer radius minus the
+  padding between them, so the corners stay concentric. Set --mx-pad on the
+  card; give an inner panel class .mx-card-inner to get the matching radius.
+*/
+.mx-card {
+  --mx-pad: var(--space-4);
+  --mx-radius: var(--radius-card);
+  --mx-radius-inner: max(calc(var(--mx-radius) - var(--mx-pad)), var(--space-1));
+  padding: var(--mx-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--mx-radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elev-0);
+}
+
+.mx-card-inner {
+  padding: var(--space-3);
+  border-radius: var(--mx-radius-inner);
+  background: var(--surface-2);
+}
+
+/* The one bright surface on a screen (balance, main chart). Use once per screen. */
+.mx-card--hero {
+  --mx-pad: var(--space-5);
+  border-color: var(--green-line);
+  background: var(--surface-hero);
+  color: var(--text-on-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+}
+
+.mx-card--hero .mx-card-inner {
+  background: var(--bg);
+}
+
+.mx-card--hero .mx-kpi__label,
+.mx-card--hero .mx-card-muted {
+  color: var(--text-on-hero-muted);
+}
+
+/* ---------- Row ---------- */
+
+.mx-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--hit);
+  padding: var(--space-3) 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  line-height: var(--leading-tight);
+}
+
+.mx-row + .mx-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mx-row__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mx-row__title {
+  display: block;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mx-row__meta {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+}
+
+.mx-row__end {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* A row that opens something: a button or link styled as a row. */
+.mx-row--tap {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---------- Chip ---------- */
+
+.mx-chip {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Invisible 44px touch area around a 36px chip. */
+.mx-chip::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit));
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+/* Selected: a filled surface plus a green line. Never colour alone: aria-pressed is set too. */
+.mx-chip[aria-pressed="true"],
+.mx-chip[data-state="on"] {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.mx-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Button ---------- */
+
+.mx-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--hit);
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Primary: the one filled action on a screen. Emerald, for the main action only. */
+.mx-btn--primary {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+/* Secondary: quiet, never brighter than the primary. */
+.mx-btn--secondary {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.mx-btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+
+/* Danger: muted by default. The label names the action ("Delete payment"). */
+.mx-btn--danger {
+  border-color: var(--red-line);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* Compact: 36px look, 44px touch area. Use for inline actions beside a primary. */
+.mx-btn--sm {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-label);
+}
+
+.mx-btn--sm::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit));
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+.mx-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.mx-btn:disabled,
+.mx-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Input ---------- */
+
+/* 16px text so Android and iOS web views never zoom the page on focus. */
+.mx-input {
+  display: block;
+  width: 100%;
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: var(--leading-tight);
+}
+
+textarea.mx-input {
+  min-height: calc(var(--hit) * 2);
+  padding-block: var(--space-3);
+}
+
+.mx-input::placeholder {
+  color: var(--text-subtle);
+}
+
+/* Inset focus ring so it never spills over a neighbour. */
+.mx-input:focus-visible {
+  border-color: var(--green-line);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Invalid: red line plus an error message under the field. Set aria-invalid and aria-describedby. */
+.mx-input[aria-invalid="true"] {
+  border-color: var(--red-line);
+}
+
+.mx-input:disabled {
+  opacity: 0.5;
+}
+
+/* ---------- Sheet ---------- */
+
+/*
+  The bottom sheet panel only. The scrim, slide-up timing, Escape and Android
+  back handling belong to Phase 6. Use .mx-sheet__handle as a signifier that
+  the sheet can be dismissed; keep a visible close button too.
+*/
+.mx-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: 88dvh;
+  padding: var(--space-3) var(--space-5) calc(var(--space-5) + var(--safe-bottom));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: var(--elev-3);
+  overscroll-behavior: contain;
+}
+
+.mx-sheet__handle {
+  flex-shrink: 0;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.mx-sheet__title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+}
+
+/* ---------- Badge ---------- */
+
+/* Status always carries a word (and may carry an icon). Colour is never the only signal. */
+.mx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.mx-badge--ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.mx-badge--warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.mx-badge--bad {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.mx-badge--info {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* ---------- Divider ---------- */
+
+.mx-divider {
+  display: block;
+  height: 0;
+  margin: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mx-divider--strong {
+  border-top-color: var(--border);
+}
+
+.mx-divider--vertical {
+  display: inline-block;
+  align-self: stretch;
+  width: 0;
+  height: auto;
+  margin: 0 var(--space-3);
+  border-top: 0;
+  border-left: 1px solid var(--border-subtle);
+}
+
+/* ---------- KPI ---------- */
+
+/*
+  A number with a label. No box of its own: whitespace groups it. Put several
+  in a .mx-kpi-grid and they are separated by hairlines, not cards.
+  The label sits closer to its value than to the next KPI (proximity).
+*/
+.mx-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mx-kpi__label {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-tight);
+}
+
+.mx-kpi__value {
+  overflow: hidden;
+  font-size: var(--text-section);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.mx-kpi__hint {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+}
+
+.mx-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) 0;
+}
+
+.mx-kpi-grid > .mx-kpi {
+  padding: 0 var(--space-4);
+}
+
+.mx-kpi-grid > .mx-kpi:nth-child(odd) {
+  padding-left: 0;
+}
+
+.mx-kpi-grid > .mx-kpi:nth-child(even) {
+  padding-right: 0;
+  border-left: 1px solid var(--border-subtle);
+}
