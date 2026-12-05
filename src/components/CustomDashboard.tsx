@@ -404,9 +404,6 @@ export default function CustomDashboard({
 
             <div className="premium-balance-stats">
               <div className="premium-stat">
-                <span className="premium-stat-icon income">
-                  <TrendingUp size={18} strokeWidth={1.5} />
-                </span>
                 <div>
                   <span className="premium-stat-label">Total income</span>
                   <strong><MoneyText text={money(income)} className="mx-money--fit" /></strong>
@@ -414,9 +411,6 @@ export default function CustomDashboard({
               </div>
 
               <div className="premium-stat">
-                <span className="premium-stat-icon expense">
-                  <TrendingDown size={18} strokeWidth={1.5} />
-                </span>
                 <div>
                   <span className="premium-stat-label">Total expenses</span>
                   <strong><MoneyText text={money(expenses)} className="mx-money--fit" /></strong>
@@ -438,7 +432,7 @@ export default function CustomDashboard({
                 >
                   <span
                     className={[
-                      spentShare >= 90 ? "hot" : "",
+                      spentShare >= 90 ? "hot" : spentShare >= 75 ? "warn" : "",
                       entering ? "mx-grow-x" : ""
                     ].join(" ").trim()}
                     style={{ width: `${spentShare}%` }}
@@ -452,12 +446,19 @@ export default function CustomDashboard({
               </div>
             )}
 
+            {!editing && transactions.length === 0 && (
+              <p className="premium-hero-hint">
+                Add your first income or expense to start your ledger.
+              </p>
+            )}
+
             {!editing && (onAddIncome || onAddExpense) && (
               <div className="premium-quick-actions">
                 {onAddIncome && (
                   <button
                     type="button"
                     className="quick-income"
+                    aria-label="Add income"
                     onClick={onAddIncome}
                   >
                     <Plus size={18} strokeWidth={1.5} /> Income
@@ -467,6 +468,7 @@ export default function CustomDashboard({
                   <button
                     type="button"
                     className="quick-expense"
+                    aria-label="Add expense"
                     onClick={onAddExpense}
                   >
                     <Minus size={18} strokeWidth={1.5} /> Expense
