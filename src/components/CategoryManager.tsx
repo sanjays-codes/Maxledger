@@ -222,8 +222,8 @@ export default function CategoryManager({
   const swatches = colors.includes(color) ? colors : [color, ...colors];
 
   return (
-    <section className="category-manager category-redesign cm">
-      <div className="cm-hero">
+    <section className="category-manager category-redesign cm cm7">
+      <div className="cm-hero mx-card">
         <div className="cm-hero-icon"><Tags size={18} strokeWidth={1.5} /></div>
         <div className="cm-hero-copy">
           <span>Your organisation</span>
@@ -272,7 +272,9 @@ export default function CategoryManager({
         <form id="category-form" className="cm-form" onSubmit={saveCategory}>
           <div className="cm-form-head">
             <div>
-              <span className="category-kicker">{editingId ? "UPDATE CATEGORY" : "NEW CATEGORY"}</span>
+              <span className="category-kicker">
+                {editingId ? "Update category" : "New category"}
+              </span>
               <h3>{editingId ? "Edit category" : "Add a category"}</h3>
             </div>
             <button type="button" className="cm-close" onClick={resetForm} aria-label="Cancel">
@@ -327,25 +329,32 @@ export default function CategoryManager({
             ))}
           </div>
 
-          <button className="category-submit cm-submit" type="submit">
+          <button
+            className="category-submit cm-submit mx-btn mx-btn--primary mx-btn--block"
+            type="submit"
+          >
             {editingId ? <Check size={18} strokeWidth={1.5} /> : <Plus size={18} strokeWidth={1.5} />}
             {editingId ? "Save changes" : "Add category"}
           </button>
         </form>
       ) : (
-        <button type="button" className="cm-add" onClick={openAddForm}>
+        <button
+          type="button"
+          className="cm-add mx-btn mx-btn--primary mx-btn--block"
+          onClick={openAddForm}
+        >
           <Plus size={18} strokeWidth={1.5} /> Add {view} category
         </button>
       )}
 
       {items.length ? (
-        <div className="cm-list">
+        <div className="cm-list mx-card">
           {items.map(category => {
             const used = usage[`${category.type}:${category.name}`] || 0;
             const categoryEmoji = emojiFor(category.name, categories, category.type);
 
             return (
-              <article className="cm-row" key={category.id}>
+              <article className="cm-row mx-row" key={category.id}>
                 {categoryEmoji ? (
                   <span className="emoji-badge" aria-hidden="true">{categoryEmoji}</span>
                 ) : (
