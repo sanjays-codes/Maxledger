@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, FileText, Tag, Users } from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
+import MoneyText from "./MoneyText";
 import { useBackClose } from "../hooks/useBackClose";
 import {
   categoryNames,
@@ -90,6 +91,14 @@ type SplitMode = "equal" | "custom";
 type ReportTab = "events" | "members";
 
 const makeId = () => crypto.randomUUID();
+
+/** Chip tone per payment status. Each chip also has a word and a mark. */
+const CX_TONE = {
+  paid: "mx-badge--ok",
+  partial: "mx-badge--info",
+  unpaid: "mx-badge--warn",
+  all: ""
+} as const;
 
 export default function CashDistribution({
   distributions,
@@ -1314,8 +1323,11 @@ export default function CashDistribution({
       </div>
     );
   }
-    return (
-    <div className="cash-page-midnight">
+  const collectedPercent =
+    stats.allocated > 0 ? Math.min(100, (stats.paid / stats.allocated) * 100) : 0;
+
+  return (
+    <div className="cash-page-midnight cash7">
       <style>{`
         .cash-page-midnight {
           --cash-bg: var(--bg);
@@ -1675,39 +1687,42 @@ export default function CashDistribution({
         </div>
       </header>
 
-      <div className="cash-grid">
-        <div className="cash-stat">
-          <span>Total Allocated</span>
-          <strong>{money(stats.allocated)}</strong>
-        </div>
-        <div className="cash-stat">
-          <span>Total Paid</span>
-          <strong className="cash-paid">{money(stats.paid)}</strong>
-        </div>
-        <div className="cash-stat">
-          <span>Total Pending</span>
-          <strong className="cash-pending">{money(stats.pending)}</strong>
-        </div>
-      </div>
+      <div className="cx-hero mx-card mx-card--hero">
+        <p className="cx-eyebrow">Total Pending</p>
+        <strong className="cx-hero-amount">
+          <MoneyText text={money(stats.pending)} className="mx-money--display" />
+        </strong>
 
-      <div className="cash-collect" aria-label="Collection progress">
-        <div className="cash-collect-row">
-          <span>Collected</span>
-          <strong>
-            {stats.allocated > 0
-              ? `${Math.min(100, (stats.paid / stats.allocated) * 100).toFixed(0)}%`
-              : "—"}
-          </strong>
-        </div>
-        <div className="cash-progress">
+        <div className="cx-collect" role="group" aria-label="Collection progress">
+          <div className="cx-collect-row">
+            <span>Collected</span>
+            <strong>{stats.allocated > 0 ? `${collectedPercent.toFixed(0)}%` : "—"}</strong>
+          </div>
           <div
-            className="cash-progress-bar mx-grow-x"
-            style={{
-              width: `${stats.allocated > 0
-                ? Math.min(100, (stats.paid / stats.allocated) * 100)
-                : 0}%`,
-            }}
-          />
+            className="cx-bar"
+            role="progressbar"
+            aria-label="Collected so far"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(collectedPercent)}
+          >
+            <span className="cx-bar-fill mx-grow-x" style={{ width: `${collectedPercent}%` }} />
+          </div>
+        </div>
+
+        <div className="cx-hero-stats">
+          <div className="cx-stat mx-card-inner">
+            <span>Total Allocated</span>
+            <strong>
+              <MoneyText text={money(stats.allocated)} className="mx-money--fit" />
+            </strong>
+          </div>
+          <div className="cx-stat mx-card-inner">
+            <span>Total Paid</span>
+            <strong className="cx-paid">
+              <MoneyText text={money(stats.paid)} className="mx-money--fit" />
+            </strong>
+          </div>
         </div>
       </div>
 
@@ -2079,7 +2094,7 @@ export default function CashDistribution({
 
               return (
                 <article
-                  className={`cash-event-card mx-card-press cash-event-${eventStatus(event)}`}
+                  className={`cx-event mx-card mx-card-press cx-event-${eventStatus(event)}`}
                   key={event.id}
                 >
                   <div className="cash-event-top">
@@ -2087,7 +2102,7 @@ export default function CashDistribution({
                       <div className="cash-event-title-row">
                         <h3>{event.eventName}</h3>
                         <span
-                          className={`cash-status cash-status-${eventStatus(event)}`}
+                          className={`cx-mark cx-mark-${eventStatus(event)} mx-badge ${CX_TONE[eventStatus(event)]}`}
                         >
                           {statusLabel(eventStatus(event))}
                         </span>
@@ -2117,18 +2132,24 @@ export default function CashDistribution({
                     </button>
                   </div>
 
-                  <div className="cash-event-summary">
+                  <div className="cx-event-sum">
                     <div>
                       <span>Allocated</span>
-                      <strong>{money(allocated)}</strong>
+                      <strong>
+                        <MoneyText text={money(allocated)} className="mx-money--fit" />
+                      </strong>
                     </div>
                     <div>
                       <span>Paid</span>
-                      <strong className="cash-positive">{money(paid)}</strong>
+                      <strong className="cx-paid">
+                        <MoneyText text={money(paid)} className="mx-money--fit" />
+                      </strong>
                     </div>
                     <div>
                       <span>Pending</span>
-                      <strong className="cash-negative">{money(pending)}</strong>
+                      <strong className="cx-owed">
+                        <MoneyText text={money(pending)} className="mx-money--fit" />
+                      </strong>
                     </div>
                     <div>
                       <span>Members</span>
@@ -2136,20 +2157,21 @@ export default function CashDistribution({
                     </div>
                   </div>
 
-                  <div className="cash-progress">
-                    <div
-                      className="cash-progress-bar mx-grow-x"
-                      style={{
-                        width: `${
-                          allocated > 0
-                            ? Math.min((paid / allocated) * 100, 100)
-                            : 0
-                        }%`,
-                      }}
+                  <div
+                    className="cx-bar"
+                    role="progressbar"
+                    aria-label={`${event.eventName} paid so far`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0)}
+                  >
+                    <span
+                      className="cx-bar-fill mx-grow-x"
+                      style={{ width: `${allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0}%` }}
                     />
                   </div>
 
-                  <div className="cash-badges">
+                  <div className="cx-counts">
                     {(["paid", "partial", "unpaid"] as const).map((key) => {
                       const count = event.members.filter(
                         (member) => memberStatus(member) === key
@@ -2158,7 +2180,7 @@ export default function CashDistribution({
                       return count > 0 ? (
                         <span
                           key={key}
-                          className={`cash-badge cash-badge-${key}`}
+                          className={`cx-mark cx-mark-${key} mx-badge ${CX_TONE[key]}`}
                         >
                           {count} {statusLabel(key).toLowerCase()}
                         </span>
