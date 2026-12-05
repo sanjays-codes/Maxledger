@@ -128,6 +128,21 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
+ * Renders a formatted rupee string with a smaller, muted rupee sign.
+ * The text comes from the existing money() formatter, so grouping and
+ * rounding are unchanged. Anything without a leading sign is shown as is.
+ */
+function MoneyText({ text, className = "" }: { text: string; className?: string }) {
+  const hasSign = text.startsWith("\u20B9");
+  return (
+    <span className={`mx-money${text.length > 11 ? " mx-money--long" : ""} ${className}`.trim()}>
+      {hasSign && <span className="mx-money-sym">{"\u20B9"}</span>}
+      {hasSign ? text.slice(1) : text}
+    </span>
+  );
+}
+
+/**
  * Counts a number up to its target. The first time in a session it runs from
  * zero (700 ms); later changes run from the value on screen (300 ms), so a
  * new entry never makes the balance jump back. The real value is always what
@@ -367,7 +382,9 @@ export default function CustomDashboard({
               className={`premium-balance-amount${balance < 0 ? " negative" : ""}`}
               aria-label={money(balance)}
             >
-              <span aria-hidden="true">{money(heroBalance)}</span>
+              <span aria-hidden="true">
+                <MoneyText text={money(heroBalance)} className="mx-money--display" />
+              </span>
             </h2>
 
             <span
@@ -392,7 +409,7 @@ export default function CustomDashboard({
                 </span>
                 <div>
                   <span className="premium-stat-label">Total income</span>
-                  <strong>{money(income)}</strong>
+                  <strong><MoneyText text={money(income)} className="mx-money--fit" /></strong>
                 </div>
               </div>
 
@@ -402,7 +419,7 @@ export default function CustomDashboard({
                 </span>
                 <div>
                   <span className="premium-stat-label">Total expenses</span>
-                  <strong>{money(expenses)}</strong>
+                  <strong><MoneyText text={money(expenses)} className="mx-money--fit" /></strong>
                 </div>
               </div>
             </div>
@@ -429,8 +446,8 @@ export default function CustomDashboard({
                 </div>
 
                 <div className="premium-month-foot">
-                  <span>In <strong>{money(monthIncome)}</strong></span>
-                  <span>Out <strong>{money(monthExpenses)}</strong></span>
+                  <span>In <strong><MoneyText text={money(monthIncome)} /></strong></span>
+                  <span>Out <strong><MoneyText text={money(monthExpenses)} /></strong></span>
                 </div>
               </div>
             )}
@@ -494,7 +511,7 @@ export default function CustomDashboard({
                     <div className={`premium-transaction-amount ${item.type}`}>
                       <strong>
                         {item.type === "income" ? "+" : "−"}
-                        {money(item.amount)}
+                        <MoneyText text={money(item.amount)} className="mx-money--row" />
                       </strong>
                     </div>
                   </div>
@@ -517,7 +534,7 @@ export default function CustomDashboard({
             </div>
 
             <h2 className="premium-pending-amount">
-              {money(outstanding)}
+              <MoneyText text={money(outstanding)} />
             </h2>
 
             <div className="premium-pending-meta">
@@ -544,10 +561,13 @@ export default function CustomDashboard({
                       >
                         <span>{payment.customerName}</span>
                         <strong>
-                          {money(Math.max(
-                            0,
-                            payment.expectedAmount - received
-                          ))}
+                          <MoneyText
+                            text={money(Math.max(
+                              0,
+                              payment.expectedAmount - received
+                            ))}
+                            className="mx-money--row"
+                          />
                         </strong>
                       </div>
                     );
