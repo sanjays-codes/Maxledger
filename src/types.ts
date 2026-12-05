@@ -15,6 +15,8 @@ export interface Transaction {
   accountId?: string;
   paymentId?: string;
   receiptId?: string;
+  /** Cash Distribution event this expense belongs to. Optional; one event at most. */
+  distributionId?: string;
   /** Set only on transactions created from a recurring entry. */
   recurringId?: string;
   /** The due date (YYYY-MM-DD) of the occurrence this transaction was created for. */
@@ -92,6 +94,8 @@ export interface PendingPayment {
   /** Optional. An empty string means no expected date was set. */
   expectedDate: string;
   eventAttendedDate?: string;
+  /** Cash Distribution event this customer payment belongs to. Optional; one event at most. */
+  distributionId?: string;
   /** Where the event or work took place. */
   location?: string;
   /** Time in, 24-hour "HH:MM". */
