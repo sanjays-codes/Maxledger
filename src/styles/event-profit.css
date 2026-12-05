@@ -1,0 +1,55 @@
+/* Event profit panel inside a Cash Distribution event. Tokens only. */
+.ep-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
+}
+
+.ep-panel h4 { margin: 0; font-size: var(--text-section); }
+
+.ep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.ep-grid dt { color: var(--muted); font-size: var(--text-caption); }
+.ep-grid dd {
+  margin: 2px 0 0;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ep-profit dd { color: var(--green); font-size: var(--text-title); font-weight: var(--weight-medium); }
+.ep-profit dd.ep-loss { color: var(--red); }
+.ep-expected dd { color: var(--muted); }
+
+.ep-note { margin: 0; color: var(--muted); font-size: var(--text-label); line-height: var(--leading-body); }
+
+.ep-linked { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ep-linked li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ep-linked span { display: grid; min-width: 0; }
+.ep-linked small { color: var(--muted); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.ep-linked button, .ep-link button, .ep-link select { min-height: var(--tap-min); }
+
+.ep-link { display: grid; gap: var(--space-2); }
+.ep-link label { color: var(--muted); font-size: var(--text-label); }
+
+.ep-profit { grid-column: 1 / -1; }
+.ep-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.ep-link input { min-height: var(--tap-min); }
+.ep-error { margin: 0; color: var(--red); font-size: var(--text-label); }
+
+.ep-compare summary { display: flex; align-items: center; min-height: var(--tap-min); cursor: pointer; font-weight: var(--weight-medium); }
+.ep-scroll { overflow-x: auto; }
+.ep-table { width: 100%; border-collapse: collapse; font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.ep-table th, .ep-table td { padding: var(--space-2) var(--space-3); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+.ep-table th:first-child, .ep-table td:first-child { text-align: left; }
+.ep-table th { color: var(--muted); font-weight: var(--weight-medium); }
+.ep-table .ep-loss { color: var(--red); }
