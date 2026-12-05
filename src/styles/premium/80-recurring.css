@@ -1,0 +1,388 @@
+/*
+  Premium Phase 7c: Recurring entries. Loaded last.
+
+  Recurring sits on the Budgets tab, under the budgets. That screen already has
+  its one bright surface (the total-spending hero from 7b), so this section adds
+  no hero. Every rule is scoped under .app-shell .rec.rec7 (the "rec7" class is
+  added in RecurringEntries.tsx), so it wins on order and specificity without
+  !important, and no other screen is touched. Tokens only: no hex or rgba values.
+
+  What changes, in plain words:
+  - Planned income and expenses are one quiet card with a ruled divider, not two
+    boxes. They stay planned figures, never real income or expenses.
+  - "Waiting for you" is a neutral card with a hairline green edge. Its Add
+    button is the one filled green control, because it moves money.
+  - Rows are quiet cards: no opacity dimming (it hurt contrast on paused rows).
+    Only an overdue row gets a coloured edge, and its chip says "Overdue" too.
+  - Status is a chip with a word and a mark (dot, bars, ring), never colour alone.
+  - The next due date is a chip: red when overdue, amber when due within a week,
+    plain muted text otherwise. Each says so in words.
+  - Amounts use the money numerals and never clip: the amount keeps its width,
+    the name gives way.
+  - Filter chips are 44 px tall, the same look as the Pending screen.
+
+  Motion: press feedback only (scale 0.98, 120 ms, transform). Nothing loops.
+*/
+
+.app-shell .rec.rec7 {
+  gap: var(--space-3);
+}
+
+/* ---------- Planned totals: one card, one divider ---------- */
+
+.app-shell .rec.rec7 .rec-stats {
+  --mx-pad: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app-shell .rec.rec7 .rec-stat {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.app-shell .rec.rec7 .rec-stat + .rec-stat {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.app-shell .rec.rec7 .rec-stat span {
+  font-size: var(--text-caption);
+}
+
+.app-shell .rec.rec7 .rec-stat strong {
+  min-width: 0;
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Money: sign stays text, rupee mark takes the amount's tone ---------- */
+
+.app-shell .rec.rec7 .rec-stat-income .mx-money-sym,
+.app-shell .rec.rec7 .rec-income .mx-money-sym {
+  color: var(--green-strong);
+}
+
+.app-shell .rec.rec7 .rec-stat-expense .mx-money-sym,
+.app-shell .rec.rec7 .rec-expense .mx-money-sym {
+  color: var(--red);
+}
+
+/*
+  Older rules colour and size every span inside the "waiting" text. An amount
+  inside it is a span too, so it goes back to the tone of its own wrapper.
+*/
+.app-shell .rec.rec7 .rec-due-text .mx-money {
+  color: inherit;
+  font-size: inherit;
+}
+
+.app-shell .rec.rec7 .rec-amount {
+  flex-shrink: 0;
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Add button: neutral, so the Budgets tab keeps one green action ---------- */
+
+.app-shell .rec.rec7 .rec-add {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.app-shell .rec.rec7 .rec-add[aria-expanded="true"] {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-2);
+}
+
+/* ---------- Form: tokens instead of the old green rgba ---------- */
+
+.app-shell .rec.rec7 .rec-form {
+  border-color: var(--green-line);
+  border-radius: var(--radius-card);
+}
+
+/* ---------- Waiting for you: neutral card, one green action ---------- */
+
+/* Older rules gave these cards a 14 px radius and 12/14 px padding. Same as rows now. */
+.app-shell .rec.rec7 .rec-due,
+.app-shell .rec.rec7 .rec-upcoming {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.app-shell .rec.rec7 .rec-due {
+  border-color: var(--green-line);
+}
+
+.app-shell .rec.rec7 .rec-due h3 {
+  margin-bottom: var(--space-2);
+  color: var(--text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .rec.rec7 .rec-due h3 svg {
+  color: var(--green);
+}
+
+.app-shell .rec.rec7 .rec-due ul {
+  gap: 0;
+}
+
+.app-shell .rec.rec7 .rec-due li {
+  padding: var(--space-3) 0;
+}
+
+.app-shell .rec.rec7 .rec-due li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .rec.rec7 .rec-due li:last-child {
+  padding-bottom: 0;
+}
+
+.app-shell .rec.rec7 .rec-due-actions button {
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .rec.rec7 .rec-due-actions button.rec-skip {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-2);
+}
+
+/* ---------- Upcoming: ruled rows ---------- */
+
+.app-shell .rec.rec7 .rec-upcoming h3 {
+  margin-bottom: var(--space-1);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .rec.rec7 .rec-upcoming ul {
+  gap: 0;
+}
+
+.app-shell .rec.rec7 .rec-upcoming li {
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.app-shell .rec.rec7 .rec-upcoming li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .rec.rec7 .rec-up-date {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+
+/* Overdue was amber here and red on the rows. It is red in both now. */
+.app-shell .rec.rec7 .rec-overdue {
+  flex-shrink: 0;
+  background: var(--red-soft);
+  color: var(--red);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Filters: chips like .mx-chip, 44 px tall ---------- */
+
+.app-shell .rec.rec7 .chip-row {
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.app-shell .rec.rec7 .chip-row .filter-chip {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .rec.rec7 .chip-row .filter-chip:active {
+  transform: scale(0.98);
+}
+
+.app-shell .rec.rec7 .chip-row .filter-chip.filter-chip-active {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.app-shell .rec.rec7 .chip-row .filter-chip-count {
+  color: inherit;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* ---------- Rows: quiet cards ---------- */
+
+.app-shell .rec.rec7 .rec-list {
+  gap: var(--space-3);
+}
+
+.app-shell .rec.rec7 .rec-item {
+  gap: var(--space-2);
+  padding: var(--mx-pad);
+  border-color: var(--border);
+  border-radius: var(--mx-radius);
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+/* Paused and finished rows were dimmed with opacity, which broke text contrast. */
+.app-shell .rec.rec7 .rec-item-paused,
+.app-shell .rec.rec7 .rec-item-completed {
+  opacity: 1;
+}
+
+.app-shell .rec.rec7 .rec-item-paused .rec-item-text strong,
+.app-shell .rec.rec7 .rec-item-completed .rec-item-text strong {
+  color: var(--text-2);
+}
+
+/* Only an overdue row gets a coloured edge. Must follow the base rule above. */
+.app-shell .rec.rec7 .rec-item:has(.rec-next-late) {
+  border-color: var(--red-line);
+}
+
+.app-shell .rec.rec7 .rec-item-text strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.app-shell .rec.rec7 .rec-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+/* ---------- Chips: status and next due, a word and a mark ---------- */
+
+.app-shell .rec.rec7 .rec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.app-shell .rec.rec7 .rec-badges .mx-badge {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+}
+
+.app-shell .rec.rec7 .rec-status::before {
+  content: "";
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+/* Active: a filled dot. */
+.app-shell .rec.rec7 .rec-status-active::before {
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+/* Paused: two bars. */
+.app-shell .rec.rec7 .rec-status-paused {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.app-shell .rec.rec7 .rec-status-paused::before {
+  border-inline: 2px solid currentColor;
+}
+
+/* Completed: a ring, nothing more is due. */
+.app-shell .rec.rec7 .rec-status-completed {
+  color: var(--muted);
+}
+
+.app-shell .rec.rec7 .rec-status-completed::before {
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+/* Next due: red or amber chips carry their tone. Calm is plain text, no chip. */
+.app-shell .rec.rec7 .rec-next {
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .rec.rec7 .rec-badges .rec-next-calm {
+  padding-inline: 0;
+  background: none;
+  color: var(--muted);
+}
+
+/* ---------- Actions: neutral, delete says what it does in red ---------- */
+
+.app-shell .rec.rec7 .rec-actions {
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .rec.rec7 .rec-actions button {
+  min-height: var(--hit);
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .rec.rec7 .rec-actions button.rec-danger {
+  border-color: var(--red-line);
+  color: var(--red);
+}
+
+.app-shell .rec.rec7 .rec-actions button:active,
+.app-shell .rec.rec7 .rec-due-actions button:active,
+.app-shell .rec.rec7 .rec-add:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Focus ---------- */
+
+.app-shell .rec.rec7 button:focus-visible,
+.app-shell .rec.rec7 .chip-row .filter-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion ---------- */
+
+:root[data-motion="reduced"] .app-shell .rec.rec7 .chip-row .filter-chip,
+:root[data-motion="reduced"] .app-shell .rec.rec7 .rec-actions button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .rec.rec7 .chip-row .filter-chip:active,
+:root[data-motion="reduced"] .app-shell .rec.rec7 .rec-actions button:active,
+:root[data-motion="reduced"] .app-shell .rec.rec7 .rec-due-actions button:active,
+:root[data-motion="reduced"] .app-shell .rec.rec7 .rec-add:active {
+  transform: none;
+}
