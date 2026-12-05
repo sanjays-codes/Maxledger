@@ -1,0 +1,100 @@
+/*
+  Premium Phase 4: app shell and navigation.
+  Scoped under .app-shell (like home-polish.css) and loaded after it, so it
+  wins on specificity and order with no !important. Colours, sizes and motion
+  come from tokens.css. No new hex, no new backdrop-filter, no new looping
+  animation. The glass count stays at two: the top bar and the bottom nav.
+*/
+
+/* ---------- Top bar ---------- */
+
+/* Clear the status bar. --safe-top is 0 on devices that report no inset. */
+.app-shell .topbar {
+  padding-top: calc(var(--space-4) + var(--safe-top));
+}
+
+/* The logo tile is quiet: the one bright thing on a screen is the content, not the header. */
+.app-shell .topbar .brand-icon {
+  border: 1px solid var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
+  box-shadow: none;
+}
+
+.app-shell .topbar .brand h1 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+}
+
+/* Screen title: which screen this is, in the caption size (was 9px credit text). */
+.app-shell .topbar-screen {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+
+/* 44px touch targets in the bar. */
+.app-shell .topbar .icon-button {
+  width: var(--hit);
+  height: var(--hit);
+}
+
+/* The sync pill keeps its compact look and gets a 44px touch area. */
+.app-shell .topbar .sync-pill {
+  position: relative;
+}
+
+.app-shell .topbar .sync-pill::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit));
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+/* ---------- Bottom navigation ---------- */
+
+/* Gesture bar and three-button bar both: the inset comes from --safe-bottom. */
+.app-shell .bottom-nav {
+  padding-bottom: calc(var(--space-2) + var(--safe-bottom));
+}
+
+/* Amber badge, dark text from the palette (was a stray hex). */
+.app-shell .bottom-nav .nav-badge {
+  color: var(--bg);
+}
+
+/* Content always ends above the bar: bar height (68px) plus the inset plus air. */
+.app-shell {
+  padding-bottom: calc(92px + var(--space-4) + var(--safe-bottom));
+}
+
+/* ---------- Screen change ---------- */
+
+/*
+  160 ms fade and 6px rise on the screen content when the tab changes.
+  Transform and opacity only. Fill mode "backwards" means nothing is left on
+  the element afterwards, so fixed sheets inside a screen are never trapped
+  by a lingering transform. Never delays a save, delete, pay or undo.
+*/
+@keyframes mx-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.mx-screen {
+  animation: mx-screen-in 160ms var(--ease-out) backwards;
+}
+
+:root[data-motion="reduced"] .mx-screen {
+  animation: none;
+}
