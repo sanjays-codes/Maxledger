@@ -1,0 +1,735 @@
+/*
+  Premium Phase 7b: Budgets and Categories. Loaded last.
+
+  Scoped under .app-shell .budget-page.bm7 and .app-shell .category-manager.cm7
+  (the "7" classes are added in BudgetManager.tsx and CategoryManager.tsx), so
+  every rule wins on order and specificity without !important and no other
+  screen is touched. Tokens only: no hex values.
+
+  Budgets, in plain words:
+  - The total-spending hero is the one bright surface on the screen.
+  - Budget cards are quiet: no coloured side stripe. Status is a badge with a
+    word and a mark (tick, circle, triangle), never colour alone. Only an
+    over-budget card gets a coloured edge, and its badge says "Over budget".
+  - Amounts use the money numerals (tabular, rupee sign small and muted).
+  - Green is kept for the one main action ("Set a budget"). Export is neutral.
+
+  Categories, in plain words:
+  - No bright surface: a category list has no money to show. The one filled
+    control is the Add button.
+  - The list is one card with ruled rows, not a box per row.
+  - Expense/Income tabs and the type toggle are a quiet segmented control.
+  - Colour swatches keep a 44 px touch area; the picked one has a ring.
+
+  Motion: press feedback only (scale 0.98, 120 ms, transform). The ring draws
+  once on mount and is switched off under reduced motion. Nothing loops.
+*/
+
+/* =====================================================================
+   Budgets
+   ===================================================================== */
+
+.app-shell .budget-page.bm7 {
+  gap: var(--space-3);
+}
+
+/* ---------- Month stepper ---------- */
+
+.app-shell .budget-page.bm7 .bm-month-nav > button {
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-2);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav > button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav > button:disabled {
+  opacity: 0.5;
+}
+
+.app-shell .budget-page.bm7 .bm-month-nav .budget-month-picker {
+  min-height: var(--hit);
+}
+
+/* ---------- Hero: the one bright element ---------- */
+
+.app-shell .budget-page.bm7 .bm-hero {
+  --mx-pad: var(--space-5);
+  padding: var(--mx-pad);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+  color: var(--text-on-hero);
+}
+
+.app-shell .budget-page.bm7 .bm-hero-top {
+  color: var(--text-on-hero-muted);
+}
+
+.app-shell .budget-page.bm7 .bm-eyebrow {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.app-shell .budget-page.bm7 .bm-hero-amount {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--text-on-hero);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .budget-page.bm7 .bm-hero-note {
+  margin: var(--space-2) 0 0;
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+}
+
+.app-shell .budget-page.bm7 .bm-hero-amount .mx-money,
+.app-shell .budget-page.bm7 .bm-hero-note .mx-money {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+.app-shell .budget-page.bm7 .bm-hero-amount .mx-money--display {
+  font-size: var(--text-hero);
+}
+
+.app-shell .budget-page.bm7 .bm-hero-amount .mx-money--display.mx-money--long {
+  font-size: clamp(1.5rem, 1rem + 2.6vw, 2.25rem);
+}
+
+.app-shell .budget-page.bm7 .bm-hero .mx-money-sym {
+  display: inline;
+  color: var(--text-on-hero-muted);
+  font-size: 0.7em;
+}
+
+/* Status counts: badges with a mark and a word. */
+.app-shell .budget-page.bm7 .bm-counts {
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.app-shell .budget-page.bm7 .bm-count {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .budget-page.bm7 .bm-count-ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.app-shell .budget-page.bm7 .bm-count-near {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.app-shell .budget-page.bm7 .bm-count-over {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* ---------- Progress bar (hero) ---------- */
+
+.app-shell .budget-page.bm7 .bm-bar {
+  height: 6px;
+  background: var(--bg);
+}
+
+.app-shell .budget-page.bm7 .bm-bar span {
+  background: var(--green);
+}
+
+.app-shell .budget-page.bm7 .bm-bar-near span {
+  background: var(--amber);
+}
+
+.app-shell .budget-page.bm7 .bm-bar-over span {
+  background: var(--red);
+}
+
+/* ---------- Add button: the one filled action ---------- */
+
+.app-shell .budget-page.bm7 .bm-add {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .budget-page.bm7 .bm-add[aria-expanded="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ---------- Form ---------- */
+
+.app-shell .budget-page.bm7 .bm-form {
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.app-shell .budget-page.bm7 .bm-form label {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/* 16 px text so the Android web view never zooms on focus. */
+.app-shell .budget-page.bm7 .bm-form input,
+.app-shell .budget-page.bm7 .bm-form select {
+  min-height: var(--hit);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 1rem;
+}
+
+.app-shell .budget-page.bm7 .bm-form input:focus,
+.app-shell .budget-page.bm7 .bm-form select:focus {
+  border-color: var(--green-line);
+  box-shadow: none;
+}
+
+.app-shell .budget-page.bm7 .bm-form input:focus-visible,
+.app-shell .budget-page.bm7 .bm-form select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.app-shell .budget-page.bm7 .bm-form .form-hint {
+  color: var(--text-subtle);
+}
+
+.app-shell .budget-page.bm7 .bm-form .submit-button {
+  border-radius: var(--radius-md);
+  background: var(--green);
+  box-shadow: none;
+  color: var(--on-green);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Filter chips: 44 px, same look as .mx-chip ---------- */
+
+.app-shell .budget-page.bm7 .chip-row {
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.app-shell .budget-page.bm7 .chip-row .filter-chip {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .budget-page.bm7 .chip-row .filter-chip:active {
+  transform: scale(0.98);
+}
+
+.app-shell .budget-page.bm7 .chip-row .filter-chip.filter-chip-active {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.app-shell .budget-page.bm7 .chip-row .filter-chip-count {
+  color: inherit;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* ---------- List header and export ---------- */
+
+.app-shell .budget-page.bm7 .bm-list {
+  gap: var(--space-3);
+}
+
+.app-shell .budget-page.bm7 .bm-list-head h3 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+}
+
+/* Export is not the main action, so it is neutral, not green. */
+.app-shell .budget-page.bm7 .bm-export {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Budget cards: quiet, no side stripe ---------- */
+
+.app-shell .budget-page.bm7 .bm-card {
+  --mx-pad: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--mx-pad);
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+.app-shell .budget-page.bm7 .bm-card::before {
+  content: none;
+}
+
+.app-shell .budget-page.bm7 .bm-card.bm-over {
+  border-color: var(--red-line);
+}
+
+.app-shell .budget-page.bm7 .bm-card-title h3 {
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Badge: a word and a mark, so colour is never the only signal. */
+.app-shell .budget-page.bm7 .bm-badge {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .budget-page.bm7 .bm-badge-ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.app-shell .budget-page.bm7 .bm-badge-near {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.app-shell .budget-page.bm7 .bm-badge-over {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.app-shell .budget-page.bm7 .bm-card-actions button {
+  color: var(--text-2);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .budget-page.bm7 .bm-card-actions button.bm-danger {
+  color: var(--red);
+}
+
+.app-shell .budget-page.bm7 .bm-card-actions button:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Amounts ---------- */
+
+/*
+  Older rules style every span inside .bm-card-money (muted, label size).
+  Inside the <strong> a span is the amount and its rupee sign, so it goes back
+  to normal inline text. Amounts stay on one line.
+*/
+.app-shell .budget-page.bm7 .bm-card-money {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.app-shell .budget-page.bm7 .bm-card-money strong {
+  min-width: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.app-shell .budget-page.bm7 .bm-card-money strong .mx-money {
+  display: inline-block;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.app-shell .budget-page.bm7 .bm-card-money strong .mx-money-sym {
+  display: inline;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .budget-page.bm7 .bm-card-money > span {
+  color: var(--text-subtle);
+  font-size: var(--text-label);
+}
+
+.app-shell .budget-page.bm7 .bm-card-money > span .mx-money {
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+}
+
+/* Remaining is plain text colour; it takes a colour only near or over the limit. */
+.app-shell .budget-page.bm7 .bm-left {
+  color: var(--text-2);
+  font-size: var(--text-label);
+}
+
+.app-shell .budget-page.bm7 .bm-left .mx-money {
+  color: inherit;
+  font-size: inherit;
+  text-align: left;
+}
+
+.app-shell .budget-page.bm7 .bm-card.bm-near .bm-left {
+  color: var(--amber);
+}
+
+.app-shell .budget-page.bm7 .bm-card.bm-over .bm-left {
+  color: var(--red);
+}
+
+.app-shell .budget-page.bm7 .bm-card.bm-near .bm-left .mx-money-sym,
+.app-shell .budget-page.bm7 .bm-card.bm-over .bm-left .mx-money-sym {
+  color: inherit;
+}
+
+/* ---------- Ring: used share. Status colour plus the percent as text. ---------- */
+
+.app-shell .budget-page.bm7 .bm-ring {
+  color: var(--green);
+}
+
+.app-shell .budget-page.bm7 .bm-ring-near {
+  color: var(--amber);
+}
+
+.app-shell .budget-page.bm7 .bm-ring-over {
+  color: var(--red);
+}
+
+.app-shell .budget-page.bm7 .bm-ring-track {
+  stroke: var(--surface-3);
+}
+
+.app-shell .budget-page.bm7 .bm-ring span {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Focus ---------- */
+
+.app-shell .budget-page.bm7 button:focus-visible,
+.app-shell .budget-page.bm7 .budget-month-picker input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   Categories
+   ===================================================================== */
+
+.app-shell .category-manager.cm7 {
+  gap: var(--space-3);
+}
+
+/* ---------- Header: quiet, no bright surface ---------- */
+
+.app-shell .category-manager.cm7 .cm-hero {
+  --mx-pad: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--mx-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+.app-shell .category-manager.cm7 .cm-hero-icon {
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.app-shell .category-manager.cm7 .cm-hero-copy span {
+  color: var(--text-subtle);
+  font-size: var(--text-label);
+  letter-spacing: 0;
+}
+
+.app-shell .category-manager.cm7 .cm-hero-copy h2 {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.app-shell .category-manager.cm7 .cm-hero-total strong {
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .category-manager.cm7 .cm-hero-total span {
+  color: var(--text-subtle);
+}
+
+/* ---------- Segmented control: tabs and type toggle ---------- */
+
+.app-shell .category-manager.cm7 .cm-tabs,
+.app-shell .category-manager.cm7 .cm-type {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* Inner radius = outer 14 minus padding 4 = 10. */
+.app-shell .category-manager.cm7 .cm-tabs button,
+.app-shell .category-manager.cm7 .cm-type button {
+  min-height: var(--hit);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .category-manager.cm7 .cm-tabs button:active,
+.app-shell .category-manager.cm7 .cm-type button:active {
+  transform: scale(0.98);
+}
+
+/* Picked tab: a raised surface and full-strength text. aria-pressed is set too. */
+.app-shell .category-manager.cm7 .cm-tabs button.active,
+.app-shell .category-manager.cm7 .cm-type button.active {
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .category-manager.cm7 .cm-tabs button span {
+  background: var(--bg);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .category-manager.cm7 .cm-tabs button.active span {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- Add button: the one filled action ---------- */
+
+.app-shell .category-manager.cm7 .cm-add {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  color: var(--on-green);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+}
+
+/* ---------- Form ---------- */
+
+.app-shell .category-manager.cm7 .cm-form {
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.app-shell .category-manager.cm7 .category-kicker {
+  color: var(--text-subtle);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.app-shell .category-manager.cm7 .cm-form-head h3 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .category-manager.cm7 .cm-label,
+.app-shell .category-manager.cm7 .cm-form label {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/* 16 px text so the Android web view never zooms on focus. */
+.app-shell .category-manager.cm7 .cm-form input[type="text"],
+.app-shell .category-manager.cm7 .cm-form input:not([type]),
+.app-shell .category-manager.cm7 .cm-form select {
+  min-height: var(--hit);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 1rem;
+}
+
+.app-shell .category-manager.cm7 .cm-form input:focus,
+.app-shell .category-manager.cm7 .cm-form select:focus {
+  border-color: var(--green-line);
+  box-shadow: none;
+}
+
+.app-shell .category-manager.cm7 .cm-form input:focus-visible,
+.app-shell .category-manager.cm7 .cm-form select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.app-shell .category-manager.cm7 .cm-submit {
+  border-radius: var(--radius-md);
+  background: var(--green);
+  box-shadow: none;
+  color: var(--on-green);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Swatches: 36 px look, 44 px touch area ---------- */
+
+.app-shell .category-manager.cm7 .cm-swatches {
+  gap: var(--space-3);
+}
+
+.app-shell .category-manager.cm7 .cm-swatches button {
+  position: relative;
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .category-manager.cm7 .cm-swatches button::after {
+  position: absolute;
+  inset: calc((var(--hit) - 36px) / -2);
+  content: "";
+}
+
+.app-shell .category-manager.cm7 .cm-swatches button:active {
+  transform: scale(0.98);
+}
+
+/* The picked colour has a ring and an inner gap, so it never relies on hue. */
+.app-shell .category-manager.cm7 .cm-swatches button.active {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--surface-2);
+}
+
+/* ---------- List: one card, ruled rows ---------- */
+
+.app-shell .category-manager.cm7 .cm-list {
+  --mx-pad: var(--space-4);
+  display: block;
+  padding: var(--space-1) var(--mx-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+.app-shell .category-manager.cm7 .cm-row {
+  gap: var(--space-3);
+  min-height: var(--hit);
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.app-shell .category-manager.cm7 .cm-row + .cm-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .category-manager.cm7 .cm-dot {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.app-shell .category-manager.cm7 .cm-info strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .category-manager.cm7 .cm-info span {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+}
+
+.app-shell .category-manager.cm7 .cm-actions {
+  margin-right: calc(var(--space-2) * -1);
+}
+
+.app-shell .category-manager.cm7 .cm-actions button {
+  color: var(--text-2);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .category-manager.cm7 .cm-actions button.cm-danger {
+  color: var(--red);
+}
+
+.app-shell .category-manager.cm7 .cm-actions button:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Focus ---------- */
+
+.app-shell .category-manager.cm7 button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   Reduced motion: the Settings switch, or the phone when never chosen.
+   ===================================================================== */
+
+:root[data-motion="reduced"] .app-shell .budget-page.bm7 button,
+:root[data-motion="reduced"] .app-shell .budget-page.bm7 .chip-row .filter-chip,
+:root[data-motion="reduced"] .app-shell .category-manager.cm7 button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .budget-page.bm7 button:active,
+:root[data-motion="reduced"] .app-shell .budget-page.bm7 .chip-row .filter-chip:active,
+:root[data-motion="reduced"] .app-shell .category-manager.cm7 button:active {
+  transform: none;
+}
+
+:root[data-motion="reduced"] .app-shell .budget-page.bm7 .bm-ring-fill {
+  animation: none;
+}
