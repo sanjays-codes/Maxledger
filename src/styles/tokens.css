@@ -191,3 +191,14 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/*
+  Premium Phase 6: sheet and form tokens. Additive only.
+  Scrim is 66% (the plan asks for 60 to 70%). Opening is slower than closing.
+*/
+:root {
+  --scrim: rgba(3, 6, 4, 0.66);
+  --duration-sheet-in: 280ms;
+  --duration-sheet-out: 160ms;
+  --z-sheet: 60;
+}
