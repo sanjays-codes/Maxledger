@@ -1111,7 +1111,9 @@ export default function App() {
 
           <div>
             <h1>MaxLedger</h1>
-            <small className="brand-credit">Made by Sanjay S</small>
+            <small className="topbar-screen">
+              {NAV_TABS.find(tab => tab.id === activeTab)?.label ?? "Help"}
+            </small>
           </div>
         </div>
 
@@ -1169,6 +1171,7 @@ export default function App() {
       />
 
       <ErrorBoundary scope="screen" resetKey={activeTab}>
+      <div key={activeTab} className="mx-screen">
       {activeTab === "home" && (
         <>
           <BackupReminder
@@ -1861,6 +1864,7 @@ export default function App() {
         <HelpCenter key={helpStart.n} startTutorialId={helpStart.id} />
       )}
 
+      </div>
       </ErrorBoundary>
 
       <footer className="app-branding">
