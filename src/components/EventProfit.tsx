@@ -5,6 +5,16 @@ import { formatDate, money, today } from "../services/format";
 import { eventProfit, expensesOfEvent, linkablePayments, paymentsOfEvent, setPaymentLink } from "../services/eventProfit";
 import { isValidIsoDate, parseMoney } from "../services/validation";
 import { pendingStatusKey, PENDING_STATUS_LABELS, receivedTotal } from "../services/pendingMath";
+import {
+  buildEventReport,
+  buildEventReportHtml,
+  drawEventReport,
+  eventExpenseCategoryOptions,
+  eventReportSheets
+} from "../services/eventReport";
+import { fileSafe, saveWorkbook } from "../services/excel";
+import { savePdfDocument } from "../services/pdf";
+import { showToast } from "../services/toast";
 
 interface Props {
   event: CashDistribution;
@@ -30,6 +40,33 @@ export default function EventProfit({ event, payments, onChange, transactions, e
   const linked = paymentsOfEvent(payments, event.id);
   const options = linkablePayments(payments);
 
+  const categoryOptions = eventExpenseCategoryOptions(expenseCategories);
+  const teamHistory = event.members.flatMap(member =>
+    (member.payments ?? []).map(payment => ({ member: member.memberName, payment }))
+  );
+
+  const buildReport = () => buildEventReport(event, payments, transactions, today());
+
+  async function exportPdf() {
+    try {
+      const report = buildReport();
+
+      await savePdfDocument(
+        `MaxLedger-Event-${fileSafe(event.eventName)}-${today()}.pdf`,
+        "ledger",
+        writer => drawEventReport(writer, report),
+        () => buildEventReportHtml(report)
+      );
+    } catch (failure) {
+      console.error("Event report PDF failed:", failure);
+      showToast("Unable to create the event report. Please try again.");
+    }
+  }
+
+  async function exportExcel() {
+    await saveWorkbook(`MaxLedger-Event-${fileSafe(event.eventName)}`, eventReportSheets(buildReport()));
+  }
+
   function link() {
     if (!choice) return;
     onChange(setPaymentLink(payments, choice, event.id, Date.now()));
@@ -43,13 +80,13 @@ export default function EventProfit({ event, payments, onChange, transactions, e
     const title = String(form.get("title") || "").trim();
     const amount = parseMoney(form.get("amount"));
     const date = String(form.get("date") || "");
-    const category = String(form.get("category") || "");
+    const category = String(form.get("category") || "").trim();
     const notes = String(form.get("notes") || "").trim();
 
     if (!title) return setError("Enter a name for the expense.");
     if (amount === null) return setError("Enter an amount above 0.");
     if (!isValidIsoDate(date)) return setError("Enter a valid date.");
-    if (!category) return setError("Choose a category.");
+    if (!category) return setError("Choose or type a category.");
 
     const now = Date.now();
 
@@ -130,7 +167,7 @@ export default function EventProfit({ event, payments, onChange, transactions, e
             <li key={item.id}>
               <span>
                 <strong>{item.title}</strong>
-                <small>{item.category} · {formatDate(item.date)}{item.notes ? ` · ${item.notes}` : ""}</small>
+                <small>{item.category} · {formatDate(item.date)} · Paid{item.notes ? ` · ${item.notes}` : ""}</small>
               </span>
               <strong>{money(item.amount)}</strong>
             </li>
@@ -145,15 +182,47 @@ export default function EventProfit({ event, payments, onChange, transactions, e
           <input name="amount" aria-label="Expense amount" inputMode="decimal" placeholder="Amount (₹)" />
           <input name="date" aria-label="Expense date" type="date" defaultValue={today()} />
         </div>
-        <select name="category" aria-label="Expense category" defaultValue="">
-          <option value="" disabled>Category</option>
-          {expenseCategories.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>
+        <input
+          name="category"
+          aria-label="Expense category"
+          list={`ep-cats-${event.id}`}
+          placeholder="Category, e.g. Venue or your own"
+          autoComplete="off"
+        />
+        <datalist id={`ep-cats-${event.id}`}>
+          {categoryOptions.map(name => <option key={name} value={name} />)}
+        </datalist>
         <input name="notes" aria-label="Description" placeholder="Description (optional)" autoComplete="off" />
         {error && <p className="ep-error" role="alert">{error}</p>}
         <button type="submit" className="cash-btn cash-btn-secondary">Add expense</button>
-        <p className="ep-note">Saved as a normal expense, so it also appears in your transactions, budgets and analytics. Add categories such as Venue or Food in the Categories tab.</p>
+        <p className="ep-note">Saved as a normal, paid expense, so it also appears in your transactions, budgets and analytics. A new category name is added to your categories. Money owed to the team is tracked in the team list below.</p>
       </form>
+
+      {teamHistory.length > 0 && (
+        <ul className="ep-linked" aria-label="Team payment history">
+          {teamHistory.map(({ member, payment }) => (
+            <li key={payment.id}>
+              <span>
+                <strong>{member}</strong>
+                <small>{formatDate(payment.paidDate)}{payment.referenceNote ? ` · ${payment.referenceNote}` : ""}</small>
+              </span>
+              <strong>{money(payment.amount)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="ep-link">
+        <span id={`ep-export-${event.id}`}>Event report</span>
+        <div className="ep-row" role="group" aria-labelledby={`ep-export-${event.id}`}>
+          <button type="button" className="cash-btn cash-btn-secondary" onClick={() => void exportPdf()}>
+            Export PDF
+          </button>
+          <button type="button" className="cash-btn cash-btn-secondary" onClick={() => void exportExcel()}>
+            Export Excel
+          </button>
+        </div>
+      </div>
 
       {options.length > 0 && (
         <div className="ep-link">
