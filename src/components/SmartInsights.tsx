@@ -4,7 +4,8 @@ import type { Budget, PendingPayment, RecurringEntry, Transaction } from "../typ
 import EmptyState from "./EmptyState";
 import { formatDate, money } from "../services/format";
 import { localToday } from "../services/pendingMath";
-import { buildRecommendations, type RecommendationTone } from "../services/recommendations";
+import { buildInsights } from "../services/insightsExtra";
+import type { RecommendationTone } from "../services/recommendations";
 
 interface Props {
   transactions: Transaction[];
@@ -34,7 +35,7 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
   const today = localToday();
 
   const items = useMemo(
-    () => buildRecommendations({ transactions, pendingPayments, budgets, recurringEntries }, today),
+    () => buildInsights({ transactions, pendingPayments, budgets, recurringEntries }, today),
     [transactions, pendingPayments, budgets, recurringEntries, today]
   );
 
