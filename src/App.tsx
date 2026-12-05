@@ -1,5 +1,7 @@
 import BottomNav from "./components/BottomNav";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -107,6 +109,9 @@ function withDeleted<T extends { id: string }>(
     new Set([...(current.deletedTransactionIds || []), ...removed])
   );
 }
+// The Planner (forecast) is only needed when it is opened.
+const Planner = lazy(() => import("./components/Planner"));
+
 type Filter = "all" | "income" | "expense";
 
 type Tab =
@@ -183,6 +188,7 @@ export default function App() {
   const [amountMax, setAmountMax] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [activeTab, setActiveTab] = useState<Tab>("home");
+  const [analyticsView, setAnalyticsView] = useState<"analytics" | "planner">("analytics");
   // Opening Help always remounts it, so it starts fresh at the right place.
   const [helpStart, setHelpStart] = useState<{ id?: string; n: number }>({ n: 0 });
   const openHelp = useCallback((tutorialId?: string) => {
@@ -522,6 +528,15 @@ export default function App() {
     setFormType(item.type);
     setSelectedCategory(item.category);
     setShowForm(true);
+  }
+
+  function openTransactionFromPlanner(transactionId: string) {
+    const item = data.transactions.find(row => row.id === transactionId);
+
+    if (!item) return;
+
+    setActiveTab("home");
+    openEditForm(item);
   }
 
   function closeForm() {
@@ -1677,11 +1692,49 @@ export default function App() {
       )}
 
       {activeTab === "analytics" && (
-        <Analytics
-          transactions={data.transactions}
-          pendingPayments={data.pendingPayments}
-          onExportCSV={rows => void exportTransactionsCSV(rows)}
-        />
+        <>
+          <div className="filter-tabs pl-switch" role="group" aria-label="Analytics or planner">
+            <button
+              type="button"
+              className={analyticsView === "analytics" ? "filter-active" : ""}
+              aria-pressed={analyticsView === "analytics"}
+              onClick={() => setAnalyticsView("analytics")}
+            >
+              Analytics
+            </button>
+
+            <button
+              type="button"
+              className={analyticsView === "planner" ? "filter-active" : ""}
+              aria-pressed={analyticsView === "planner"}
+              onClick={() => setAnalyticsView("planner")}
+            >
+              Planner
+            </button>
+          </div>
+
+          {analyticsView === "analytics" ? (
+            <Analytics
+              transactions={data.transactions}
+              pendingPayments={data.pendingPayments}
+              onExportCSV={rows => void exportTransactionsCSV(rows)}
+            />
+          ) : (
+            <Suspense fallback={<Skeleton rows={4} variant="cards" label="Loading planner" />}>
+              <Planner
+                transactions={data.transactions}
+                pendingPayments={data.pendingPayments}
+                recurringEntries={data.recurringEntries}
+                cashDistributions={data.cashDistributions}
+                deletedTransactionIds={data.deletedTransactionIds}
+                budgets={data.budgets}
+                onReceive={handleReceive}
+                onOpenTransaction={openTransactionFromPlanner}
+                onOpenSettings={() => setActiveTab("settings")}
+              />
+            </Suspense>
+          )}
+        </>
       )}
 
       {activeTab === "distribution" && (
