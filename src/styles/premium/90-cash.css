@@ -1,0 +1,319 @@
+/*
+  Premium Phase 7d, part 1: Cash Distribution top of screen. Loaded last.
+
+  Covers: the header buttons, the totals hero with collection progress, and the
+  Event History cards (status chip, amounts, paid bar, member counts).
+  NOT covered yet (later 7d parts): event form, expanded event details and
+  quick-pay rows, Export, Reports, Team, Categories and the Record Payment sheet.
+
+  Why new class names (cx-*) instead of overriding the old ones: the old
+  .cash-stat, .cash-event-card and .cash-event-summary rules live in four places
+  (the inline <style> in CashDistribution.tsx and three stylesheets) and many
+  use !important. The hero and the card now use cx-* classes, so those rules no
+  longer match and this file needs no !important. The old rules stay in place
+  for the parts of the screen not yet moved, and are listed as dead CSS for the
+  Phase 11 cleanup. Scoped under .app-shell .cash-page-midnight.cash7.
+  Tokens only: no hex or rgba values.
+
+  In plain words:
+  - Total Pending is the one bright surface: the money still owed to the team.
+  - Cards are quiet: no side stripe, no hover lift, no glow. Status is a chip
+    with a word and a mark (tick, half ring, ring), never colour alone.
+  - Paid is green, pending is amber (owed, not an error). Amounts use the money
+    numerals and never wrap.
+  - Both progress bars are real progress bars (role, value) with a 6-8 px track.
+
+  Motion: press feedback only (scale 0.98, 120 ms, transform). Nothing loops.
+*/
+
+/* ---------- Header: one green action, Export is neutral ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cash-header h2 {
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-header .cash-muted {
+  font-size: var(--text-label);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button-primary {
+  border-color: transparent;
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button:active {
+  transform: scale(0.98);
+}
+
+/* ---------- Hero: the one bright element ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-hero {
+  --mx-radius: var(--radius-xl);
+  --mx-pad: var(--space-4);
+  margin: var(--space-4) 0;
+  padding: var(--mx-pad);
+  border: 1px solid var(--green-line);
+  border-radius: var(--mx-radius);
+  background: var(--surface-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+  color: var(--text-on-hero);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-eyebrow {
+  margin: 0;
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-hero-amount {
+  display: block;
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--text-on-hero);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-hero .mx-money-sym {
+  color: var(--text-on-hero-muted);
+}
+
+/* ---------- Collection progress (inside the hero) ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-collect-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-collect-row strong {
+  color: var(--text-on-hero);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Progress bars: shared by the hero and the event cards ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-hero .cx-bar {
+  height: 8px;
+  background: var(--bg);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+}
+
+/* ---------- Hero stats: Allocated and Paid ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Inner radius = outer 28 minus padding 16 = 12, from .mx-card-inner. */
+.app-shell .cash-page-midnight.cash7 .cx-stat {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--mx-radius-inner);
+  background: var(--bg);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-stat span {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-caption);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-stat strong {
+  min-width: 0;
+  color: var(--text-on-hero);
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-stat .cx-paid {
+  color: var(--green);
+}
+
+/* ---------- Event cards: quiet ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-event {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event h3 {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Amounts: a ruled row of four, not four boxes. */
+.app-shell .cash-page-midnight.cash7 .cx-event-sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-3);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum > div:first-child {
+  padding-left: 0;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum > div + div {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum strong {
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum .cx-paid {
+  color: var(--green);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum .cx-owed {
+  color: var(--amber);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum .cx-paid .mx-money-sym {
+  color: var(--green-strong);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-event-sum .cx-owed .mx-money-sym {
+  color: inherit;
+}
+
+/* Four across does not fit a narrow phone: two by two. */
+@media (max-width: 420px) {
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-3);
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-event-sum > div:nth-child(n + 3) {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* ---------- Status chips and member counts: a word and a mark ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-mark {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-mark::before {
+  content: "";
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+/* Paid: a tick. */
+.app-shell .cash-page-midnight.cash7 .cx-mark-paid::before {
+  width: 0.4rem;
+  height: 0.65rem;
+  margin: 0 0.15rem 0.12rem 0.05rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* Partially paid: a half ring, part of the money has gone out. */
+.app-shell .cash-page-midnight.cash7 .cx-mark-partial::before {
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: conic-gradient(currentColor 0 50%, transparent 0);
+}
+
+/* Unpaid: an empty ring. */
+.app-shell .cash-page-midnight.cash7 .cx-mark-unpaid::before {
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Focus ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-event:focus-within {
+  border-color: var(--border-strong);
+}
+
+.app-shell .cash-page-midnight.cash7 .cash-header .cash-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Reduced motion ---------- */
+
+:root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button:active {
+  transform: none;
+}
