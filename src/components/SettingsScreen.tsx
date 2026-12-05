@@ -7,6 +7,7 @@ import SecuritySettings from "./SecuritySettings";
 import StorageUsage from "./StorageUsage";
 import PaymentReminderSettings from "./PaymentReminderSettings";
 import RecurringReminderSettings from "./RecurringReminderSettings";
+import PlannerReminderSettings from "./PlannerReminderSettings";
 import { useMotion } from "../services/motionPref";
 import { paymentRemindersAvailable } from "../services/paymentReminders";
 import type { AppData } from "../types";
@@ -122,6 +123,10 @@ export default function SettingsScreen({
           <RecurringReminderSettings
             recurring={data.recurringEntries ?? []}
             payments={data.pendingPayments}
+          />
+          <PlannerReminderSettings
+            payments={data.pendingPayments}
+            recurring={data.recurringEntries ?? []}
           />
         </>
       )}
