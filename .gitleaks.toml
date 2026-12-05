@@ -11,6 +11,7 @@ description = "Public client keys (reviewed)"
 paths = [
   '''src/services/supabaseConfig\.ts''',
   '''src/services/legacyFirebase\.ts''',
-  '''google-services\.json''',
+  '''google-services.*\.json''',
+  '''src/services/firebase\.ts''',
   '''\.github/workflows/supabase-keepalive\.yml''',
 ]
