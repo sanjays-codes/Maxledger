@@ -8,8 +8,11 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type ChangeEvent
+  type ChangeEvent,
+  type FocusEvent,
+  type KeyboardEvent
 } from "react";
+import { createPortal } from "react-dom";
 
 import {
   Wallet, Clock, Plus, Eye, EyeOff,
@@ -73,6 +76,17 @@ import { useBackClose } from "./hooks/useBackClose";
 import { useFlip } from "./hooks/useFlip";
 import SuccessCheck from "./components/SuccessCheck";
 import { isReducedMotion } from "./services/motionPref";
+import {
+  TRANSACTION_FIELD_ORDER,
+  onlyErrors,
+  validateAmount,
+  validateCategory,
+  validateDate,
+  validateOptionalDate,
+  validateTitle,
+  type TransactionFieldErrors,
+  type TransactionFieldName
+} from "./services/transactionFormRules";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 const EMPTY_DATA: AppData = {
@@ -217,7 +231,10 @@ export default function App() {
 
   const backupInputRef = useRef<HTMLInputElement>(null);
 
-  const [formError, setFormError] = useState("");
+  // Inline field errors (shown under each field) and the sheet's exit state.
+  const [fieldErrors, setFieldErrors] = useState<TransactionFieldErrors>({});
+  const [sheetClosing, setSheetClosing] = useState(false);
+  const closeTimerRef = useRef<number | undefined>(undefined);
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [retryTick, setRetryTick] = useState(0);
   const syncRunRef = useRef(0);
@@ -522,7 +539,8 @@ export default function App() {
       category => category.type === type
     );
 
-    setFormError("");
+    cancelSheetClose();
+    setFieldErrors({});
     setEditingId(null);
     setFormType(type);
     setSelectedCategory(firstCategory?.name || "");
@@ -534,7 +552,8 @@ export default function App() {
   }
 
   function openEditForm(item: Transaction) {
-    setFormError("");
+    cancelSheetClose();
+    setFieldErrors({});
     setEditingId(item.id);
     setFormType(item.type);
     setSelectedCategory(item.category);
@@ -550,13 +569,44 @@ export default function App() {
     openEditForm(item);
   }
 
+  function cancelSheetClose() {
+    if (closeTimerRef.current !== undefined) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = undefined;
+    }
+
+    setSheetClosing(false);
+  }
+
+  /**
+   * Closes the add / edit sheet. Saved data is never held back: by the time
+   * this runs the change is already in state. Only the exit animation (160 ms,
+   * faster than the 280 ms open) plays before the sheet is removed. With
+   * reduced motion it is removed at once.
+   */
   function closeForm() {
-    setFormError("");
-    setEditingId(null);
-    setShowForm(false);
+    if (closeTimerRef.current !== undefined) return;
+
+    setFieldErrors({});
+
+    const finish = () => {
+      closeTimerRef.current = undefined;
+      setSheetClosing(false);
+      setEditingId(null);
+      setShowForm(false);
+    };
+
+    if (isReducedMotion()) {
+      finish();
+      return;
+    }
+
+    setSheetClosing(true);
+    closeTimerRef.current = window.setTimeout(finish, 160);
   }
 
   function changeFormType(type: TransactionType) {
+    setFieldErrors(current => ({ ...current, category: undefined }));
     setFormType(type);
 
     const firstCategory = data.categories.find(
@@ -566,17 +616,19 @@ export default function App() {
     setSelectedCategory(firstCategory?.name || "");
   }
 
-  function isValidDateString(value: string): boolean {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  /** Shows the errors, and moves focus to the first field that has one. */
+  function showFieldErrors(errors: TransactionFieldErrors) {
+    const found = onlyErrors(errors);
 
-    const [year, month, day] = value.split("-").map(Number);
-    const parsed = new Date(Date.UTC(year, month - 1, day));
+    setFieldErrors(found);
 
-    return (
-      parsed.getUTCFullYear() === year &&
-      parsed.getUTCMonth() === month - 1 &&
-      parsed.getUTCDate() === day
-    );
+    const first = TRANSACTION_FIELD_ORDER.find(name => found[name]);
+
+    if (first) {
+      formRef.current
+        ?.querySelector<HTMLElement>(`[name="${first}"]`)
+        ?.focus({ preventScroll: false });
+    }
   }
 
   function saveTransaction(event: FormEvent<HTMLFormElement>) {
@@ -587,8 +639,10 @@ export default function App() {
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") || "").trim();
 
-    if (!title) {
-      setFormError("Enter a name for this transaction.");
+    const titleError = validateTitle(title);
+
+    if (titleError) {
+      showFieldErrors({ title: titleError });
       return;
     }
 
@@ -627,39 +681,22 @@ export default function App() {
         item => item.name === category && item.type === type
       ) || category === editingTransaction?.category;
 
-    if (!category || !categoryExists) {
-      setFormError("Choose a category for this transaction.");
-      return;
-    }
+    const optionalDateValue =
+      type === "income" ? String(form.get("eventAttendedDate") || "") : "";
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setFormError("Enter an amount greater than ₹0.");
-      return;
-    }
-
-    if (amount > 999_999_999_999) {
-      setFormError("That amount is too large. Check the digits and try again.");
-      return;
-    }
-
-    if (!isValidDateString(date)) {
-      setFormError("Enter a valid date.");
-      return;
-    }
-
-    const optionalDate = (name: string): string | undefined => {
-      if (type !== "income") return undefined;
-
-      const value = String(form.get(name) || "");
-      return value || undefined;
+    const errors: TransactionFieldErrors = {
+      amount: validateAmount(String(form.get("amount") ?? "")),
+      category: validateCategory(Boolean(category) && categoryExists),
+      date: validateDate(date),
+      eventAttendedDate: validateOptionalDate(optionalDateValue)
     };
 
-    const eventAttendedDate = optionalDate("eventAttendedDate");
-
-    if (eventAttendedDate && !isValidDateString(eventAttendedDate)) {
-      setFormError("The event attended date is not valid.");
+    if (Object.keys(onlyErrors(errors)).length > 0) {
+      showFieldErrors(errors);
       return;
     }
+
+    const eventAttendedDate = optionalDateValue || undefined;
 
     savingRef.current = true;
 
@@ -1045,11 +1082,133 @@ export default function App() {
     });
   }
 
+  // The add / edit form is a bottom sheet. While it is open: focus moves into
+  // it, the page behind does not scroll, and focus goes back to whatever
+  // opened it when it closes.
   useEffect(() => {
-    if (showForm) {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!showForm) return;
+
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    formRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [showForm]);
+
+  // Never leave an exit timer behind if the app unmounts.
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== undefined) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  /** Validates one field. Disabled (payment-locked) fields are never checked. */
+  function fieldError(name: TransactionFieldName, form: HTMLFormElement): string {
+    const element = form.elements.namedItem(name);
+
+    if (
+      !(element instanceof HTMLInputElement || element instanceof HTMLSelectElement) ||
+      element.disabled
+    ) {
+      return "";
     }
-  }, [showForm, editingId]);
+
+    switch (name) {
+      case "amount":
+        return validateAmount(element.value);
+      case "title":
+        return validateTitle(element.value);
+      case "category":
+        return validateCategory(
+          Boolean(element.value) &&
+            (data.categories.some(
+              item => item.name === element.value && item.type === formType
+            ) ||
+              element.value === editingTransaction?.category)
+        );
+      case "date":
+        return validateDate(element.value);
+      case "eventAttendedDate":
+        return validateOptionalDate(element.value);
+    }
+  }
+
+  function isFieldName(name: string): name is TransactionFieldName {
+    return (TRANSACTION_FIELD_ORDER as string[]).includes(name);
+  }
+
+  // Check a field when the person leaves it, not while they are still typing.
+  function handleFormBlur(event: FocusEvent<HTMLFormElement>) {
+    const name = (event.target as HTMLInputElement).name;
+
+    if (!isFieldName(name)) return;
+
+    const message = fieldError(name, event.currentTarget);
+
+    setFieldErrors(current => ({ ...current, [name]: message || undefined }));
+  }
+
+  // Once a field shows an error, re-check it as it changes so the message
+  // clears the moment the value is fixed.
+  function handleFormChange(event: FormEvent<HTMLFormElement>) {
+    const name = (event.target as HTMLInputElement).name;
+
+    if (!isFieldName(name) || !fieldErrors[name]) return;
+
+    const message = fieldError(name, event.currentTarget);
+
+    setFieldErrors(current => ({ ...current, [name]: message || undefined }));
+  }
+
+  /** The message under a field. The field points to it with aria-describedby. */
+  function renderFieldError(id: string, message: string | undefined) {
+    if (!message) return null;
+
+    return (
+      <p id={id} className="mx-field-error" role="alert">
+        {message}
+      </p>
+    );
+  }
+
+  // Escape closes the sheet. Tab stays inside it while it is open.
+  function handleSheetKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      closeForm();
+      return;
+    }
+
+    if (event.key !== "Tab" || !formRef.current) return;
+
+    const focusable = Array.from(
+      formRef.current.querySelectorAll<HTMLElement>(
+        "button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled)"
+      )
+    );
+
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && (active === first || active === formRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   // Creates the transactions for automatic recurring entries that are due.
   // It runs when the data first loads, when recurring entries change, and when
@@ -1212,162 +1371,203 @@ export default function App() {
             </button>
           </section>
 
-          {showForm && (
-            <form
-              ref={formRef}
-              className="transaction-form home-form mx-sheet-in"
-              onSubmit={saveTransaction}
-              onChange={() => formError && setFormError("")}
-            >
-              <div className="form-heading">
-                <h3>{editingId ? "Edit transaction" : "New transaction"}</h3>
-
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={closeForm}
-                  aria-label="Close form"
-                >
-                  <X size={18} strokeWidth={1.5} />
-                </button>
-              </div>
-
-              {linkedLock && (
-                <p className="form-note">
-                  This income came from a pending payment, so its amount,
-                  date, type and category are locked to keep the payment
-                  balance correct. You can still rename it. To change the
-                  amount, delete this entry (its receipt is removed too)
-                  and record the payment again.
-                </p>
-              )}
-
-              <input
-                type="hidden"
-                name="type"
-                value={formType}
-                disabled={linkedLock}
-              />
-
+          {showForm &&
+            createPortal(
               <div
-                className="type-toggle"
-                role="group"
-                aria-label="Transaction type"
+                className="mx-sheet-layer"
+                data-closing={sheetClosing ? "true" : undefined}
+                onKeyDown={handleSheetKeyDown}
               >
-                <button
-                  type="button"
-                  className={formType === "income" ? "active income" : ""}
-                  aria-pressed={formType === "income"}
-                  disabled={linkedLock}
-                  onClick={() => changeFormType("income")}
+                <div className="mx-scrim" onClick={closeForm} aria-hidden="true" />
+
+                <form
+                  ref={formRef}
+                  className="transaction-form home-form mx-sheet mx-form-sheet"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="tx-sheet-title"
+                  tabIndex={-1}
+                  data-type={formType}
+                  noValidate
+                  onSubmit={saveTransaction}
+                  onBlur={handleFormBlur}
+                  onChange={handleFormChange}
                 >
-                  <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
-                </button>
-                <button
-                  type="button"
-                  className={formType === "expense" ? "active expense" : ""}
-                  aria-pressed={formType === "expense"}
-                  disabled={linkedLock}
-                  onClick={() => changeFormType("expense")}
-                >
-                  <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
-                </button>
-              </div>
+                  <span className="mx-sheet__handle" aria-hidden="true" />
 
-              <label htmlFor="tx-amount">Amount (₹)</label>
-              <input id="tx-amount"
-                className="home-amount-input"
-                name="amount"
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                placeholder="0.00"
-                defaultValue={editingTransaction?.amount ?? ""}
-                disabled={linkedLock}
-                required
-              />
+                  <div className="form-heading">
+                    <h3 id="tx-sheet-title" className="mx-sheet__title">
+                      {editingId ? "Edit transaction" : "New transaction"}
+                    </h3>
 
-              <label htmlFor="tx-transaction-name">Transaction name</label>
-              <input id="tx-transaction-name"
-                name="title"
-                placeholder="e.g. Event payment"
-                defaultValue={editingTransaction?.title || ""}
-                maxLength={100}
-                required
-              />
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={closeForm}
+                      aria-label="Close form"
+                    >
+                      <X size={18} strokeWidth={1.5} />
+                    </button>
+                  </div>
 
-              <div className="form-two-col">
-                <div>
-                  <label htmlFor="tx-category">Category</label>
-                  <select id="tx-category"
-                    name="category"
-                    value={selectedCategory}
+                  {linkedLock && (
+                    <p className="form-note">
+                      This income came from a pending payment, so its amount,
+                      date, type and category are locked to keep the payment
+                      balance correct. You can still rename it. To change the
+                      amount, delete this entry (its receipt is removed too)
+                      and record the payment again.
+                    </p>
+                  )}
+
+                  <input
+                    type="hidden"
+                    name="type"
+                    value={formType}
                     disabled={linkedLock}
-                    onChange={event => setSelectedCategory(event.target.value)}
-                    required
+                  />
+
+                  <div className="mx-field mx-field--amount">
+                    <label htmlFor="tx-amount">Amount (₹)</label>
+                    <div className="mx-amount-field">
+                      <span className="mx-amount-field__symbol" aria-hidden="true">
+                        ₹
+                      </span>
+                      <input id="tx-amount"
+                        className="home-amount-input"
+                        name="amount"
+                        type="number"
+                        inputMode="decimal"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="0.00"
+                        defaultValue={editingTransaction?.amount ?? ""}
+                        disabled={linkedLock}
+                        required
+                        aria-invalid={fieldErrors.amount ? true : undefined}
+                        aria-describedby={fieldErrors.amount ? "tx-amount-error" : undefined}
+                      />
+                    </div>
+                    {renderFieldError("tx-amount-error", fieldErrors.amount)}
+                  </div>
+
+                  <div
+                    className="type-toggle"
+                    role="group"
+                    aria-label="Transaction type"
                   >
-                    {editingTransaction &&
-                      !availableCategories.some(
-                        category => category.name === editingTransaction.category
-                      ) && (
-                        <option value={editingTransaction.category}>
-                          {labelWithEmoji(
-                            editingTransaction.category,
-                            data.categories,
-                            editingTransaction.type
+                    <button
+                      type="button"
+                      className={formType === "income" ? "active income" : ""}
+                      aria-pressed={formType === "income"}
+                      disabled={linkedLock}
+                      onClick={() => changeFormType("income")}
+                    >
+                      <ArrowDownLeft size={18} strokeWidth={1.5} /> Income
+                    </button>
+                    <button
+                      type="button"
+                      className={formType === "expense" ? "active expense" : ""}
+                      aria-pressed={formType === "expense"}
+                      disabled={linkedLock}
+                      onClick={() => changeFormType("expense")}
+                    >
+                      <ArrowUpRight size={18} strokeWidth={1.5} /> Expense
+                    </button>
+                  </div>
+
+                  <div className="mx-field">
+                    <label htmlFor="tx-transaction-name">Transaction name</label>
+                    <input id="tx-transaction-name"
+                      name="title"
+                      placeholder="e.g. Event payment"
+                      defaultValue={editingTransaction?.title || ""}
+                      maxLength={100}
+                      required
+                      aria-invalid={fieldErrors.title ? true : undefined}
+                      aria-describedby={fieldErrors.title ? "tx-title-error" : undefined}
+                    />
+                    {renderFieldError("tx-title-error", fieldErrors.title)}
+                  </div>
+
+                  <div className="form-two-col">
+                    <div className="mx-field">
+                      <label htmlFor="tx-category">Category</label>
+                      <select id="tx-category"
+                        name="category"
+                        value={selectedCategory}
+                        disabled={linkedLock}
+                        onChange={event => setSelectedCategory(event.target.value)}
+                        required
+                        aria-invalid={fieldErrors.category ? true : undefined}
+                        aria-describedby={fieldErrors.category ? "tx-category-error" : undefined}
+                      >
+                        {editingTransaction &&
+                          !availableCategories.some(
+                            category => category.name === editingTransaction.category
+                          ) && (
+                            <option value={editingTransaction.category}>
+                              {labelWithEmoji(
+                                editingTransaction.category,
+                                data.categories,
+                                editingTransaction.type
+                              )}
+                            </option>
                           )}
-                        </option>
-                      )}
 
-                    {availableCategories.map(category => (
-                      <option key={category.id} value={category.name}>
-                        {labelWithEmoji(category.name, data.categories, category.type)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                        {availableCategories.map(category => (
+                          <option key={category.id} value={category.name}>
+                            {labelWithEmoji(category.name, data.categories, category.type)}
+                          </option>
+                        ))}
+                      </select>
+                      {renderFieldError("tx-category-error", fieldErrors.category)}
+                    </div>
 
-                <div>
-                  <label htmlFor="tx-date">Date</label>
-                  <input id="tx-date"
-                    name="date"
-                    type="date"
-                    disabled={linkedLock}
-                    defaultValue={
-                      editingTransaction?.date ||
-                      new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-                        .toISOString()
-                        .slice(0, 10)
-                    }
-                    required
-                  />
-                </div>
-              </div>
+                    <div className="mx-field">
+                      <label htmlFor="tx-date">Date</label>
+                      <input id="tx-date"
+                        name="date"
+                        type="date"
+                        disabled={linkedLock}
+                        defaultValue={
+                          editingTransaction?.date ||
+                          new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+                            .toISOString()
+                            .slice(0, 10)
+                        }
+                        required
+                        aria-invalid={fieldErrors.date ? true : undefined}
+                        aria-describedby={fieldErrors.date ? "tx-date-error" : undefined}
+                      />
+                      {renderFieldError("tx-date-error", fieldErrors.date)}
+                    </div>
+                  </div>
 
-              {formType === "income" && (
-                <>
-                  <label htmlFor="tx-event-attended-date-optional">Event attended date (optional)</label>
-                  <input id="tx-event-attended-date-optional"
-                    name="eventAttendedDate"
-                    type="date"
-                    disabled={linkedLock}
-                    defaultValue={editingTransaction?.eventAttendedDate || ""}
-                  />
-                </>
-              )}
+                  {formType === "income" && (
+                    <div className="mx-field">
+                      <label htmlFor="tx-event-attended-date-optional">Event attended date (optional)</label>
+                      <input id="tx-event-attended-date-optional"
+                        name="eventAttendedDate"
+                        type="date"
+                        disabled={linkedLock}
+                        defaultValue={editingTransaction?.eventAttendedDate || ""}
+                        aria-invalid={fieldErrors.eventAttendedDate ? true : undefined}
+                        aria-describedby={
+                          fieldErrors.eventAttendedDate ? "tx-event-date-error" : undefined
+                        }
+                      />
+                      {renderFieldError("tx-event-date-error", fieldErrors.eventAttendedDate)}
+                    </div>
+                  )}
 
-              {formError && (
-                <p className="form-error mx-pop-in" role="alert">
-                  {formError}
-                </p>
-              )}
-
-              <button className="submit-button" type="submit">
-                {editingId ? "Update transaction" : "Save transaction"}
-              </button>
-            </form>
-          )}
+                  <button className="submit-button" type="submit">
+                    {editingId ? "Update transaction" : "Save transaction"}
+                  </button>
+                </form>
+              </div>,
+              document.body
+            )}
 
           <div className="home-search-row">
             <div className="home-search">
