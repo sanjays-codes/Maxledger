@@ -1,0 +1,439 @@
+/*
+  Premium Phase 7a: Pending payments. Loaded last.
+
+  Every rule is scoped under .app-shell .pp (the same scope as the older
+  pending-polish.css) so it wins on order without !important, and the Budgets
+  screen, which shares some old class names, is untouched. Tokens only.
+
+  What changes, in plain words:
+  - The Outstanding hero is the one bright surface on the screen.
+  - Cards are quiet: no coloured side stripe. Status is a chip with a word
+    and a mark (ring, half ring, tick, warning), never colour alone.
+  - Green is kept for money received and the one main action. Export,
+    category and secondary buttons are neutral.
+  - Amounts are a ruled row, not boxes inside a box, so radii stay concentric.
+  - Filter chips are 44 px tall with the same look as .mx-chip.
+
+  Motion: press feedback only (scale 0.98, 120 ms, transform). Nothing loops.
+*/
+
+/* ---------- Hero: the one bright element ---------- */
+
+.app-shell .pp .pp-hero {
+  --mx-radius: var(--radius-xl);
+  --mx-pad: var(--space-4);
+  padding: var(--mx-pad);
+  border: 1px solid var(--green-line);
+  border-radius: var(--mx-radius);
+  background: var(--surface-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+  color: var(--text-on-hero);
+}
+
+.app-shell .pp .pp-eyebrow {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.app-shell .pp .pp-hero-amount {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--text-on-hero);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .pp .pp-hero-stats {
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Inner radius = outer 28 minus padding 16 = 12, from .mx-card-inner. */
+.app-shell .pp .pp-stat {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--mx-radius-inner);
+  background: var(--bg);
+}
+
+.app-shell .pp .pp-stat span {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-caption);
+}
+
+.app-shell .pp .pp-stat strong {
+  min-width: 0;
+  color: var(--text-on-hero);
+  font-size: var(--text-money);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .pp .pp-stat em {
+  color: var(--text-on-hero-muted);
+}
+
+.app-shell .pp .pp-stat-alert {
+  border-color: var(--red-line);
+  background: var(--red-soft);
+}
+
+.app-shell .pp .pp-stat-alert span,
+.app-shell .pp .pp-stat-alert strong {
+  color: var(--red);
+}
+
+/* ---------- Money inside strong ---------- */
+
+/*
+  Older rules style every span inside .pp-stat and .pp-amounts (flex, block,
+  caption size). Inside a <strong> those spans are the amount and its rupee
+  sign, so they go back to normal inline text. Amounts stay on one line.
+*/
+.app-shell .pp strong .mx-money {
+  display: inline-block;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.app-shell .pp strong .mx-money-sym {
+  display: inline;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .pp .pp-hero strong .mx-money-sym {
+  color: var(--text-on-hero-muted);
+}
+
+.app-shell .pp .pp-stat-alert strong .mx-money-sym {
+  color: inherit;
+}
+
+/* ---------- Filters: chips like .mx-chip, 44 px tall ---------- */
+
+.app-shell .pp .pp-caption {
+  margin: 0;
+  font-size: var(--text-label);
+}
+
+.app-shell .pp .chip-row {
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.app-shell .pp .chip-row .filter-chip {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .pp .chip-row .filter-chip:active {
+  transform: scale(0.98);
+}
+
+.app-shell .pp .chip-row .filter-chip.filter-chip-active {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.app-shell .pp .chip-row .filter-chip-count {
+  color: inherit;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.app-shell .pp .chip-row .filter-chip:focus-visible,
+.app-shell .pp button:focus-visible,
+.app-shell .pp summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.app-shell .pp .pp-listbar > p {
+  font-size: var(--text-caption);
+}
+
+/* Export is not the main action, so it is neutral, not green. */
+.app-shell .pp .pp-export button {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .pp .pp-export button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ---------- Cards: quiet, no side stripe ---------- */
+
+.app-shell .pp .pending-list {
+  gap: var(--space-3);
+}
+
+.app-shell .pp .pp-card {
+  --mx-pad: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--mx-pad);
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-0);
+}
+
+.app-shell .pp .pp-card::before {
+  content: none;
+}
+
+/* Only an overdue card gets a coloured edge, and its chip says "Overdue" too. */
+.app-shell .pp .pp-card.pp-overdue {
+  border-color: var(--red-line);
+}
+
+.app-shell .pp .pp-card.pp-paid {
+  border-color: var(--border);
+}
+
+.app-shell .pp .pp-card h3 {
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.app-shell .pp .pp-notes {
+  background: var(--surface-2);
+}
+
+.app-shell .pp .pp-card p.pp-category {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-2);
+}
+
+/* ---------- Status chip: a word and a mark, never colour alone ---------- */
+
+.app-shell .pp .payment-status {
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .pp .payment-status.cancelled {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+/* Paid and Overdue already carry an icon in the markup. The rest get a mark. */
+.app-shell .pp .payment-status.pending::before,
+.app-shell .pp .payment-status.partially_paid::before,
+.app-shell .pp .payment-status.cancelled::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+/* Half full: part of the money has arrived. */
+.app-shell .pp .payment-status.partially_paid::before {
+  background: conic-gradient(currentColor 0 50%, transparent 0);
+}
+
+/* A dash: closed, nothing more expected. */
+.app-shell .pp .payment-status.cancelled::before {
+  height: 0;
+  border-width: 0 0 1.5px;
+  border-radius: 0;
+}
+
+/* ---------- Progress: money received, so green ---------- */
+
+.app-shell .pp .pp-progress {
+  height: 6px;
+  background: var(--surface-3);
+}
+
+.app-shell .pp .pp-progress span {
+  background: var(--green);
+}
+
+.app-shell .pp .pp-cancelled .pp-progress span {
+  background: var(--muted);
+}
+
+.app-shell .pp .pp-progress-label {
+  font-size: var(--text-caption);
+}
+
+/* ---------- Amounts: one ruled row ---------- */
+
+.app-shell .pp .pp-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .pp .pp-amounts > div {
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.app-shell .pp .pp-amounts > div:first-child {
+  padding-left: 0;
+}
+
+.app-shell .pp .pp-amounts > div + div {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.app-shell .pp .pp-amounts strong {
+  display: block;
+  min-width: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+/* Remaining is plain text colour; it is red only when the payment is overdue. */
+.app-shell .pp .pp-amount-left strong,
+.app-shell .pp .pp-card .pp-amount-left strong {
+  color: var(--text);
+}
+
+.app-shell .pp .pp-overdue .pp-amount-left strong {
+  color: var(--red);
+}
+
+/* Narrow phones: two columns, with Remaining on its own row. */
+@media (max-width: 399px) {
+  .app-shell .pp .pp-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-3);
+  }
+
+  .app-shell .pp .pp-amounts > .pp-amount-left {
+    grid-column: 1 / -1;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+}
+
+/* ---------- History ---------- */
+
+.app-shell .pp .payment-history summary {
+  min-height: var(--hit);
+  font-size: var(--text-label);
+}
+
+.app-shell .pp .payment-history-row {
+  border-top-color: var(--border-subtle);
+}
+
+.app-shell .pp .receipt-button {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-label);
+}
+
+/* ---------- Actions: one filled, the rest quiet ---------- */
+
+.app-shell .pp .pp-primary {
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .pp .pp-secondary button {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .pp .pp-secondary button.pp-danger {
+  border-color: var(--red-line);
+  background: transparent;
+  color: var(--red);
+}
+
+/* ---------- Forms inside the page (add, receive, edit) ---------- */
+
+.app-shell .pp .pp-form {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.app-shell .pp .pp-form label {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/* 16 px text so the Android web view never zooms on focus. */
+.app-shell .pp .pp-form input,
+.app-shell .pp .pp-form select {
+  min-height: var(--hit);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 1rem;
+}
+
+.app-shell .pp .pp-form input:focus,
+.app-shell .pp .pp-form select:focus {
+  border-color: var(--green-line);
+  box-shadow: none;
+}
+
+.app-shell .pp .pp-form input:focus-visible,
+.app-shell .pp .pp-form select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.app-shell .pp .pp-form .submit-button {
+  border-radius: var(--radius-md);
+  background: var(--green);
+  box-shadow: none;
+  color: var(--on-green);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .pp .pp-form .cancel-button {
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+/* ---------- Reduced motion ---------- */
+
+:root[data-motion="reduced"] .app-shell .pp .chip-row .filter-chip,
+:root[data-motion="reduced"] .app-shell .pp .pp-export button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .pp .chip-row .filter-chip:active,
+:root[data-motion="reduced"] .app-shell .pp .pp-export button:active:not(:disabled) {
+  transform: none;
+}
