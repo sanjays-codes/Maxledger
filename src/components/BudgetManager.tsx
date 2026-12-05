@@ -3,6 +3,7 @@ import {
   Plus,
   Trash2,
   Wallet,
+  AlertCircle,
   AlertTriangle,
   CalendarDays,
   CheckCircle,
@@ -20,6 +21,7 @@ import EmptyState from "./EmptyState";
 import { monthKey } from "../services/dateRanges";
 import { showToast } from "../services/toast";
 import { isReducedMotion } from "../services/motionPref";
+import MoneyText from "./MoneyText";
 
 export type { Budget } from "../types";
 
@@ -221,8 +223,15 @@ export default function BudgetManager({
     over: "Over budget"
   } as const;
 
+  // Status is a word and a mark (tick, circle, triangle), never colour alone.
+  const statusBadge = {
+    ok: "mx-badge--ok",
+    near: "mx-badge--warn",
+    over: "mx-badge--bad"
+  } as const;
+
   return (
-    <section className="budget-page bm">
+    <section className="budget-page bm bm7">
       <div className="section-heading">
         <div>
           <p>Spending control</p>
@@ -262,11 +271,13 @@ export default function BudgetManager({
         </button>
       </div>
 
-      <div className="bm-hero">
+      <div className="bm-hero mx-card mx-card--hero">
         <div className="bm-hero-top">
           <div>
             <span className="bm-eyebrow">Total spending · {monthLabel}</span>
-            <h2 className="bm-hero-amount">{currency(totalSpent)}</h2>
+            <h2 className="bm-hero-amount">
+              <MoneyText text={currency(totalSpent)} className="mx-money--display" />
+            </h2>
             <span className="double-rule mx-grow-x" aria-hidden="true" />
           </div>
           <Wallet size={28} strokeWidth={1.5} aria-hidden="true" />
@@ -288,7 +299,8 @@ export default function BudgetManager({
               />
             </div>
             <p className="bm-hero-note">
-              {Math.round(usedPercent)}% of {currency(budgeted)} budgeted
+              {Math.round(usedPercent)}% of <MoneyText text={currency(budgeted)} />{" "}
+              budgeted
             </p>
           </>
         ) : (
@@ -297,16 +309,25 @@ export default function BudgetManager({
 
         {monthBudgets.length > 0 && (
           <div className="bm-counts">
-            <span className="bm-count bm-count-ok">{statusCounts.ok} on track</span>
-            <span className="bm-count bm-count-near">{statusCounts.near} near</span>
-            <span className="bm-count bm-count-over">{statusCounts.over} over</span>
+            <span className="bm-count bm-count-ok mx-badge mx-badge--ok">
+              <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.ok} on track
+            </span>
+            <span className="bm-count bm-count-near mx-badge mx-badge--warn">
+              <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.near} near
+            </span>
+            <span className="bm-count bm-count-over mx-badge mx-badge--bad">
+              <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+              {statusCounts.over} over
+            </span>
           </div>
         )}
       </div>
 
       <button
         type="button"
-        className="bm-add"
+        className="bm-add mx-btn mx-btn--primary mx-btn--block"
         aria-expanded={showForm}
         aria-controls="budget-form"
         onClick={() => setShowForm(open => !open)}
@@ -394,7 +415,7 @@ export default function BudgetManager({
           {onExportExcel && (
             <button
               type="button"
-              className="bm-export"
+              className="bm-export mx-btn mx-btn--secondary mx-btn--sm"
               onClick={onExportExcel}
               disabled={budgets.length === 0}
             >
@@ -432,13 +453,17 @@ export default function BudgetManager({
             const status = getBudgetStatus(item);
 
             return (
-              <article className={`bm-card bm-${status}`} key={item.id}>
+              <article className={`bm-card mx-card bm-${status}`} key={item.id}>
                 <div className="bm-card-top">
                   <div className="bm-card-title">
                     <h3>{item.category}</h3>
-                    <span className={`bm-badge bm-badge-${status}`}>
+                    <span
+                      className={`bm-badge mx-badge ${statusBadge[status]} bm-badge-${status}`}
+                    >
                       {status === "ok" ? (
                         <CheckCircle size={14} strokeWidth={1.5} aria-hidden="true" />
+                      ) : status === "near" ? (
+                        <AlertCircle size={14} strokeWidth={1.5} aria-hidden="true" />
                       ) : (
                         <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
                       )}
@@ -468,14 +493,24 @@ export default function BudgetManager({
                 <div className="bm-card-main">
                   <div className="bm-card-figures">
                     <div className="bm-card-money">
-                      <strong>{currency(spent)}</strong>
-                      <span>of {currency(item.amount)}</span>
+                      <strong>
+                        <MoneyText text={currency(spent)} className="mx-money--fit" />
+                      </strong>
+                      <span>
+                        of <MoneyText text={currency(item.amount)} />
+                      </span>
                     </div>
 
                     <p className="bm-left">
-                      {remaining < 0
-                        ? `${currency(Math.abs(remaining))} over budget`
-                        : `${currency(remaining)} remaining`}
+                      {remaining < 0 ? (
+                        <>
+                          <MoneyText text={currency(Math.abs(remaining))} /> over budget
+                        </>
+                      ) : (
+                        <>
+                          <MoneyText text={currency(remaining)} /> remaining
+                        </>
+                      )}
                     </p>
                   </div>
 
