@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarDays, FileText, Tag, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { CalendarDays, FileText, Tag, Users, X } from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
 import EmptyState from "./EmptyState";
 import MoneyText from "./MoneyText";
@@ -175,22 +176,117 @@ export default function CashDistribution({
   const [paymentDate, setPaymentDate] = useState(today());
   const [paymentNote, setPaymentNote] = useState("");
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentClosing, setPaymentClosing] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const paymentCloseTimer = useRef<number | undefined>(undefined);
+  // True once the person changes anything: a tap on the dim area then keeps the sheet open.
+  const paymentDirty = useRef(false);
+  const paymentSheetRef = useRef<HTMLFormElement>(null);
 
-  // Escape closes the payment dialog (keyboard and screen-reader users).
+  /**
+   * Closes the Record Payment sheet. Saved data is never held back: by the time
+   * this runs the payment is already in state. Only the 160 ms exit plays
+   * (faster than the 280 ms open); with reduced motion the sheet goes at once.
+   */
+  function closePayment() {
+    if (paymentCloseTimer.current !== undefined) return;
+
+    paymentDirty.current = false;
+
+    const finish = () => {
+      paymentCloseTimer.current = undefined;
+      setPaymentClosing(false);
+      setPaymentOpen(false);
+      setPaymentError("");
+      setPaymentEventId(null);
+      setPaymentMemberId(null);
+      setPaymentAmount("");
+      setPaymentNote("");
+    };
+
+    if (isReducedMotion()) {
+      finish();
+      return;
+    }
+
+    setPaymentClosing(true);
+    paymentCloseTimer.current = window.setTimeout(finish, 160);
+  }
+
+  // While the sheet is open: focus moves into it (amount selected), the page
+  // behind does not scroll, Escape closes it, Tab stays inside it, and focus
+  // goes back to the Pay button when it closes.
   useEffect(() => {
     if (!paymentOpen) return;
 
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const amountField =
+      paymentSheetRef.current?.querySelector<HTMLInputElement>("#cash-payment-amount");
+
+    if (amountField) {
+      amountField.focus({ preventScroll: true });
+      amountField.select();
+    } else {
+      paymentSheetRef.current?.focus({ preventScroll: true });
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPaymentOpen(false);
+      if (event.key === "Escape") {
+        closePayment();
+        return;
+      }
+
+      const sheet = paymentSheetRef.current;
+
+      if (event.key !== "Tab" || !sheet) return;
+
+      const focusable = Array.from(
+        sheet.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")
+      );
+
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || active === sheet)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+    // closePayment only uses setters and refs, so it never goes stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentOpen]);
 
-  // The phone's Back button closes the payment popup, then the event form.
+  // Never leave an exit timer behind if the screen unmounts.
+  useEffect(() => {
+    return () => {
+      if (paymentCloseTimer.current !== undefined) {
+        window.clearTimeout(paymentCloseTimer.current);
+      }
+    };
+  }, []);
+
+  // The phone's Back button closes the payment sheet, then the event form.
   useBackClose(formOpen, resetForm);
-  useBackClose(paymentOpen, () => setPaymentOpen(false));
+  useBackClose(paymentOpen, closePayment);
 
   const [reportTab, setReportTab] = useState<ReportTab>("events");
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
@@ -905,6 +1001,14 @@ export default function CashDistribution({
     event: CashDistribution,
     member: DistributionMember
   ) {
+    if (paymentCloseTimer.current !== undefined) {
+      window.clearTimeout(paymentCloseTimer.current);
+      paymentCloseTimer.current = undefined;
+    }
+
+    paymentDirty.current = false;
+    setPaymentClosing(false);
+    setPaymentError("");
     setPaymentEventId(event.id);
     setPaymentMemberId(member.id);
     setPaymentAmount(String(memberPending(member)));
@@ -913,19 +1017,42 @@ export default function CashDistribution({
     setPaymentOpen(true);
   }
 
+  /** The same two rules savePayment always had, shown under the field instead of a toast. */
+  function paymentAmountMessage(raw: string): string {
+    const amount = Number(raw);
+
+    if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) {
+      return "Enter a valid payment amount.";
+    }
+
+    const member = distributions
+      .find((item) => item.id === paymentEventId)
+      ?.members.find((item) => item.id === paymentMemberId);
+
+    if (member && amount > memberPending(member) + 0.01) {
+      return `Payment cannot exceed the pending amount (${money(memberPending(member))}).`;
+    }
+
+    return "";
+  }
+
   function savePayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const amount = Number(paymentAmount);
 
-    if (
-      !paymentEventId ||
-      !paymentMemberId ||
-      !paymentAmount.trim() ||
-      !Number.isFinite(amount) ||
-      amount <= 0
-    ) {
+    if (!paymentEventId || !paymentMemberId) {
       showToast("Enter a valid payment amount.");
+      return;
+    }
+
+    const amountMessage = paymentAmountMessage(paymentAmount);
+
+    if (amountMessage) {
+      setPaymentError(amountMessage);
+      paymentSheetRef.current
+        ?.querySelector<HTMLInputElement>("#cash-payment-amount")
+        ?.focus();
       return;
     }
 
@@ -938,13 +1065,6 @@ export default function CashDistribution({
     );
 
     if (!distribution || !member) return;
-
-    if (amount > memberPending(member) + 0.01) {
-      showToast(
-        `Payment cannot exceed the pending amount (${money(memberPending(member))}).`
-      );
-      return;
-    }
 
     const payment: DistributionPayment = {
       id: makeId(),
@@ -974,11 +1094,7 @@ export default function CashDistribution({
           }
     ));
 
-    setPaymentOpen(false);
-    setPaymentEventId(null);
-    setPaymentMemberId(null);
-    setPaymentAmount("");
-    setPaymentNote("");
+    closePayment();
   }
 
   // No confirm dialog: the app shows an "Undo" toast for a few seconds instead.
@@ -1255,31 +1371,34 @@ export default function CashDistribution({
     const status = memberStatus(member);
 
     return (
-      <div className="cash-member-row" key={member.id}>
-        <div className="cash-member-info">
-          <strong>{member.memberName}</strong>
-          <span>
-            Allocated {money(member.allocatedAmount)}
+      <div className="cx-member" key={member.id}>
+        <div className="cx-member-head">
+          <strong className="cx-member-name">{member.memberName}</strong>
+          <span className={`cx-mark cx-mark-${status} mx-badge ${CX_TONE[status]}`}>
+            {statusLabel(status)}
           </span>
         </div>
 
-        <div className="cash-member-amounts">
-          <span className="cash-paid">
-            Paid {money(paid)}
+        <div className="cx-member-figures">
+          <span className="cx-figure">
+            <span className="cx-figure-label">Allocated</span>
+            <MoneyText text={money(member.allocatedAmount)} />
           </span>
-          <span className="cash-pending">
-            Pending {money(pending)}
+          <span className="cx-figure cx-figure--paid">
+            <span className="cx-figure-label">Paid</span>
+            <MoneyText text={money(paid)} />
+          </span>
+          <span className="cx-figure cx-figure--owed">
+            <span className="cx-figure-label">Pending</span>
+            <MoneyText text={money(pending)} />
           </span>
         </div>
-
-        <span className={`cash-status cash-status-${status}`}>
-          {statusLabel(status)}
-        </span>
 
         {pending > 0.009 && (
           <button
             type="button"
-            className="cash-button cash-button-small"
+            className="cx-pay"
+            aria-label={`Record payment for ${member.memberName}`}
             onClick={() => openPayment(event, member)}
           >
             Pay
@@ -1287,28 +1406,27 @@ export default function CashDistribution({
         )}
 
         {member.payments?.length ? (
-          <div className="cash-payment-history">
+          <ul className="cx-history" aria-label={`Payments for ${member.memberName}`}>
             {member.payments.map((payment) => (
-              <div
-                className="cash-payment-history-row"
-                key={payment.id}
-              >
-                <span>{formatDate(payment.paidDate)}</span>
-                <strong>{money(payment.amount)}</strong>
+              <li className="cx-history-row" key={payment.id}>
+                <span className="cx-history-date">{formatDate(payment.paidDate)}</span>
+                <MoneyText className="cx-history-amount" text={money(payment.amount)} />
                 {payment.referenceNote && (
-                  <span>{payment.referenceNote}</span>
+                  <span className="cx-history-note">{payment.referenceNote}</span>
                 )}
-                <div className="cash-payment-actions">
+                <div className="cx-history-actions">
                   <button
                     type="button"
-                    className="cash-receipt-link"
+                    className="cx-link"
+                    aria-label={`Receipt PDF for ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
                     onClick={() => exportPaymentReceipt(event, member, payment)}
                   >
                     Receipt PDF
                   </button>
                   <button
                     type="button"
-                    className="cash-delete-link"
+                    className="cx-link cx-link--danger"
+                    aria-label={`Delete payment of ${money(payment.amount)} paid on ${formatDate(payment.paidDate)}`}
                     onClick={() =>
                       deletePayment(event.id, member.id, payment.id)
                     }
@@ -1316,9 +1434,9 @@ export default function CashDistribution({
                     Delete
                   </button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : null}
       </div>
     );
@@ -2191,19 +2309,21 @@ export default function CashDistribution({
                   </div>
 
                   {!expanded && pending > 0.009 && (
-                    <div className="cash-quickpay">
+                    <div className="cx-owed">
                       {event.members
                         .filter((member) => memberPending(member) > 0.009)
                         .slice(0, 3)
                         .map((member) => (
-                          <div className="cash-quickpay-row" key={member.id}>
-                            <div>
+                          <div className="cx-owed-row" key={member.id}>
+                            <div className="cx-owed-who">
                               <strong>{member.memberName}</strong>
-                              <span>Owed {money(memberPending(member))}</span>
+                              <span>
+                                Owed <MoneyText text={money(memberPending(member))} />
+                              </span>
                             </div>
                             <button
                               type="button"
-                              className="cash-button cash-button-small"
+                              className="cx-pay"
                               aria-label={`Record payment for ${member.memberName}`}
                               onClick={() => openPayment(event, member)}
                             >
@@ -2216,7 +2336,7 @@ export default function CashDistribution({
                       ).length > 3 && (
                         <button
                           type="button"
-                          className="cash-quickpay-more"
+                          className="cx-link"
                           onClick={() => setExpandedEventId(event.id)}
                         >
                           See everyone owed
@@ -3000,88 +3120,134 @@ export default function CashDistribution({
         </div>
       </section>
 
-      {/* Payment dialog */}
+      {/* Record Payment: a bottom sheet, the same as the add / edit transaction sheet */}
       {paymentOpen && (() => {
         const payEvent = distributions.find((item) => item.id === paymentEventId);
         const payMember = payEvent?.members.find((item) => item.id === paymentMemberId);
 
         if (!payEvent || !payMember) return null;
 
-        return (
+        return createPortal(
           <div
-            className="cash-modal-backdrop cash-modal-overlay"
-            onClick={() => setPaymentOpen(false)}
+            className="mx-sheet-layer"
+            data-closing={paymentClosing ? "true" : undefined}
           >
             <div
-              className="cash-modal"
+              className="mx-scrim"
+              aria-hidden="true"
+              onClick={() => {
+                // A tap on the dim area closes the sheet only if nothing was changed.
+                if (paymentDirty.current) {
+                  paymentSheetRef.current?.focus({ preventScroll: true });
+                } else {
+                  closePayment();
+                }
+              }}
+            />
+
+            <form
+              ref={paymentSheetRef}
+              className="mx-sheet mx-form-sheet cx-pay-sheet"
               role="dialog"
               aria-modal="true"
               aria-labelledby="cash-payment-title"
-              onClick={(e) => e.stopPropagation()}
+              aria-describedby="cash-payment-sub"
+              tabIndex={-1}
+              noValidate
+              onSubmit={savePayment}
             >
-              <div className="cash-modal-head">
+              <span className="mx-sheet__handle" aria-hidden="true" />
+
+              <div className="form-heading">
                 <div>
-                  <h2 id="cash-payment-title">Record Payment</h2>
-                  <p>
+                  <h3 id="cash-payment-title" className="mx-sheet__title">
+                    Record Payment
+                  </h3>
+                  <p id="cash-payment-sub" className="cx-pay-sub">
                     {payMember.memberName} · {payEvent.eventName} · Pending{" "}
                     {money(memberPending(payMember))}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="cash-modal-close"
+                  className="icon-button"
                   aria-label="Close"
-                  onClick={() => setPaymentOpen(false)}
+                  onClick={closePayment}
                 >
-                  ×
+                  <X size={18} strokeWidth={1.5} />
                 </button>
               </div>
 
-              <form onSubmit={savePayment}>
-                <div className="cash-form-grid">
-                  <div className="cash-field">
-                    <label htmlFor="cash-payment-amount">Amount</label>
-                    <input id="cash-payment-amount"
-                      inputMode="decimal"
-                      value={paymentAmount}
-                      onChange={(e) => setPaymentAmount(e.target.value)}
-                    />
-                  </div>
-                  <div className="cash-field">
-                    <label htmlFor="cash-payment-date">Date</label>
-                    <input id="cash-payment-date"
-                      type="date"
-                      value={paymentDate}
-                      onChange={(e) => setPaymentDate(e.target.value)}
-                    />
-                  </div>
-                  <div className="cash-field full cash-field-full">
-                    <label htmlFor="cash-payment-note">Reference note (optional)</label>
-                    <input id="cash-payment-note"
-                      value={paymentNote}
-                      onChange={(e) => setPaymentNote(e.target.value)}
-                    />
-                  </div>
-                </div>
+              <div className="mx-field mx-field--amount">
+                <label htmlFor="cash-payment-amount">Amount (₹)</label>
+                <div className="mx-amount-field">
+                  <span className="mx-amount-field__symbol" aria-hidden="true">
+                    ₹
+                  </span>
+                  <input id="cash-payment-amount"
+                    className="home-amount-input"
+                    inputMode="decimal"
+                    value={paymentAmount}
+                    aria-invalid={paymentError ? true : undefined}
+                    aria-describedby="cash-payment-amount-error"
+                    onChange={(e) => {
+                      paymentDirty.current = true;
+                      setPaymentAmount(e.target.value);
 
-                <div className="cash-modal-actions">
-                  <button
-                    type="button"
-                    className="cash-button"
-                    onClick={() => setPaymentOpen(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="cash-button cash-button-primary"
-                  >
-                    Save Payment
-                  </button>
+                      // Check while typing only once an error is showing, so it clears when fixed.
+                      if (paymentError) setPaymentError(paymentAmountMessage(e.target.value));
+                    }}
+                    onBlur={() => setPaymentError(paymentAmountMessage(paymentAmount))}
+                  />
                 </div>
-              </form>
-            </div>
-          </div>
+                <p
+                  id="cash-payment-amount-error"
+                  className="mx-field-error"
+                  aria-live="polite"
+                  data-empty={paymentError ? undefined : "true"}
+                >
+                  {paymentError}
+                </p>
+              </div>
+
+              <div className="mx-field">
+                <label htmlFor="cash-payment-date">Date</label>
+                <input id="cash-payment-date"
+                  type="date"
+                  value={paymentDate}
+                  onChange={(e) => {
+                    paymentDirty.current = true;
+                    setPaymentDate(e.target.value);
+                  }}
+                />
+              </div>
+
+              <div className="mx-field">
+                <label htmlFor="cash-payment-note">Reference note (optional)</label>
+                <input id="cash-payment-note"
+                  value={paymentNote}
+                  onChange={(e) => {
+                    paymentDirty.current = true;
+                    setPaymentNote(e.target.value);
+                  }}
+                />
+              </div>
+
+              <div className="cx-pay-actions">
+                <button
+                  type="button"
+                  className="cx-pay-cancel"
+                  onClick={closePayment}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="submit-button">
+                  Save Payment
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
         );
       })()}
     </div>
