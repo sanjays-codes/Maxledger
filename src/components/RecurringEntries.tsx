@@ -429,13 +429,13 @@ export default function RecurringEntries({
             <div className="rec-stat rec-stat-income">
               <span>Expected income / month</span>
               <strong>
-                <MoneyText text={money(expected.income)} className="mx-money--fit" />
+                <MoneyText text={money(expected.income)} />
               </strong>
             </div>
             <div className="rec-stat rec-stat-expense">
               <span>Expected expenses / month</span>
               <strong>
-                <MoneyText text={money(expected.expense)} className="mx-money--fit" />
+                <MoneyText text={money(expected.expense)} />
               </strong>
             </div>
           </div>
@@ -661,6 +661,7 @@ export default function RecurringEntries({
                   <button
                     type="button"
                     className="mx-btn mx-btn--primary mx-btn--sm"
+                    aria-label={`Add ${item.entry.name} to transactions`}
                     onClick={() => onConfirm(item.entry.id, item.dueDate)}
                   >
                     Add
@@ -668,6 +669,7 @@ export default function RecurringEntries({
                   <button
                     type="button"
                     className="rec-skip mx-btn mx-btn--ghost mx-btn--sm"
+                    aria-label={`Skip ${item.entry.name} this time`}
                     onClick={() => onSkip(item.entry.id, item.dueDate)}
                   >
                     Skip
