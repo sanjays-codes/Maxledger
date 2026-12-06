@@ -17,7 +17,7 @@ export default function EventCompare({ events, payments, transactions }: Props) 
   if (rows.length < 2) return null;
 
   return (
-    <details className="ep-panel ep-compare">
+    <details className="ep-panel ep-compare mx-card">
       <summary>Compare events ({rows.length})</summary>
 
       <div className="ep-scroll" tabIndex={0} role="region" aria-label="Event comparison table">
