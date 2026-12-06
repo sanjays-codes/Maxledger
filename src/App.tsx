@@ -2141,6 +2141,11 @@ export default function App() {
         <strong>Sanjay S</strong>
       </footer>
 
+      {/* Always in the page, so a screen reader announces the text when it appears. */}
+      <div className="mx-sr-only" role="status" aria-live="polite">
+        {saveCheck !== null ? "Saved" : ""}
+      </div>
+
       {saveCheck !== null && (
         <SuccessCheck key={saveCheck} onDone={() => setSaveCheck(null)} />
       )}
