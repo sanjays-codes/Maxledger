@@ -18,6 +18,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   text-rendering: optimizeLegibility;
   font-kerning: normal;
+  font-feature-settings: "kern" 1, "calt" 1;
+  font-synthesis: none;
 }
 
 /* Quick taps without the 300 ms delay on controls. */
