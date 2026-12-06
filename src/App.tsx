@@ -490,7 +490,7 @@ export default function App() {
   // Home list: rows rise in once (first 6), then slide when the sort or the
   // type filter changes. A saved check shows after a save has committed.
   const listRef = useRef<HTMLElement>(null);
-  const snapshotList = useFlip(listRef, `${sortOrder}|${filter}`);
+  const snapshotList = useFlip(listRef);
   const [listEntering, setListEntering] = useState(
     () => !homeListPlayed && !isReducedMotion()
   );
@@ -522,6 +522,7 @@ export default function App() {
     .reduce((sum, item) => sum + item.amount, 0);
 
   function clearTransactionFilters() {
+    snapshotList();
     setSearch("");
     setFilter("all");
     setCategoryFilter("all");
@@ -534,6 +535,7 @@ export default function App() {
 
   function applyDatePreset(preset: RangePreset) {
     const range = rangeForPreset(preset);
+    snapshotList();
     setDateFrom(range.from);
     setDateTo(range.to);
   }
@@ -671,6 +673,9 @@ export default function App() {
       return;
     }
 
+    // Rows slide to make room for, or close the gap after, this save.
+    snapshotList();
+
     const now = Date.now();
 
     // Payment-linked income stays in sync with its pending payment:
@@ -788,6 +793,7 @@ export default function App() {
     undoEntryRef.current = null;
     holdCloudRef.current = false;
 
+    snapshotList();
     setData(current => revertDelete(before, after, current));
     showToast("Restored", 1800);
   }
@@ -828,6 +834,7 @@ export default function App() {
 
     if (!removed) return;
 
+    snapshotList(id);
     applyUndoable(
       {
         ...current,
@@ -1668,7 +1675,10 @@ export default function App() {
               <div className="transaction-advanced-filters">
                 <select aria-label="Filter by category"
                   value={categoryFilter}
-                  onChange={e => setCategoryFilter(e.target.value)}
+                  onChange={e => {
+                    snapshotList();
+                    setCategoryFilter(e.target.value);
+                  }}
                 >
                   <option value="all">All categories</option>
                   {[...new Set(data.transactions.map(item => item.category))]
@@ -1697,7 +1707,10 @@ export default function App() {
                     type="date"
                     aria-label="From date"
                     value={dateFrom}
-                    onChange={e => setDateFrom(e.target.value)}
+                    onChange={e => {
+                      snapshotList();
+                      setDateFrom(e.target.value);
+                    }}
                   />
                 </label>
 
@@ -1707,7 +1720,10 @@ export default function App() {
                     type="date"
                     aria-label="To date"
                     value={dateTo}
-                    onChange={e => setDateTo(e.target.value)}
+                    onChange={e => {
+                      snapshotList();
+                      setDateTo(e.target.value);
+                    }}
                   />
                 </label>
 
