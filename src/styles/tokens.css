@@ -202,3 +202,11 @@
   --duration-sheet-out: 160ms;
   --z-sheet: 60;
 }
+
+/*
+  Premium Phase 8: chart tokens. Additive only.
+  Monospaced labels keep digits on chart axes the same width.
+*/
+:root {
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
