@@ -1,0 +1,246 @@
+/*
+  Premium Phase 9a: Settings and Backup. Loaded last.
+
+  Scoped under .app-shell .settings-screen.st9 (the "st9" class is added in
+  SettingsScreen.tsx), so every rule wins on order and specificity without
+  !important and no other screen is touched. Tokens only: no hex values.
+
+  In plain words:
+  - Backup status is the one bright surface: "Last cloud backup: <date>" sits
+    in the hero, in words, not only colour.
+  - One main action is filled (Create manual backup). Export, file backup and
+    file restore are tucked behind "More ways to back up" (native <details>,
+    so keyboard and TalkBack work with no script).
+  - Help, Report a problem and Motion read as one grouped list with an icon
+    column and hairline rules, not three separate boxes.
+  - Delete account lives in its own Danger zone, apart from Sign out.
+  - Sentence case, no wide tracking. Every control is at least 44 px.
+
+  Motion: press feedback (scale 0.98, 120 ms) and the disclosure chevron
+  (transform, 120 ms). Both are off under reduced motion. Nothing loops.
+*/
+
+/* ---------- General: one grouped list ---------- */
+.app-shell .settings-screen.st9 .st9-general {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.app-shell .settings-screen.st9 .st9-general > * {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app-shell .settings-screen.st9 .st9-general > * + * {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .settings-screen.st9 .st9-general .help-settings-card {
+  min-height: var(--hit);
+}
+
+/* ---------- Section tabs: quiet segmented control ---------- */
+.app-shell .settings-screen.st9 .st-tabs button {
+  min-height: var(--hit);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .settings-screen.st9 .st-tabs button:active {
+  transform: scale(0.98);
+}
+
+.app-shell .settings-screen.st9 .st-tabs button.active {
+  color: var(--on-green);
+}
+
+/* ---------- Cards and rows ---------- */
+.app-shell .settings-screen.st9 .settings-card {
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+}
+
+.app-shell .settings-screen.st9 .backup-kicker {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--text-caption);
+  color: var(--text-2);
+}
+
+.app-shell .settings-screen.st9 .settings-rows {
+  gap: 0;
+}
+
+.app-shell .settings-screen.st9 .settings-row {
+  min-height: var(--hit);
+  padding: var(--space-3) var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-shell .settings-screen.st9 .settings-row + .settings-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.app-shell .settings-screen.st9 .settings-row-icon {
+  width: var(--hit);
+  height: var(--hit);
+  flex: none;
+}
+
+/* ---------- Backup hero: the bright surface ---------- */
+.app-shell .settings-screen.st9 .backup-hero {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-hero);
+  color: var(--text-on-hero);
+}
+
+.app-shell .settings-screen.st9 .backup-hero h2 {
+  color: var(--text-on-hero);
+}
+
+.app-shell .settings-screen.st9 .backup-hero p,
+.app-shell .settings-screen.st9 .backup-hero .backup-kicker {
+  color: var(--text-on-hero-muted);
+}
+
+.app-shell .settings-screen.st9 .backup-secure {
+  color: var(--text-on-hero);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-shell .settings-screen.st9 .backup-hero .bk9-status {
+  margin: 0 0 var(--space-4);
+  color: var(--text-on-hero);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One filled action. */
+.app-shell .settings-screen.st9 .backup-hero .backup-create-button {
+  min-height: var(--hit);
+  border-radius: var(--radius-md);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .settings-screen.st9 .backup-hero .backup-create-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Everything else is quiet. */
+.app-shell .settings-screen.st9 .backup-hero .backup-create-button.backup-excel-button {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-on-hero);
+}
+
+/* ---------- "More ways to back up" disclosure ---------- */
+.app-shell .settings-screen.st9 .bk9-more {
+  margin-top: var(--space-3);
+}
+
+.app-shell .settings-screen.st9 .bk9-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--hit);
+  padding: 0 var(--space-1);
+  color: var(--text-on-hero);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-shell .settings-screen.st9 .bk9-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-shell .settings-screen.st9 .bk9-more > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.app-shell .settings-screen.st9 .bk9-more[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.app-shell .settings-screen.st9 .bk9-more > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.app-shell .settings-screen.st9 .bk9-more > .backup-create-button,
+.app-shell .settings-screen.st9 .bk9-more > .backup-file-actions {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Stats: quiet numbers ---------- */
+.app-shell .settings-screen.st9 .backup-stat {
+  border-radius: var(--radius-md);
+}
+
+.app-shell .settings-screen.st9 .backup-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- History rows ---------- */
+.app-shell .settings-screen.st9 .backup-kind {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: var(--weight-medium);
+}
+
+.app-shell .settings-screen.st9 .backup-restore-button,
+.app-shell .settings-screen.st9 .backup-refresh-button {
+  min-height: var(--hit);
+}
+
+/* ---------- Account: Sign out, then a separate Danger zone ---------- */
+.app-shell .settings-screen.st9 .st9-danger {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--red-line);
+}
+
+.app-shell .settings-screen.st9 .st9-danger-title {
+  margin: 0 0 var(--space-2);
+  color: var(--red);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.app-shell .settings-screen.st9 .st9-danger p {
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
+
+/* ---------- Reduced motion (the app's own switch) ---------- */
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .st-tabs button,
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .backup-hero .backup-create-button,
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .bk9-more > summary::after {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .st-tabs button:active,
+:root[data-motion="reduced"] .app-shell .settings-screen.st9 .backup-hero .backup-create-button:active {
+  transform: none;
+}
