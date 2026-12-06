@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   BarChart3,
   Clock3,
@@ -56,10 +56,18 @@ export default function WelcomeScreen({
   onSkip
 }: Props) {
   const firstName = displayName.trim().split(/\s+/)[0] || "there";
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Screen readers start inside the dialog, at its title, instead of on the page behind it.
+  useEffect(() => {
+    dialogRef.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <div
-      className="welcome-screen"
+      ref={dialogRef}
+      className="welcome-screen wl9"
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
@@ -69,7 +77,7 @@ export default function WelcomeScreen({
           <div className="brand-icon welcome-logo">M</div>
 
           <p className="welcome-kicker">
-            {isNewAccount ? "ACCOUNT CREATED" : "SIGNED IN"}
+            {isNewAccount ? "Account created" : "Signed in"}
           </p>
 
           <h1 id="welcome-title">
