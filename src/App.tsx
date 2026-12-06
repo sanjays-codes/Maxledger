@@ -77,6 +77,7 @@ import { useBackClose } from "./hooks/useBackClose";
 import { useFlip } from "./hooks/useFlip";
 import SuccessCheck from "./components/SuccessCheck";
 import { isReducedMotion } from "./services/motionPref";
+import { SHEET_OUT_MS } from "./services/motionTimings";
 import {
   TRANSACTION_FIELD_ORDER,
   onlyErrors,
@@ -628,7 +629,7 @@ export default function App() {
     }
 
     setSheetClosing(true);
-    closeTimerRef.current = window.setTimeout(finish, 160);
+    closeTimerRef.current = window.setTimeout(finish, SHEET_OUT_MS);
   }
 
   function changeFormType(type: TransactionType) {
