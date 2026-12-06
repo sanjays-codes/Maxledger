@@ -56,11 +56,11 @@
 }
 
 .mx-sheet-layer[data-closing="true"] .mx-scrim {
-  animation: mx-scrim-out var(--duration-sheet-out) var(--ease-in-out) both;
+  animation: mx-scrim-out var(--duration-sheet-out) var(--ease-out) both;
 }
 
 .mx-sheet-layer[data-closing="true"] .mx-form-sheet {
-  animation: mx-sheet-down var(--duration-sheet-out) var(--ease-in-out) both;
+  animation: mx-sheet-down var(--duration-sheet-out) var(--ease-out) both;
 }
 
 @keyframes mx-sheet-up {
