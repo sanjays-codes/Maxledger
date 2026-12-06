@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -224,6 +225,13 @@ export default function App() {
   // The phone's Back button closes the open form first, then returns to Home,
   // and only then leaves the app.
   useBackClose(activeTab !== "home", () => setActiveTab("home"));
+
+  // Each tab is built fresh, so it starts at the top. Without this, a screen
+  // opened from a half-scrolled one lands part-way down or gets clamped. It is
+  // instant on purpose: a smooth scroll here would fight the screen fade-in.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
   useBackClose(showForm, closeForm);
   const [storageError, setStorageError] = useState("");
   const [formType, setFormType] = useState<TransactionType>("income");
