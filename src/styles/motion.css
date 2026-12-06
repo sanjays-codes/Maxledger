@@ -7,6 +7,25 @@
   animates, the element is simply shown in its final state.
 */
 
+/*
+  Phase 10.1: the one motion scale (tokens.css). Do not add a new duration or
+  curve in a component stylesheet; pick one of these.
+    Duration   --duration-instant 80  press feedback
+               --duration-fast 120    small state changes
+               --duration 200         most transitions
+               --duration-slow 320    entrances, nav pill
+               --duration-sheet-in 280 / --duration-sheet-out 160
+    Curve      --ease-out        things arriving
+               --ease-in-out     things moving on screen, exits
+               --ease-settle     springy but never overshoots
+               --ease-spring     small overshoot; playful moments only
+               --ease-press      press and release
+  Code that animates outside CSS (count-up, FLIP) takes its times from
+  src/services/motionTimings.ts, which mirrors this scale.
+  Not used by any screen yet: mx-fade-in, mx-pop-in, mx-sheet-in, mx-card-lift.
+  They stay until the Phase 11 dead-CSS pass decides.
+*/
+
 @keyframes mx-fade {
   from { opacity: 0; }
   to { opacity: 1; }
