@@ -397,12 +397,12 @@ export default function FinancialCalendar(props: CalendarProps) {
 
   return (
     <section className="pc" aria-label="Financial calendar">
-      <div className="filter-tabs pl-chips" role="group" aria-label="Calendar view">
+      <div className="pl-chips" role="group" aria-label="Calendar view">
         {VIEWS.map(item => (
           <button
             key={item.id}
             type="button"
-            className={view === item.id ? "filter-active" : ""}
+            className="mx-chip"
             aria-pressed={view === item.id}
             onClick={() => {
               setView(item.id);
@@ -422,12 +422,12 @@ export default function FinancialCalendar(props: CalendarProps) {
       )}
 
       <div className="pc-filters">
-        <div className="filter-tabs pl-chips" role="group" aria-label="Show income or expenses">
+        <div className="pl-chips" role="group" aria-label="Show income or expenses">
           {(["all", "income", "expense"] as const).map(flow => (
             <button
               key={flow}
               type="button"
-              className={filters.flow === flow ? "filter-active" : ""}
+              className="mx-chip"
               aria-pressed={filters.flow === flow}
               onClick={() => setFilters(current => ({ ...current, flow }))}
             >
@@ -516,6 +516,7 @@ export default function FinancialCalendar(props: CalendarProps) {
                   ].join(" ")}
                   aria-label={`${longDate(date)}, ${list.length} ${list.length === 1 ? "entry" : "entries"}`}
                   aria-pressed={date === selected}
+                  aria-current={date === today ? "date" : undefined}
                   onClick={() => pickDate(date)}
                 >
                   <span>{Number(date.slice(8))}</span>
