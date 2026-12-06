@@ -278,6 +278,7 @@
 
 /* Export is not the main action, so it is neutral, not green. */
 .app-shell .budget-page.bm7 .bm-export {
+  position: relative;
   min-height: 36px;
   padding: 0 var(--space-4);
   border: 1px solid var(--border-strong);
@@ -286,6 +287,17 @@
   color: var(--text-2);
   font-size: var(--text-label);
   font-weight: var(--weight-medium);
+}
+
+/* 36px look, 44px touch area. */
+.app-shell .budget-page.bm7 .bm-export::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit));
+  height: var(--hit);
+  transform: translate(-50%, -50%);
+  content: "";
 }
 
 /* ---------- Budget cards: quiet, no side stripe ---------- */
