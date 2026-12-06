@@ -586,7 +586,6 @@
   background: transparent;
   color: inherit;
   text-align: left;
-  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .tx-main:active {
@@ -655,7 +654,6 @@
   border: 0;
   background: transparent;
   color: var(--text-subtle);
-  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .tx-delete:active {
