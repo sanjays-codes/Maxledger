@@ -186,3 +186,15 @@
   82% { opacity: 1; transform: translateX(-50%); }
   100% { opacity: 0; transform: translateX(-50%); }
 }
+
+/*
+  Phase 10.4: the fading copy of a deleted list row (made by useFlip).
+  It sits over the list without taking space or taps, so neighbours close the
+  gap at the same moment. The list needs position: relative.
+*/
+.mx-flip-ghost {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+}
