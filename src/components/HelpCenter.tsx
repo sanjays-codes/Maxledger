@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -57,6 +57,26 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
   );
   const [query, setQuery] = useState("");
   const { progress, viewed, complete, reset } = useHelpProgress();
+  const rootRef = useRef<HTMLElement>(null);
+  const firstView = useRef(true);
+
+  // Moving between Help views puts focus on the new title, so a screen reader announces
+  // where it landed. The first view shown on open does not steal focus.
+  const viewKey =
+    view.kind === "home"
+      ? "home"
+      : view.kind === "category"
+        ? `category:${view.categoryId}`
+        : `tutorial:${view.tutorialId}`;
+
+  useEffect(() => {
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+
+    rootRef.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [viewKey]);
 
   // Opening a tutorial, by any route, makes it the current one.
   const openTutorialId = view.kind === "tutorial" ? view.tutorialId : null;
@@ -104,14 +124,14 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
     const position = tutorialPosition(tutorial.id);
 
     return (
-      <section className="pending-page help-center">
+      <section ref={rootRef} className="pending-page help-center hc9">
         <button type="button" className="help-back" onClick={goBackFromTutorial}>
           <ArrowLeft size={18} strokeWidth={1.5} />
           <span>{fromSearch ? "Search results" : category.title}</span>
         </button>
 
         <article className="help-reader">
-          <h2>{tutorial.title}</h2>
+          <h2 tabIndex={-1}>{tutorial.title}</h2>
 
           {position && (
             <p className="help-progress">
@@ -156,7 +176,6 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
         <button
           type="button"
           className={`help-done${progress.completed.includes(tutorial.id) ? " is-done" : ""}`}
-          aria-pressed={progress.completed.includes(tutorial.id)}
           onClick={() => complete(tutorial.id, !progress.completed.includes(tutorial.id))}
         >
           <CheckCircle2 size={18} strokeWidth={1.5} />
@@ -197,7 +216,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
     const items = tutorialsInCategory(category.id);
 
     return (
-      <section className="pending-page help-center">
+      <section ref={rootRef} className="pending-page help-center hc9">
         <button type="button" className="help-back" onClick={goHome}>
           <ArrowLeft size={18} strokeWidth={1.5} />
           <span>Help Center</span>
@@ -205,7 +224,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
 
         <section className="welcome">
           <p>Help center</p>
-          <h2>{category.title}</h2>
+          <h2 tabIndex={-1}>{category.title}</h2>
         </section>
 
         {items.length === 0 ? (
@@ -216,7 +235,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               <li key={item.id}>
                 <button type="button" onClick={() => openTutorial(item.id, { fromSearch: false })}>
                   {progress.completed.includes(item.id) ? (
-                    <CheckCircle2 size={18} strokeWidth={1.5} className="help-check" aria-label="Completed" />
+                    <CheckCircle2 size={18} strokeWidth={1.5} className="help-check" role="img" aria-label="Completed" />
                   ) : (
                     <BookOpen size={18} strokeWidth={1.5} />
                   )}
@@ -247,10 +266,10 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
   const noHits = searching && tutorialHits.length === 0 && categoryHits.length === 0;
 
   return (
-    <section className="pending-page help-center">
+    <section ref={rootRef} className="pending-page help-center hc9">
       <section className="welcome">
         <p>Help center</p>
-        <h2>How can we help?</h2>
+        <h2 tabIndex={-1}>How can we help?</h2>
       </section>
 
       <p className="help-intro">
@@ -275,8 +294,16 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
         )}
       </div>
 
+      <p className="hc9-sr" role="status" aria-live="polite">
+        {searching
+          ? noHits
+            ? "No tutorials found."
+            : `${tutorialHits.length + categoryHits.length} ${tutorialHits.length + categoryHits.length === 1 ? "result" : "results"}.`
+          : ""}
+      </p>
+
       {searching ? (
-        <div className="help-results" aria-live="polite">
+        <div className="help-results">
           {noHits && <p className="help-empty">No tutorials match &ldquo;{query.trim()}&rdquo;. Try a shorter word.</p>}
 
           {tutorialHits.length > 0 && (
@@ -338,6 +365,7 @@ export default function HelpCenter({ startTutorialId }: { startTutorialId?: stri
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
+              aria-valuetext={`${progress.completed.length} of ${HELP_TUTORIALS.length} tutorials completed`}
             >
               <span className="mx-grow-x" style={{ width: `${percent}%` }} />
             </div>
