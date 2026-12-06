@@ -1,7 +1,9 @@
 /*
   Bottom navigation: the ONLY definition of .bottom-nav and .nav-item
   (Phase 1C). Loaded last. Seven tabs: 44px icon-only, the active tab also
-  shows its label. The pill slides with transform only.
+  shows its label. The pill slides with transform only (Phase 10.2: 260 ms on
+  --ease-settle, so it lands on the tab without overshooting; it does not
+  slide while the bar itself is resizing).
   Glass (blur) is used here and on the top bar and nowhere else.
 */
 .bottom-nav {
@@ -41,7 +43,12 @@
 
 .bottom-nav.ready .nav-pill {
   opacity: 1;
-  transition: transform var(--duration-slow) var(--ease-spring);
+  transition: transform var(--duration-nav) var(--ease-settle);
+}
+
+/* Set by BottomNav for the frame after the bar resizes (rotation, keyboard). */
+.bottom-nav.ready.no-slide .nav-pill {
+  transition: none;
 }
 
 .nav-item {
@@ -62,6 +69,10 @@
   background: transparent;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .nav-item.active {
@@ -76,6 +87,11 @@
 
 .nav-item:active svg {
   transform: scale(0.9);
+}
+
+/* Press feedback on the tab being pressed (the active tab is already bright). */
+.nav-item:not(.active):active {
+  color: var(--text-2);
 }
 
 .nav-label {
@@ -115,6 +131,7 @@
   animation: none;
 }
 
+:root[data-motion="reduced"] .nav-item,
 :root[data-motion="reduced"] .nav-item svg,
 :root[data-motion="reduced"] .bottom-nav.ready .nav-pill {
   transition: none;
