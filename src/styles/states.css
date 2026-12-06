@@ -29,9 +29,27 @@
 
 /* Loading skeleton */
 .skeleton-list {
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: 10px;
   width: 100%;
+}
+
+/*
+  One soft band crosses the whole list, not one band per row. Linear (a constant
+  sweep), transform only, 1400 ms. It runs 6 times (about 8 s) and then rests off
+  screen, so nothing loops forever. No will-change: the browser already promotes
+  an animated transform for as long as it runs.
+*/
+.skeleton-list::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-shimmer), transparent);
+  transform: translateX(-100%);
+  animation: skeleton-sweep 1400ms linear 6 forwards;
+  pointer-events: none;
 }
 
 .skeleton-row {
@@ -45,18 +63,6 @@
   border-radius: var(--radius-md, 14px);
   background: var(--surface);
   animation: mx-rise var(--duration-slow) var(--ease-out) both;
-}
-
-/* One light sweep per row. Transform only, so it stays smooth at 120 Hz. */
-.skeleton-row::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(151, 177, 160, 0.1), transparent);
-  transform: translateX(-100%);
-  animation: skeleton-sweep 1.4s var(--ease-in-out) infinite;
-  will-change: transform;
-  pointer-events: none;
 }
 
 .skeleton-row:nth-child(2) { animation-delay: var(--stagger); }
@@ -112,6 +118,6 @@
   animation: none;
 }
 
-:root[data-motion="reduced"] .skeleton-row::after {
-  display: none;
+:root[data-motion="reduced"] .skeleton-list::after {
+  animation: none;
 }
