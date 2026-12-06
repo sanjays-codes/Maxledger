@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUpValue, COUNT_FIRST_MS, COUNT_UPDATE_MS, FLIP_MS } from "./motionTimings";
+import { countUpValue, COUNT_FIRST_MS, COUNT_UPDATE_MS, EXIT_MS, FLIP_MS } from "./motionTimings";
 
 describe("countUpValue", () => {
   it("starts at the start value and ends exactly on the target", () => {
@@ -44,5 +44,11 @@ describe("timings", () => {
     expect(FLIP_MS).toBeGreaterThanOrEqual(120);
     expect(FLIP_MS).toBeLessThanOrEqual(320);
     expect(COUNT_FIRST_MS).toBeGreaterThan(COUNT_UPDATE_MS);
+  });
+});
+
+describe("exit timing", () => {
+  it("closes faster than rows slide", () => {
+    expect(EXIT_MS).toBeLessThan(FLIP_MS);
   });
 });
