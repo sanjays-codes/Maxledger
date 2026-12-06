@@ -25,6 +25,7 @@ import type {
 } from "../types";
 import { labelWithEmoji } from "../services/emoji";
 import { isReducedMotion } from "../services/motionPref";
+import MoneyText from "./MoneyText";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -54,9 +55,10 @@ const DEFAULTS: Preferences = {
   order: ["balance", "recent", "pending"],
   visible: {
     balance: true,
-    // The Transactions list sits right below the dashboard, so this widget
-    // repeats it. It stays available under Customise for anyone who wants it.
-    recent: false,
+    // The Transactions list sits below the dashboard and shows the same
+    // entries. The owner chose to keep this widget visible by default; it can
+    // still be hidden under Customise.
+    recent: true,
     pending: true
   },
   sizes: {
@@ -125,21 +127,6 @@ let countUpPlayed = false;
 
 function prefersReducedMotion(): boolean {
   return isReducedMotion();
-}
-
-/**
- * Renders a formatted rupee string with a smaller, muted rupee sign.
- * The text comes from the existing money() formatter, so grouping and
- * rounding are unchanged. Anything without a leading sign is shown as is.
- */
-function MoneyText({ text, className = "" }: { text: string; className?: string }) {
-  const hasSign = text.startsWith("\u20B9");
-  return (
-    <span className={`mx-money${text.length > 11 ? " mx-money--long" : ""} ${className}`.trim()}>
-      {hasSign && <span className="mx-money-sym">{"\u20B9"}</span>}
-      {hasSign ? text.slice(1) : text}
-    </span>
-  );
 }
 
 /**
