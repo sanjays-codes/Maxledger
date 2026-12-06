@@ -674,17 +674,46 @@
   outline-offset: -2px;
 }
 
-/* First rows of the newest day rise in once; a new or edited row flashes once. */
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row {
-  animation: mx-rise var(--duration-slow) var(--ease-out) both;
+/*
+  Phase 10.3: the first-visit entrance is one wave, not three layers.
+  Balance leads: it rises 8px over 320 ms at once. The other widgets support:
+  4px over 200 ms, one step later each (the 45 ms steps from .mx-stagger).
+  The transaction list follows the balance instead of competing with it: the
+  first six rows of the newest day rise, with gaps that shrink (90, 130, 160,
+  180, 195, 205 ms). Row seven and beyond do not animate, so it is never more
+  than six items. Reduced motion shows everything at once (entering is false).
+*/
+@keyframes mx-rise-soft {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
 
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
-.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(n + 6) { animation-delay: calc(var(--stagger) * 5); }
+.premium-dashboard-grid.mx-stagger > .premium-dashboard-widget:not(.premium-widget-balance) {
+  animation-name: mx-rise-soft;
+  animation-duration: var(--duration);
+}
 
+.premium-dashboard-grid.mx-stagger > .premium-widget-balance {
+  animation-delay: 0ms;
+}
+
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row {
+  animation: mx-rise var(--duration) var(--ease-out) 90ms both;
+}
+
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(2) { animation-delay: 130ms; }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(3) { animation-delay: 160ms; }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(4) { animation-delay: 180ms; }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(5) { animation-delay: 195ms; }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(6) { animation-delay: 205ms; }
+.home-transactions.mx-enter .tx-day-group:first-child .tx-row:nth-child(n + 7) { animation: none; }
+
+:root[data-motion="reduced"] .premium-dashboard-grid.mx-stagger > .premium-dashboard-widget,
+:root[data-motion="reduced"] .home-transactions.mx-enter .tx-day-group:first-child .tx-row {
+  animation: none;
+}
+
+/* A new or edited row flashes once. */
 .tx-row.tx-new {
   position: relative;
 }
