@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { countUpValue, COUNT_FIRST_MS, COUNT_UPDATE_MS, EXIT_MS, FLIP_MS } from "./motionTimings";
+import { countUpValue, COUNT_FIRST_MS, COUNT_UPDATE_MS, EXIT_MS, FLIP_MS, SHEET_OUT_MS } from "./motionTimings";
 
 describe("countUpValue", () => {
   it("starts at the start value and ends exactly on the target", () => {
@@ -50,5 +51,30 @@ describe("timings", () => {
 describe("exit timing", () => {
   it("closes faster than rows slide", () => {
     expect(EXIT_MS).toBeLessThan(FLIP_MS);
+  });
+});
+
+describe("code timings match the CSS tokens", () => {
+  const tokens = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf-8");
+  const ms = (name: string): number => {
+    const match = tokens.match(new RegExp(`${name}:\\s*(\\d+)ms`));
+    if (!match) throw new Error(`${name} not found in tokens.css`);
+    return Number(match[1]);
+  };
+
+  it("sheet and dialog exit is --duration-sheet-out", () => {
+    expect(SHEET_OUT_MS).toBe(ms("--duration-sheet-out"));
+  });
+
+  it("a deleted row fades in --duration-fast", () => {
+    expect(EXIT_MS).toBe(ms("--duration-fast"));
+  });
+
+  it("list slide is --duration", () => {
+    expect(FLIP_MS).toBe(ms("--duration"));
+  });
+
+  it("an exit is quicker than the matching entrance", () => {
+    expect(SHEET_OUT_MS).toBeLessThan(ms("--duration-sheet-in"));
   });
 });
