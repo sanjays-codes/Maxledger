@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import {
   Settings2,
@@ -26,6 +26,7 @@ import type {
 import { labelWithEmoji } from "../services/emoji";
 import { isReducedMotion } from "../services/motionPref";
 import MoneyText from "./MoneyText";
+import CountUp from "./CountUp";
 
 type WidgetId = "balance" | "recent" | "pending";
 type WidgetSize = "compact" | "expanded";
@@ -120,55 +121,12 @@ const HINTS: Partial<Record<WidgetId, string>> = {
   recent: "Same entries as the Transactions list below"
 };
 
-// The entrance and the count-up play once per app session, so switching
+// The entrance plays once per app session, so switching
 // tabs and coming back never replays them (it is the most visited screen).
 let entrancePlayed = false;
-let countUpPlayed = false;
 
 function prefersReducedMotion(): boolean {
   return isReducedMotion();
-}
-
-/**
- * Counts a number up to its target. The first time in a session it runs from
- * zero (700 ms); later changes run from the value on screen (300 ms), so a
- * new entry never makes the balance jump back. The real value is always what
- * is shown at the end. Reduced motion shows the real value immediately.
- */
-function useCountUp(target: number): number {
-  const reduced = prefersReducedMotion() || !Number.isFinite(target);
-  const [shown, setShown] = useState(() =>
-    countUpPlayed || reduced ? target : 0
-  );
-  const shownRef = useRef(shown);
-
-  useEffect(() => {
-    if (reduced) return;
-
-    const from = shownRef.current;
-    if (from === target) return;
-
-    const duration = countUpPlayed ? 300 : 700;
-    const start = performance.now();
-    let frame = 0;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = t >= 1 ? target : Math.round(from + (target - from) * eased);
-
-      shownRef.current = next;
-      setShown(next);
-
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else countUpPlayed = true;
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, reduced]);
-
-  return reduced ? target : shown;
 }
 
 export default function CustomDashboard({
@@ -194,7 +152,6 @@ export default function CustomDashboard({
   const [entering, setEntering] = useState(
     () => !entrancePlayed && !prefersReducedMotion()
   );
-  const heroBalance = useCountUp(balance);
 
   // Remove the entrance classes once they have played, so a widget that is
   // moved in the DOM while reordering does not animate again.
@@ -370,7 +327,15 @@ export default function CustomDashboard({
               aria-label={money(balance)}
             >
               <span aria-hidden="true">
-                <MoneyText text={money(heroBalance)} className="mx-money--display" />
+                <CountUp value={balance} id="home-balance">
+                  {shown => (
+                    <MoneyText
+                      text={money(shown)}
+                      sizeFrom={money(balance)}
+                      className="mx-money--display"
+                    />
+                  )}
+                </CountUp>
               </span>
             </h2>
 
