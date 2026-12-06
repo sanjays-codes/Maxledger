@@ -1,19 +1,9 @@
-import { useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from "recharts";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { AlertTriangle, Info, TrendingUp } from "lucide-react";
 import EmptyState from "./EmptyState";
+import ChartBoundary from "./ChartBoundary";
+import ChartSkeleton from "./ChartSkeleton";
+import MoneyText from "./MoneyText";
 import {
   buildForecast,
   forecastWindow,
@@ -27,6 +17,8 @@ import { formatDate, money } from "../services/format";
 import { fromPaise } from "../services/money";
 import { addDays } from "../services/recurrence";
 import { localToday } from "../services/pendingMath";
+import { balanceChangeRows, flowBarWidths } from "../services/forecastView";
+import { useMotion } from "../services/motionPref";
 
 const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -36,20 +28,8 @@ const PERIODS: { id: ForecastPeriod; label: string }[] = [
   { id: "custom", label: "Custom" }
 ];
 
-const COLORS = {
-  income: "#42df98",
-  expense: "#ff8982",
-  estimate: "#f5b94a",
-  grid: "rgba(151,177,160,0.14)",
-  axis: "#91a197"
-};
-
-const TOOLTIP_STYLE = {
-  background: "#151f19",
-  border: "1px solid rgba(151,177,160,0.28)",
-  borderRadius: 12,
-  color: "#edf5ef"
-};
+// Loaded on demand so the chart library is not part of the first download.
+const ForecastBalanceChart = lazy(() => import("./ForecastBalanceChart"));
 
 const rupees = (paise: number): string => money(fromPaise(paise));
 
@@ -129,6 +109,7 @@ export default function Forecast(props: ForecastInput) {
     props;
 
   const today = useMemo(() => localToday(), []);
+  const { reduced } = useMotion();
   const [period, setPeriod] = useState<ForecastPeriod>("30d");
   const [customFrom, setCustomFrom] = useState(today);
   const [customTo, setCustomTo] = useState(() => addDays(today, 29));
@@ -162,24 +143,22 @@ export default function Forecast(props: ForecastInput) {
     [result]
   );
 
-  const flowData = useMemo(
-    () =>
-      (result?.buckets ?? []).map(bucket => ({
-        name: bucketLabel(bucket),
-        Income: fromPaise(bucket.incomePaise),
-        Payments: fromPaise(bucket.expensePaise)
-      })),
-    [result]
-  );
+  const flowBars = useMemo(() => flowBarWidths(result?.buckets ?? []), [result]);
+
+  const changeRows = useMemo(() => balanceChangeRows(result?.rows ?? []), [result]);
+
+  const chartSummary = result
+    ? `Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. It starts at ${rupees(result.openingPaise)}, ends at ${rupees(result.closingPaise)}, and is lowest at ${rupees(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`
+    : "";
 
   return (
     <section className="pl-forecast" aria-label="Cash-flow forecast">
-      <div className="filter-tabs pl-chips" role="group" aria-label="Forecast period">
+      <div className="pl-chips" role="group" aria-label="Forecast period">
         {PERIODS.map(item => (
           <button
             key={item.id}
             type="button"
-            className={period === item.id ? "filter-active" : ""}
+            className="mx-chip"
             aria-pressed={period === item.id}
             onClick={() => setPeriod(item.id)}
           >
@@ -230,27 +209,40 @@ export default function Forecast(props: ForecastInput) {
 
       {result && result.status === "ok" && (
         <>
-          <article className="pl-hero">
+          <article className="pl-hero mx-card mx-card--hero">
             <p className="pl-badge">Forecast, not a record</p>
             <span>Projected balance on {formatDate(result.window.to)}</span>
-            <strong className={result.closingPaise < 0 ? "pl-out" : ""}>
-              {rupees(result.closingPaise)}
+            <strong className="pl-hero-amount">
+              <MoneyText text={rupees(result.closingPaise)} />
             </strong>
+
+            {result.closingPaise < 0 && (
+              <p className="pl-below">
+                <AlertTriangle size={16} aria-hidden="true" />
+                Below zero on this date
+              </p>
+            )}
 
             <dl>
               <div>
                 <dt>Start of period</dt>
-                <dd>{rupees(result.openingPaise)}</dd>
+                <dd>
+                  <MoneyText text={rupees(result.openingPaise)} />
+                </dd>
               </div>
 
               <div>
                 <dt>Expected in</dt>
-                <dd className="pl-in">+{rupees(result.incomePaise)}</dd>
+                <dd>
+                  +<MoneyText text={rupees(result.incomePaise)} />
+                </dd>
               </div>
 
               <div>
                 <dt>Scheduled out</dt>
-                <dd className="pl-out">-{rupees(result.expensesPaise)}</dd>
+                <dd>
+                  -<MoneyText text={rupees(result.expensesPaise)} />
+                </dd>
               </div>
             </dl>
 
@@ -261,32 +253,78 @@ export default function Forecast(props: ForecastInput) {
             )}
           </article>
 
-          <div className="pl-stats">
-            <article>
-              <span>Balance today (actual)</span>
-              <strong>{rupees(result.currentBalancePaise)}</strong>
-              <small>All recorded transactions, same as Home</small>
-            </article>
+          <div className="pl-card pl-main-chart">
+            <h3>Daily projected balance</h3>
 
-            <article>
-              <span>Customer receipts expected</span>
-              <strong className="pl-blue">{rupees(result.receiptsPaise)}</strong>
-              <small>Not part of your balance until received</small>
-            </article>
+            <ul className="pl-legend" aria-label="Legend">
+              <li>
+                <span className="pl-swatch pl-swatch-known" aria-hidden="true" />
+                Known items
+              </li>
+              {showEstimate && (
+                <li>
+                  <span className="pl-swatch pl-swatch-estimate" aria-hidden="true" />
+                  With usual spending (estimate)
+                </li>
+              )}
+            </ul>
 
-            <article>
-              <span>Recurring payments</span>
-              <strong>{rupees(result.recurringExpensesPaise)}</strong>
-              <small>{result.upcomingBills.length} scheduled</small>
-            </article>
+            <div className="pl-chart" role="img" aria-label={chartSummary}>
+              <ChartBoundary>
+                <Suspense fallback={<ChartSkeleton label="Loading balance chart" />}>
+                  <ForecastBalanceChart
+                    data={balanceData}
+                    showEstimate={showEstimate}
+                    animate={!reduced}
+                    formatMoney={money}
+                    formatCompact={compact}
+                    formatShortDate={shortDate}
+                    formatLongDate={formatDate}
+                  />
+                </Suspense>
+              </ChartBoundary>
+            </div>
 
-            <article>
-              <span>Lowest projected balance</span>
-              <strong className={result.lowest.balancePaise < 0 ? "pl-out" : ""}>
-                {rupees(result.lowest.balancePaise)}
-              </strong>
-              <small>On {formatDate(result.lowest.date)}</small>
-            </article>
+            <p className="pl-chart-summary">{chartSummary}</p>
+
+            {result.estimate.available ? (
+              <label className="pl-check">
+                <input
+                  type="checkbox"
+                  checked={withEstimate}
+                  onChange={event => setWithEstimate(event.target.checked)}
+                />
+                Include my usual spending (estimate of {rupees(result.estimate.dailyPaise)} a day)
+              </label>
+            ) : (
+              <p className="pl-muted">Usual spending estimate: {result.estimate.reason}</p>
+            )}
+
+            <details className="pl-chart-table">
+              <summary>View as table</summary>
+              <table>
+                <caption className="pl-sr-only">Projected balance on the days it changes</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Known balance</th>
+                    {showEstimate && <th scope="col">With estimate</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {changeRows.rows.map(row => (
+                    <tr key={row.date}>
+                      <th scope="row">{formatDate(row.date)}</th>
+                      <td>{rupees(row.balancePaise)}</td>
+                      {showEstimate && <td>{rupees(row.balanceWithEstimatePaise)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {changeRows.hidden > 0 && (
+                <p className="pl-muted">and {changeRows.hidden} more days when the balance changes</p>
+              )}
+            </details>
           </div>
 
           <div className="pl-card">
@@ -306,98 +344,60 @@ export default function Forecast(props: ForecastInput) {
             )}
           </div>
 
-          <div className="pl-card">
-            <h3>Daily projected balance</h3>
-
-            <div
-              className="pl-chart"
-              role="img"
-              aria-label={`Projected balance from ${formatDate(result.window.from)} to ${formatDate(result.window.to)}. Lowest ${rupees(result.lowest.balancePaise)} on ${formatDate(result.lowest.date)}.`}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={balanceData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid stroke={COLORS.grid} vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={shortDate}
-                    stroke={COLORS.axis}
-                    tick={{ fontSize: 11 }}
-                    minTickGap={28}
-                  />
-                  <YAxis
-                    stroke={COLORS.axis}
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={compact}
-                    width={48}
-                  />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    labelFormatter={label => formatDate(String(label))}
-                    formatter={value => money(Number(value))}
-                  />
-                  <ReferenceLine y={0} stroke={COLORS.expense} strokeDasharray="4 4" />
-                  <Line
-                    type="stepAfter"
-                    dataKey="known"
-                    name="Known items"
-                    stroke={COLORS.income}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  {showEstimate && (
-                    <Line
-                      type="stepAfter"
-                      dataKey="estimate"
-                      name="With usual spending (estimate)"
-                      stroke={COLORS.estimate}
-                      strokeWidth={2}
-                      strokeDasharray="5 4"
-                      dot={false}
-                    />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
+          <dl className="pl-stats">
+            <div>
+              <dt>Balance today (actual)</dt>
+              <dd>
+                <MoneyText text={rupees(result.currentBalancePaise)} />
+              </dd>
+              <small>All recorded transactions, same as Home</small>
             </div>
 
-            {result.estimate.available ? (
-              <label className="pl-check">
-                <input
-                  type="checkbox"
-                  checked={withEstimate}
-                  onChange={event => setWithEstimate(event.target.checked)}
-                />
-                Include my usual spending (estimate of {rupees(result.estimate.dailyPaise)} a day)
-              </label>
-            ) : (
-              <p className="pl-muted">Usual spending estimate: {result.estimate.reason}</p>
-            )}
-          </div>
+            <div>
+              <dt>Customer receipts expected</dt>
+              <dd>
+                <MoneyText text={rupees(result.receiptsPaise)} />
+              </dd>
+              <small>Not part of your balance until received</small>
+            </div>
+
+            <div>
+              <dt>Recurring payments</dt>
+              <dd>
+                <MoneyText text={rupees(result.recurringExpensesPaise)} />
+              </dd>
+              <small>{result.upcomingBills.length} scheduled</small>
+            </div>
+
+            <div>
+              <dt>Lowest projected balance</dt>
+              <dd>
+                <MoneyText text={rupees(result.lowest.balancePaise)} />
+              </dd>
+              <small>On {formatDate(result.lowest.date)}</small>
+            </div>
+          </dl>
 
           <div className="pl-card">
             <h3>Expected income and payments</h3>
 
-            <div
-              className="pl-chart"
-              role="img"
-              aria-label="Expected income compared with scheduled payments for each part of the period."
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={flowData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid stroke={COLORS.grid} vertical={false} />
-                  <XAxis dataKey="name" stroke={COLORS.axis} tick={{ fontSize: 11 }} />
-                  <YAxis
-                    stroke={COLORS.axis}
-                    tick={{ fontSize: 11 }}
-                    tickFormatter={compact}
-                    width={48}
-                  />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={value => money(Number(value))} />
-                  <Legend />
-                  <Bar dataKey="Income" fill={COLORS.income} radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Payments" fill={COLORS.expense} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <ul className="pl-flow">
+              {result.buckets.map((bucket, index) => (
+                <li key={bucket.label}>
+                  <span className="pl-flow-name">{bucketLabel(bucket)}</span>
+
+                  <span className="pl-flow-bars" aria-hidden="true">
+                    <span className="pl-flow-in" style={{ width: `${flowBars[index]?.incomePct ?? 0}%` }} />
+                    <span className="pl-flow-out" style={{ width: `${flowBars[index]?.expensePct ?? 0}%` }} />
+                  </span>
+
+                  <span className="pl-flow-nums">
+                    <span>In +{rupees(bucket.incomePaise)}</span>
+                    <span>Out -{rupees(bucket.expensePaise)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {result.window.days > 35 && (
