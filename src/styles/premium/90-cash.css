@@ -3,8 +3,12 @@
 
   Covers: the header buttons, the totals hero with collection progress, and the
   Event History cards (status chip, amounts, paid bar, member counts).
-  NOT covered yet (later 7d parts): event form, expanded event details and
-  quick-pay rows, Export, Reports, Team, Categories and the Record Payment sheet.
+  Part 2 (added below): team rows in an expanded event, payment history with
+  44 px Receipt and Delete buttons, the "owed" quick-pay rows, and the Record
+  Payment sheet (same sheet as add / edit transaction: scrim, 280 ms in, 160 ms
+  out, Escape, Android back, focus kept inside).
+  NOT covered yet (later 7d parts): event form, Export, Reports, Team and
+  Categories sections.
 
   Why new class names (cx-*) instead of overriding the old ones: the old
   .cash-stat, .cash-event-card and .cash-event-summary rules live in four places
@@ -342,5 +346,220 @@
 }
 
 :root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button:active {
+  transform: none;
+}
+
+/* ============================================================
+   Part 2: team rows, payment history, owed rows, payment sheet
+   ============================================================ */
+
+/* ---------- Team rows (expanded event) ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cash-member-list {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-member {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-member-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-member-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Allocated, Paid, Pending: a label over a number, side by side. */
+.app-shell .cash-page-midnight.cash7 .cx-member-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-figure {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-figure-label {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-figure--paid {
+  color: var(--green);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-figure--owed {
+  color: var(--amber);
+}
+
+/* ---------- Pay and text buttons: 44 px, never a bare link ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-pay {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-md);
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  transition: transform var(--duration-fast) var(--ease-press);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-member > .cx-pay {
+  width: 100%;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-pay:active {
+  transform: scale(0.98);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-link {
+  min-width: var(--hit);
+  min-height: var(--hit);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--green);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-link--danger {
+  color: var(--red);
+}
+
+/* ---------- Payment history under a team member ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-history {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-history-amount {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-history-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-history-actions {
+  display: flex;
+  margin-left: auto;
+}
+
+/* ---------- Owed quick-pay rows (collapsed event card) ---------- */
+
+.app-shell .cash-page-midnight.cash7 .cx-owed {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-owed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-owed-who {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-owed-who strong {
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell .cash-page-midnight.cash7 .cx-owed-who span {
+  color: var(--amber);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Record Payment sheet (mounted on <body>, so not under .app-shell) ---------- */
+
+.mx-sheet-layer .cx-pay-sub {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+}
+
+.mx-sheet-layer .cx-pay-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.mx-sheet-layer .cx-pay-cancel {
+  min-height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Reduced motion ---------- */
+
+:root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cx-pay {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .app-shell .cash-page-midnight.cash7 .cx-pay:active {
   transform: none;
 }
