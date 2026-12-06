@@ -60,6 +60,7 @@
 :root {
   /* Surfaces and lines */
   --surface-3: #1b2822;
+  --skeleton-shimmer: rgba(151, 177, 160, 0.1); /* the one loading band, same value as before */
   --border-subtle: rgba(151, 177, 160, 0.08);
   --border-strong: rgba(151, 177, 160, 0.28);
 
