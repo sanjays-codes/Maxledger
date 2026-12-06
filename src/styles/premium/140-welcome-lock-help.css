@@ -1,0 +1,282 @@
+/*
+  Premium Phase 9b: Welcome, App lock and Help. Loaded last.
+
+  Each screen has its own scope class, added in its component:
+    .welcome-screen.wl9   (WelcomeScreen.tsx)
+    .app-lock.al9         (AppLockGate.tsx)
+    .help-center.hc9      (HelpCenter.tsx)
+  so every rule wins on order and specificity with no !important and no other
+  screen is touched. Tokens only: no hex and no rgba().
+
+  In plain words:
+  - Welcome: one bright thing, the "Start Tutorial" button. The logo tile is
+    quiet (hairline, no glow), the page glow and the gradient behind the buttons
+    are gone, the "Account created" label is sentence case at 13px (it was
+    11px capitals, weight 800, wide tracking), the email is 12px (was 11px),
+    and the screen builds in 320 ms with no spring and no wait before the buttons.
+  - App lock: "Forgot PIN?" is a 44px button (it was about 42px), keys are 60px
+    with tabular digits, and the card moves focus into the dialog.
+  - Help: the page title matches the other screens (sentence case, no wide
+    tracking), and result counts are read out as one short line.
+
+  Motion: transform and opacity only, 320 ms at most, nothing loops, all of it
+  off under data-motion="reduced". Nothing here changes the PIN, the lock logic
+  or the tutorial content.
+*/
+
+/* ============================================================
+   Welcome
+   ============================================================ */
+
+.welcome-screen.wl9 {
+  background: var(--bg);
+}
+
+.welcome-screen.wl9:focus {
+  outline: none;
+}
+
+.welcome-screen.wl9 .welcome-body {
+  padding: calc(var(--space-8) + var(--safe-top)) var(--space-4) var(--space-3);
+}
+
+/* The logo tile is quiet: the one bright thing is the main button. */
+.welcome-screen.wl9 .welcome-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--space-5);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-lg);
+  background: var(--green-soft);
+  box-shadow: none;
+  color: var(--green);
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+}
+
+.welcome-screen.wl9 .welcome-kicker {
+  margin: 0 0 var(--space-2);
+  color: var(--green);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.welcome-screen.wl9 .welcome-card h1 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.75rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+}
+
+.welcome-screen.wl9 .welcome-lead {
+  margin: 0 0 var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.welcome-screen.wl9 .welcome-features {
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.welcome-screen.wl9 .welcome-features li {
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.welcome-screen.wl9 .welcome-feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.welcome-screen.wl9 .welcome-features strong {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.welcome-screen.wl9 .welcome-features small {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-tight);
+}
+
+.welcome-screen.wl9 .welcome-hint {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+.welcome-screen.wl9 .welcome-account {
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+/* Buttons stay pinned at the bottom: a solid bar with a hairline, no gradient. */
+.welcome-screen.wl9 .welcome-actions {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + var(--safe-bottom));
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg);
+}
+
+.welcome-screen.wl9 .welcome-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--green);
+  box-shadow: none;
+  color: var(--on-green);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.welcome-screen.wl9 .welcome-secondary,
+.welcome-screen.wl9 .welcome-skip {
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.welcome-screen.wl9 .welcome-secondary {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.welcome-screen.wl9 .welcome-skip {
+  min-width: 88px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Build-in: one rise, 320 ms, ease-out, short stagger (5 rows at most). No spring.
+   The buttons are never hidden behind an animation. */
+.welcome-screen.wl9 .welcome-logo,
+.welcome-screen.wl9 .welcome-card h1,
+.welcome-screen.wl9 .welcome-lead,
+.welcome-screen.wl9 .welcome-features li {
+  animation: mx-rise var(--duration-slow) var(--ease-out) backwards;
+}
+
+.welcome-screen.wl9 .welcome-features li {
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.welcome-screen.wl9 .welcome-actions {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .welcome-screen.wl9 .welcome-logo,
+:root[data-motion="reduced"] .welcome-screen.wl9 .welcome-card h1,
+:root[data-motion="reduced"] .welcome-screen.wl9 .welcome-lead,
+:root[data-motion="reduced"] .welcome-screen.wl9 .welcome-features li {
+  animation: none;
+}
+
+/* ============================================================
+   App lock
+   ============================================================ */
+
+.app-lock.al9:focus {
+  outline: none;
+}
+
+.app-lock.al9 .app-lock-card h2 {
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+}
+
+.app-lock.al9 .app-lock-icon {
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-lg);
+  background: var(--green-soft);
+}
+
+.app-lock.al9 .app-lock-pad button {
+  min-height: 60px;
+  border-color: var(--border);
+  font-size: var(--text-title);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* "Forgot PIN?" was about 42px tall. It is a button: 44px minimum. */
+.app-lock.al9 .app-lock-forgot {
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  font-size: var(--text-body);
+}
+
+.app-lock.al9 .app-lock-fingerprint {
+  border-color: var(--green-line);
+  font-size: var(--text-body);
+}
+
+.app-lock.al9 .app-lock-fingerprint.big {
+  font-size: var(--text-section);
+}
+
+/* ============================================================
+   Help
+   ============================================================ */
+
+/* Visually hidden, still read by screen readers (result counts). */
+.help-center.hc9 .hc9-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Headings take focus when the view changes; no ring on a title. */
+.help-center.hc9 h2:focus {
+  outline: none;
+}
+
+/* Screen header: the same quiet title as the other screens. */
+.help-center.hc9 .welcome {
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.help-center.hc9 .welcome > p {
+  margin: 0 0 var(--space-1);
+  color: var(--green);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.help-center.hc9 .welcome h2 {
+  color: var(--text);
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+}
+
+.help-center.hc9 .help-intro {
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
