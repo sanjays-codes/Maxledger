@@ -86,8 +86,10 @@ summary:focus-visible,
   color: var(--green);
 }
 
+/* Real in-progress state, so it spins; linear because it is a constant turn.
+   15 turns (15 s) then it rests, the label still says Syncing. */
 .sync-syncing svg {
-  animation: sync-spin 1s linear infinite;
+  animation: sync-spin 1s linear 15;
 }
 
 .sync-offline,
