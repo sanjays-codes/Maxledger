@@ -528,6 +528,7 @@
 /* ---------- Day groups and rows. Tap a row to edit; Delete offers Undo. ---------- */
 
 .home-transactions {
+  position: relative;
   display: grid;
   gap: var(--space-4);
 }
@@ -740,4 +741,11 @@
 :root[data-motion="reduced"] .tx-row.tx-new::after {
   animation: none;
   opacity: 0;
+}
+
+/* Phase 10.4: the fading copy of a deleted row shows only the row, not a stray card edge. */
+.transactions .mx-flip-ghost.tx-card {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
