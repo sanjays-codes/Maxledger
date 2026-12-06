@@ -1,0 +1,81 @@
+/*
+  Premium Phase 10.5: the confirmation dialog (confirmAction). Loaded last.
+
+  The dialog is built in code (services/confirm.ts) and its look lives in the
+  older ux-upgrade.css. This file only changes how it moves, so it is scoped to
+  the same class names and wins on load order, with no !important.
+
+  Gate: a confirmation is occasional (a delete, a restore), so standard motion.
+  Purpose: feedback and spatial consistency (it rises from where sheets rise).
+
+  Before: the dialog came in on the weak --ease curve, made a 12 px rise on every
+  phone including ones set to reduced motion, and vanished the instant it was
+  answered. Now: it arrives on --ease-out, leaves in 160 ms on --ease-out too
+  (an exit on --ease-in-out starts slowly, which delays what the person is
+  watching), quicker than it came, like the sheets, and under reduced motion nothing
+  animates. The answer itself is never delayed: the promise resolves on the tap
+  and only the picture lingers (see confirm.ts).
+
+  Transform and opacity only. Nothing loops.
+*/
+
+.ml-confirm-overlay {
+  animation: mx-fade var(--duration) var(--ease-out) both;
+}
+
+.ml-confirm-dialog {
+  animation: mx-rise var(--duration) var(--ease-out) both;
+}
+
+/* Leaving: set by confirm.ts the moment the person answers. It cannot be tapped. */
+.ml-confirm-overlay[data-closing="true"] {
+  pointer-events: none;
+  animation: mx-fade-out var(--duration-sheet-out) var(--ease-out) both;
+}
+
+.ml-confirm-overlay[data-closing="true"] .ml-confirm-dialog {
+  animation: mx-dialog-out var(--duration-sheet-out) var(--ease-out) both;
+}
+
+@keyframes mx-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mx-dialog-out {
+  to {
+    transform: translateY(8px);
+  }
+}
+
+/* Press feedback, the same as the sheet buttons. */
+.ml-confirm-actions button {
+  transition: transform var(--duration-fast) var(--ease-press);
+  touch-action: manipulation;
+}
+
+.ml-confirm-actions button:active {
+  transform: scale(0.98);
+}
+
+.ml-confirm-actions button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Reduced motion (Settings switch or the phone's setting). */
+:root[data-motion="reduced"] .ml-confirm-overlay,
+:root[data-motion="reduced"] .ml-confirm-dialog,
+:root[data-motion="reduced"] .ml-confirm-overlay[data-closing="true"],
+:root[data-motion="reduced"] .ml-confirm-overlay[data-closing="true"] .ml-confirm-dialog {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .ml-confirm-actions button {
+  transition: none;
+}
+
+:root[data-motion="reduced"] .ml-confirm-actions button:active {
+  transform: none;
+}
