@@ -19,7 +19,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--hit);
   border: 0;
   border-radius: 10px;
   color: var(--muted);
@@ -28,8 +28,8 @@
   font-weight: var(--weight-medium);
   touch-action: manipulation;
 }
-.type-toggle button.active.income { color: #07140d; background: var(--green); }
-.type-toggle button.active.expense { color: #1b0a09; background: var(--red); }
+.type-toggle button.active.income { color: var(--on-green); background: var(--green); }
+.type-toggle button.active.expense { color: var(--on-green); background: var(--red); }
 
 .app-shell .home-amount-input {
   min-height: 56px;
