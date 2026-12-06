@@ -121,6 +121,9 @@ export default function AccountSettings({ currentData }: Props) {
         {signingOut ? "Signing out…" : "Sign out"}
       </button>
 
+      <div className="st9-danger">
+        <h4 className="st9-danger-title">Danger zone</h4>
+        <p>Deleting your account removes your data from the cloud and from this phone. It cannot be undone.</p>
       <button
         type="button"
         className="backup-delete-account-button"
@@ -130,6 +133,7 @@ export default function AccountSettings({ currentData }: Props) {
         <Trash2 size={18} strokeWidth={1.5} />
         {deleting ? "Deleting account…" : "Delete account"}
       </button>
+      </div>
     </section>
   );
 }
