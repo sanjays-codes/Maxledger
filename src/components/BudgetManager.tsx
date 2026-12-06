@@ -483,7 +483,7 @@ export default function BudgetManager({
                       type="button"
                       className="bm-danger"
                       onClick={() => removeBudget(item.id)}
-                      aria-label="Remove budget"
+                      aria-label={`Remove ${item.category} budget`}
                     >
                       <Trash2 size={18} strokeWidth={1.5} />
                     </button>
