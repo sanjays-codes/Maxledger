@@ -235,6 +235,9 @@ export default function App() {
   const [fieldErrors, setFieldErrors] = useState<TransactionFieldErrors>({});
   const [sheetClosing, setSheetClosing] = useState(false);
   const closeTimerRef = useRef<number | undefined>(undefined);
+  // True once the person has changed anything in the sheet. A tap on the dim
+  // area then does not close it, so half-typed work is not lost by accident.
+  const sheetDirtyRef = useRef(false);
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [retryTick, setRetryTick] = useState(0);
   const syncRunRef = useRef(0);
@@ -540,6 +543,7 @@ export default function App() {
     );
 
     cancelSheetClose();
+    sheetDirtyRef.current = false;
     setFieldErrors({});
     setEditingId(null);
     setFormType(type);
@@ -553,6 +557,7 @@ export default function App() {
 
   function openEditForm(item: Transaction) {
     cancelSheetClose();
+    sheetDirtyRef.current = false;
     setFieldErrors({});
     setEditingId(item.id);
     setFormType(item.type);
@@ -567,6 +572,16 @@ export default function App() {
 
     setActiveTab("home");
     openEditForm(item);
+  }
+
+  // A tap on the dim area closes the sheet only if nothing was changed.
+  function handleScrimClick() {
+    if (sheetDirtyRef.current) {
+      formRef.current?.focus({ preventScroll: true });
+      return;
+    }
+
+    closeForm();
   }
 
   function cancelSheetClose() {
@@ -587,6 +602,7 @@ export default function App() {
   function closeForm() {
     if (closeTimerRef.current !== undefined) return;
 
+    sheetDirtyRef.current = false;
     setFieldErrors({});
 
     const finish = () => {
@@ -606,6 +622,7 @@ export default function App() {
   }
 
   function changeFormType(type: TransactionType) {
+    sheetDirtyRef.current = true;
     setFieldErrors(current => ({ ...current, category: undefined }));
     setFormType(type);
 
@@ -1092,7 +1109,16 @@ export default function App() {
     const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
-    formRef.current?.focus({ preventScroll: true });
+
+    const amountField = formRef.current?.querySelector<HTMLInputElement>(
+      'input[name="amount"]'
+    );
+
+    if (formRef.current?.dataset.mode === "add" && amountField && !amountField.disabled) {
+      amountField.focus({ preventScroll: true });
+    } else {
+      formRef.current?.focus({ preventScroll: true });
+    }
 
     return () => {
       document.body.style.overflow = previousOverflow;
@@ -1159,6 +1185,8 @@ export default function App() {
   // Once a field shows an error, re-check it as it changes so the message
   // clears the moment the value is fixed.
   function handleFormChange(event: FormEvent<HTMLFormElement>) {
+    sheetDirtyRef.current = true;
+
     const name = (event.target as HTMLInputElement).name;
 
     if (!isFieldName(name) || !fieldErrors[name]) return;
@@ -1170,10 +1198,15 @@ export default function App() {
 
   /** The message under a field. The field points to it with aria-describedby. */
   function renderFieldError(id: string, message: string | undefined) {
-    if (!message) return null;
-
+    // The line is always rendered and always has room (see 50-forms.css), so an
+    // error appearing never pushes the fields or the Save button down.
     return (
-      <p id={id} className="mx-field-error" role="alert">
+      <p
+        id={id}
+        className="mx-field-error"
+        aria-live="polite"
+        data-empty={message ? undefined : "true"}
+      >
         {message}
       </p>
     );
@@ -1378,7 +1411,7 @@ export default function App() {
                 data-closing={sheetClosing ? "true" : undefined}
                 onKeyDown={handleSheetKeyDown}
               >
-                <div className="mx-scrim" onClick={closeForm} aria-hidden="true" />
+                <div className="mx-scrim" onClick={handleScrimClick} aria-hidden="true" />
 
                 <form
                   ref={formRef}
@@ -1388,6 +1421,7 @@ export default function App() {
                   aria-labelledby="tx-sheet-title"
                   tabIndex={-1}
                   data-type={formType}
+                  data-mode={editingId ? "edit" : "add"}
                   noValidate
                   onSubmit={saveTransaction}
                   onBlur={handleFormBlur}
