@@ -316,13 +316,13 @@ export default function CategoryManager({
 
           <span className="cm-label" id="category-color-label">Colour</span>
           <div className="cm-swatches" role="group" aria-labelledby="category-color-label">
-            {swatches.map(swatch => (
+            {swatches.map((swatch, index) => (
               <button
                 type="button"
                 key={swatch}
                 className={swatch === color ? "active" : ""}
                 style={{ background: swatch }}
-                aria-label={`Colour ${swatch}`}
+                aria-label={`Colour ${index + 1} of ${swatches.length}`}
                 aria-pressed={swatch === color}
                 onClick={() => setColor(swatch)}
               />
