@@ -24,8 +24,14 @@
   Motion: press feedback only (scale 0.98, 120 ms, transform). Nothing loops.
 */
 
+/*
+  One column that may shrink to the screen. Without this the grid grew to the
+  widest row (a long name in "Upcoming" pushed the page 220 px sideways at 360 px).
+*/
 .app-shell .rec.rec7 {
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  min-width: 0;
 }
 
 /* ---------- Planned totals: one card, one divider ---------- */
@@ -49,7 +55,8 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-.app-shell .rec.rec7 .rec-stat span {
+/* Direct child only: the amount's own spans (MoneyText) must keep their size and colour. */
+.app-shell .rec.rec7 .rec-stat > span {
   font-size: var(--text-caption);
 }
 
@@ -59,7 +66,42 @@
   font-weight: var(--weight-semibold);
 }
 
+/*
+  Very narrow phones: the two planned totals become rows, name left and amount
+  right, so a long amount is never cut off (two across clipped it at 320 px).
+*/
+@media (max-width: 380px) {
+  .app-shell .rec.rec7 .rec-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .rec.rec7 .rec-stat {
+    /* The label may wrap; the amount takes the width it needs and is never cut. */
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--space-3);
+  }
+
+  .app-shell .rec.rec7 .rec-stat strong {
+    text-align: right;
+  }
+
+  .app-shell .rec.rec7 .rec-stat + .rec-stat {
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+}
+
 /* ---------- Money: sign stays text, rupee mark takes the amount's tone ---------- */
+
+/*
+  An older rule colours every span inside a stat grey. The amount's own spans
+  (MoneyText) are spans too, so they take the tone and size of their wrapper.
+*/
+.app-shell .rec.rec7 .rec-stat .mx-money {
+  color: inherit;
+  font-size: inherit;
+}
 
 .app-shell .rec.rec7 .rec-stat-income .mx-money-sym,
 .app-shell .rec.rec7 .rec-income .mx-money-sym {
@@ -78,6 +120,12 @@
 .app-shell .rec.rec7 .rec-due-text .mx-money {
   color: inherit;
   font-size: inherit;
+}
+
+/* Keep the minus sign with its amount: it must not wrap onto a line of its own. */
+.app-shell .rec.rec7 .rec-due-text .rec-income,
+.app-shell .rec.rec7 .rec-due-text .rec-expense {
+  white-space: nowrap;
 }
 
 .app-shell .rec.rec7 .rec-amount {
@@ -105,6 +153,21 @@
 .app-shell .rec.rec7 .rec-form {
   border-color: var(--green-line);
   border-radius: var(--radius-card);
+}
+
+/*
+  The lists are grids too, and a grid column grows to its widest row unless it is
+  allowed to shrink. This is what let one long name stretch "Upcoming" past the screen.
+*/
+.app-shell .rec.rec7 .rec-due ul,
+.app-shell .rec.rec7 .rec-upcoming ul,
+.app-shell .rec.rec7 .rec-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The form's buttons were 40-43 px tall. 44 px minimum. */
+.app-shell .rec.rec7 .rec-form button {
+  min-height: var(--hit);
 }
 
 /* ---------- Waiting for you: neutral card, one green action ---------- */
@@ -190,6 +253,18 @@
 .app-shell .rec.rec7 .rec-up-date {
   flex-shrink: 0;
   color: var(--text-2);
+}
+
+/* A long name wraps to two lines instead of shrinking to a few letters. */
+.app-shell .rec.rec7 .rec-up-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 /* Overdue was amber here and red on the rows. It is red in both now. */
