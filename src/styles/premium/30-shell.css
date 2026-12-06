@@ -98,3 +98,20 @@
 :root[data-motion="reduced"] .mx-screen {
   animation: none;
 }
+
+/*
+  Small phones. Seven 44px tabs plus the 76px active tab need 340px inside the bar,
+  and the bar has 310px at 320px wide (it overflowed up to 350px). Below 351px
+  the active tab drops its label and becomes a 44px tab like the rest: the pill,
+  the colour and aria-current still mark it, and the full name stays in its
+  aria-label. 7 x 44 = 308px fits at 320px. Nothing is made smaller than 44px.
+*/
+@media (max-width: 350px) {
+  .app-shell .bottom-nav .nav-item.active {
+    flex: 1 1 44px;
+  }
+
+  .app-shell .bottom-nav .nav-label {
+    display: none;
+  }
+}
