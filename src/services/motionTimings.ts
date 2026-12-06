@@ -11,6 +11,8 @@ export const COUNT_UPDATE_MS = 300;
 export const FLIP_MS = 200;
 /** A deleted row fades out faster than rows slide: closing is quicker than opening. */
 export const EXIT_MS = 120;
+/** A sheet or dialog leaves in this long. Mirrors --duration-sheet-out; a test keeps them equal. */
+export const SHEET_OUT_MS = 160;
 
 /**
  * Value to show `t` (0 to 1) of the way from `from` to `target`. Ease-out
