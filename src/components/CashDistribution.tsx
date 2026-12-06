@@ -1714,13 +1714,13 @@ export default function CashDistribution({
           <div className="cx-stat mx-card-inner">
             <span>Total Allocated</span>
             <strong>
-              <MoneyText text={money(stats.allocated)} className="mx-money--fit" />
+              <MoneyText text={money(stats.allocated)} />
             </strong>
           </div>
           <div className="cx-stat mx-card-inner">
             <span>Total Paid</span>
             <strong className="cx-paid">
-              <MoneyText text={money(stats.paid)} className="mx-money--fit" />
+              <MoneyText text={money(stats.paid)} />
             </strong>
           </div>
         </div>
@@ -2091,6 +2091,8 @@ export default function CashDistribution({
               const paid = eventPaid(event);
               const pending = eventPending(event);
               const expanded = expandedEventId === event.id;
+              const paidPercent =
+                allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0;
 
               return (
                 <article
@@ -2163,11 +2165,11 @@ export default function CashDistribution({
                     aria-label={`${event.eventName} paid so far`}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={Math.round(allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0)}
+                    aria-valuenow={Math.round(paidPercent)}
                   >
                     <span
                       className="cx-bar-fill mx-grow-x"
-                      style={{ width: `${allocated > 0 ? Math.min((paid / allocated) * 100, 100) : 0}%` }}
+                      style={{ width: `${paidPercent}%` }}
                     />
                   </div>
 
