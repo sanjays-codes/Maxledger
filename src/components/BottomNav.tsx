@@ -17,8 +17,8 @@ interface Props<Id extends string> {
 
 /**
  * Main navigation. Icon-only 44px tabs; the active tab also shows its label.
- * A single pill slides to the active tab with transform only (spring easing
- * from tokens.css; no movement when Motion is Reduced).
+ * A single pill slides to the active tab with transform only (--duration-nav on
+ * --ease-settle from tokens.css; no movement when Motion is Reduced).
  */
 export default function BottomNav<Id extends string>({
   tabs,
@@ -44,12 +44,25 @@ export default function BottomNav<Id extends string>({
     place(nav.classList.contains("ready"));
     const frame = requestAnimationFrame(() => place(true));
 
+    // When the bar itself changes size (rotation, keyboard) the pill jumps to
+    // its new place instead of sliding there late.
+    let settle = 0;
     const observer =
-      typeof ResizeObserver === "function" ? new ResizeObserver(() => place(true)) : null;
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(() => {
+            nav.classList.add("no-slide");
+            place(true);
+            cancelAnimationFrame(settle);
+            settle = requestAnimationFrame(() => {
+              settle = requestAnimationFrame(() => nav.classList.remove("no-slide"));
+            });
+          })
+        : null;
     observer?.observe(nav);
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(settle);
       observer?.disconnect();
     };
   }, [active, tabs.length]);
