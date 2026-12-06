@@ -223,18 +223,28 @@ export default function BackupManager({
     }
   }
 
+  // Newest restore point, for the status line. Display only.
+  const newestBackup = backups.reduce<Date | null>((best, item) => {
+    const date = toDateValue(item.createdAt);
+    if (!date || Number.isNaN(date.getTime())) return best;
+    return !best || date > best ? date : best;
+  }, null);
+
   return (
     <section className="backup-manager backup-redesign">
       <div className="backup-hero">
         <div className="backup-hero-top">
           <div className="backup-hero-icon"><Cloud size={18} strokeWidth={1.5} /></div>
           <span className="backup-secure">
-            <ShieldCheck size={18} strokeWidth={1.5} /> CLOUD PROTECTED
+            <ShieldCheck size={18} strokeWidth={1.5} /> Cloud protected
           </span>
         </div>
 
         <span className="backup-kicker">Data & security</span>
         <h2>Your data, backed up.</h2>
+        <p className="bk9-status">
+          {loading ? "Checking your cloud backups…" : newestBackup ? `Last cloud backup: ${formatDateTime12(newestBackup)}` : "No cloud backup yet"}
+        </p>
         <p>
           Keep your ledger safe with automatic snapshots and manual backups whenever you need them.
         </p>
@@ -247,6 +257,10 @@ export default function BackupManager({
           <CloudDownload size={18} strokeWidth={1.5} />
           {busy ? "Please wait…" : "Create manual backup"}
         </button>
+
+        {(onExportExcel || onBackupFile || onRestoreFile) && (
+          <details className="bk9-more">
+            <summary>More ways to back up</summary>
 
         {onExportExcel && (
           <button
@@ -282,6 +296,8 @@ export default function BackupManager({
               </button>
             )}
           </div>
+        )}
+          </details>
         )}
       </div>
 
@@ -349,7 +365,7 @@ export default function BackupManager({
                   <div className="backup-item-title">
                     <strong>{automatic ? "Automatic backup" : "Manual backup"}</strong>
                     <span className={`backup-kind ${automatic ? "auto" : "manual"}`}>
-                      {automatic ? "AUTO" : "MANUAL"}
+                      {automatic ? "Auto" : "Manual"}
                     </span>
                   </div>
 
