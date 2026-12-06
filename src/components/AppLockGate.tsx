@@ -35,6 +35,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   const wasEnabled = useRef<boolean | null>(null);
   const hiddenAt = useRef<number | null>(null);
   const infoRef = useRef<AppLockInfo | null>(null);
+  const lockRef = useRef<HTMLDivElement>(null);
   // The system fingerprint prompt briefly pauses the app. Ignore that, or the
   // app would lock again right after a successful fingerprint.
   const promptOpen = useRef(false);
@@ -110,6 +111,13 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
   }, [locked, info]);
 
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+
+  // When the lock screen appears, screen readers start inside it ("App locked").
+  const lockReady = Boolean(info);
+
+  useEffect(() => {
+    if (locked && lockReady) lockRef.current?.focus({ preventScroll: true });
+  }, [locked, lockReady]);
 
   // Count down a wrong-PIN wait.
   useEffect(() => {
@@ -249,7 +257,9 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
 
       {(locked || leaving) && (
         <div
-          className={`app-lock${locked ? "" : " app-lock-leaving"}`}
+          ref={lockRef}
+          tabIndex={-1}
+          className={`app-lock al9${locked ? "" : " app-lock-leaving"}`}
           role="dialog"
           aria-modal={locked ? "true" : undefined}
           aria-hidden={locked ? undefined : true}
@@ -269,6 +279,7 @@ export default function AppLockGate({ children }: { children: ReactNode }) {
               <>
             <div
               className={`app-lock-dots${shakeTick ? ` shake-${shakeTick % 2 ? "a" : "b"}` : ""}`}
+              role="img"
               aria-label={`${pin.length} of ${info.length} digits entered`}>
               {Array.from({ length: info.length }, (_, index) => (
                 <span key={index} className={index < pin.length ? "filled" : ""} />
