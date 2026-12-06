@@ -253,15 +253,33 @@
 
 /* ---------- Inline error: under its field, with a mark that is not only colour ---------- */
 
+/*
+  One line of space is always reserved under each field, so an error appearing
+  never moves the fields or the Save button (a blur-time error used to push Save
+  away just as it was tapped). Fields in the two-column row are narrower, so
+  they reserve two lines.
+*/
 .mx-sheet-layer .mx-field-error {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  min-height: calc(var(--text-label) * var(--leading-tight));
   margin: 0;
   color: var(--red);
   font-size: var(--text-label);
   line-height: var(--leading-tight);
+}
+
+.mx-sheet-layer .form-two-col .mx-field-error {
+  min-height: calc(var(--text-label) * var(--leading-tight) * 2);
+}
+
+.mx-sheet-layer .mx-field-error:not([data-empty="true"]) {
   animation: mx-error-in var(--duration) var(--ease-out) both;
+}
+
+.mx-sheet-layer .mx-field-error[data-empty="true"]::before {
+  display: none;
 }
 
 .mx-sheet-layer .mx-field-error::before {
