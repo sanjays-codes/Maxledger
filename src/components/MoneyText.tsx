@@ -5,16 +5,22 @@
  */
 export default function MoneyText({
   text,
-  className = ""
+  className = "",
+  sizeFrom
 }: {
   text: string;
   className?: string;
+  /**
+   * The final text, while `text` is still counting up. The size step is chosen
+   * from this, so a big figure does not change font size part-way through.
+   */
+  sizeFrom?: string;
 }) {
   const hasSign = text.startsWith("₹");
 
   return (
     <span
-      className={`mx-money${text.length > 11 ? " mx-money--long" : ""} ${className}`.trim()}
+      className={`mx-money${(sizeFrom ?? text).length > 11 ? " mx-money--long" : ""} ${className}`.trim()}
     >
       {hasSign && <span className="mx-money-sym">{"₹"}</span>}
       {hasSign ? text.slice(1) : text}
