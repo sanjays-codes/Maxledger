@@ -1171,9 +1171,18 @@ export default function App() {
     return (TRANSACTION_FIELD_ORDER as string[]).includes(name);
   }
 
+  /** The name of the form control an event came from, or "" for anything else. */
+  function fieldNameOf(target: EventTarget): string {
+    return target instanceof HTMLInputElement ||
+      target instanceof HTMLSelectElement ||
+      target instanceof HTMLTextAreaElement
+      ? target.name
+      : "";
+  }
+
   // Check a field when the person leaves it, not while they are still typing.
   function handleFormBlur(event: FocusEvent<HTMLFormElement>) {
-    const name = (event.target as HTMLInputElement).name;
+    const name = fieldNameOf(event.target);
 
     if (!isFieldName(name)) return;
 
@@ -1187,7 +1196,7 @@ export default function App() {
   function handleFormChange(event: FormEvent<HTMLFormElement>) {
     sheetDirtyRef.current = true;
 
-    const name = (event.target as HTMLInputElement).name;
+    const name = fieldNameOf(event.target);
 
     if (!isFieldName(name) || !fieldErrors[name]) return;
 
