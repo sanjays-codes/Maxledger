@@ -2763,7 +2763,7 @@ export default function CashDistribution({
                             <td className="cash-positive">{money(report.paid)}</td>
                             <td>
                               <div style={{ minWidth: 95 }}>
-                                <small style={{ color: "#9aa9c2" }}>{progress.toFixed(0)}%</small>
+                                <small style={{ color: "var(--text-subtle)" }}>{progress.toFixed(0)}%</small>
                                 <div className="cash-report-progress">
                                   <span style={{ width: `${progress}%` }} />
                                 </div>
