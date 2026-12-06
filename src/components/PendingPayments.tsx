@@ -23,7 +23,7 @@ import { pendingEditProblem, type PendingPaymentEdit } from "../services/pending
 import { exportPendingReceiptPdf } from "../services/pendingReceipt";
 import { isValidIsoDate, parseMoney } from "../services/validation";
 import { useBackClose } from "../hooks/useBackClose";
-import { useCountUp } from "../hooks/useCountUp";
+import CountUp from "./CountUp";
 import { isReducedMotion } from "../services/motionPref";
 import SuccessCheck from "./SuccessCheck";
 import FilterChips from "./FilterChips";
@@ -133,7 +133,6 @@ export default function PendingPayments({
   );
   const [paidCheck, setPaidCheck] = useState<number | null>(null);
   const outstanding = outstandingAmount(payments);
-  const shownOutstanding = useCountUp(outstanding, "pending-outstanding");
 
   useEffect(() => {
     if (!entering) return;
@@ -492,7 +491,15 @@ export default function PendingPayments({
             <span className="pp-eyebrow">Outstanding amount</span>
             <h2 className="pp-hero-amount" aria-label={money(outstanding)}>
               <span aria-hidden="true">
-                <MoneyText text={money(shownOutstanding)} className="mx-money--display" />
+                <CountUp value={outstanding} id="pending-outstanding">
+                  {shown => (
+                    <MoneyText
+                      text={money(shown)}
+                      sizeFrom={money(outstanding)}
+                      className="mx-money--display"
+                    />
+                  )}
+                </CountUp>
               </span>
             </h2>
             <span
