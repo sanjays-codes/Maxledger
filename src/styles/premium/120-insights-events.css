@@ -1,0 +1,347 @@
+/*
+  Premium Phase 8c: Smart Insights and Event Profit. Loaded last.
+
+  Scoped under .si-page (Smart Insights) and .ep-panel (Event Profit), so it
+  wins on order and specificity without !important. Tokens only. No
+  backdrop-filter, no looping animation, no gradients.
+
+  Planner (Forecast and Calendar) was finished in 8b (110-planner.css). Its
+  switch chips already measure 44 px, so nothing more is needed there.
+
+  In plain words:
+  - Smart Insights: one bright summary card says how many items need
+    attention. Below it the insights are one ruled list, not a pile of boxes.
+    Items that need attention come first. Each tone keeps its own icon shape
+    and a text label, so colour is never the only signal. The coloured left
+    stripe and the icon discs are gone.
+  - Event Profit: it sits inside an event card, so it is plain layout (a
+    hairline above, no second card). Actual profit is the one strong figure.
+    A loss carries a minus sign and a "Loss" label. Collected is a thin bar
+    with the percentage beside it in words.
+  - Compare events is a stand-alone block, so it stays a card. Its table has
+    horizontal rules only, and the event name stays visible while scrolling.
+  - Long names wrap; amounts never wrap and the figures drop to one column on
+    narrow phones, so a large rupee amount cannot push the layout sideways.
+  - Every button, input and summary is at least 44 px tall.
+*/
+
+/* ---------- Smart Insights ---------- */
+
+.si-page .si-hero {
+  --mx-pad: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  border-radius: var(--radius-xl);
+}
+
+.si-page .si-hero-figure {
+  margin: 0;
+  color: var(--text-on-hero);
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.si-page .si-hero-sub {
+  margin: 0;
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.si-page .si-note {
+  color: var(--text-2);
+}
+
+/* One ruled list. Space and hairlines separate the items; no box per item. */
+.si-page .si-list {
+  gap: 0;
+}
+
+.si-page .si-list .si-card {
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+}
+
+.si-page .si-list .si-card:first-child {
+  border-top: 0;
+}
+
+/* The icon keeps its shape and tone colour; the disc behind it is gone. */
+.si-page .si-list .si-card .si-icon {
+  width: auto;
+  height: auto;
+  margin-top: 2px;
+  background: none;
+}
+
+.si-page .si-head h3 {
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.si-page .si-tag {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.si-page .si-amount {
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+
+.si-page .si-details summary {
+  min-height: var(--hit);
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.si-page .si-details dd {
+  color: var(--text);
+}
+
+/* ---------- Event Profit: plain layout inside an event card ---------- */
+
+.ep-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ep-panel:not(.ep-compare) {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+}
+
+/* Grid items default to min-width: auto; without this a wide table widens the page. */
+.ep-panel > * {
+  min-width: 0;
+}
+
+.ep-panel h4 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Ruled figures, not boxes inside boxes. */
+.ep-panel .ep-grid {
+  gap: 0 var(--space-4);
+}
+
+.ep-panel .ep-grid > div {
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ep-panel .ep-grid > div:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+.ep-panel .ep-grid dt {
+  color: var(--text-2);
+}
+
+.ep-panel .ep-grid dd {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* The one strong figure in the panel: a recessed well, no border. */
+.ep-panel .ep-grid > .ep-profit {
+  padding: var(--space-3);
+  border-top: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.ep-panel .ep-profit dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--green);
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.ep-panel .ep-profit dd.ep-loss {
+  color: var(--red);
+}
+
+/* A loss is named in words, not by colour alone. */
+.ep-panel .ep-flag {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--red-line);
+  border-radius: var(--radius-pill);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.ep-panel .ep-expected dd {
+  color: var(--text-2);
+}
+
+.ep-panel .ep-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.ep-panel .ep-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+}
+
+.ep-panel .ep-note {
+  color: var(--text-2);
+}
+
+/* Linked payments, expenses and team history: ruled rows. */
+.ep-panel .ep-linked {
+  gap: 0;
+}
+
+.ep-panel .ep-linked li {
+  min-height: var(--hit);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ep-panel .ep-linked li:first-child {
+  border-top: 0;
+}
+
+.ep-panel .ep-linked small {
+  color: var(--text-2);
+}
+
+.ep-panel .ep-linked strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ep-panel .ep-linked li > strong:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Forms inside the panel. */
+.ep-panel .ep-link label,
+.ep-panel .ep-link > span {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+}
+
+.ep-panel .ep-link input,
+.ep-panel .ep-link select {
+  min-width: 0;
+  min-height: var(--hit);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.ep-panel .ep-link input:focus-visible,
+.ep-panel .ep-link select:focus-visible,
+.ep-panel .ep-linked button:focus-visible,
+.ep-panel .ep-link button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ep-panel .ep-link button,
+.ep-panel .ep-linked button {
+  min-height: var(--hit);
+}
+
+.ep-panel .ep-error {
+  color: var(--red);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Compare events: a stand-alone card ---------- */
+
+.ep-compare {
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+
+.ep-compare summary {
+  min-height: var(--hit);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.ep-compare summary:focus-visible,
+.ep-compare .ep-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ep-compare .ep-scroll {
+  max-width: 100%;
+  margin-top: var(--space-2);
+}
+
+.ep-compare .ep-table th,
+.ep-compare .ep-table td {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 0;
+}
+
+.ep-compare .ep-table thead th {
+  border-top: 0;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* The event name stays in view while the figures scroll. */
+.ep-compare .ep-table thead th:first-child,
+.ep-compare .ep-table tbody th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 9rem;
+  max-width: 11rem;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.ep-compare .ep-table small {
+  color: var(--text-2);
+  font-weight: var(--weight-regular);
+}
+
+@media (max-width: 400px) {
+  .ep-panel .ep-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ep-panel .ep-grid > div:nth-child(2) {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
