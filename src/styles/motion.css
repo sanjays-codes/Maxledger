@@ -16,7 +16,7 @@
                --duration-slow 320    entrances, nav pill
                --duration-sheet-in 280 / --duration-sheet-out 160
     Curve      --ease-out        things arriving
-               --ease-in-out     things moving on screen, exits
+               --ease-in-out     things moving on screen (exits use --ease-out)
                --ease-settle     springy but never overshoots
                --ease-spring     small overshoot; playful moments only
                --ease-press      press and release
@@ -172,8 +172,8 @@
   stroke-dashoffset: 0;
 }
 
-.success-check .sc-ring { animation: sc-draw 320ms var(--ease-out) both; }
-.success-check .sc-tick { animation: sc-draw 320ms var(--ease-out) 140ms both; }
+.success-check .sc-ring { animation: sc-draw var(--duration-slow) var(--ease-out) both; }
+.success-check .sc-tick { animation: sc-draw var(--duration-slow) var(--ease-out) 140ms both; }
 
 @keyframes sc-draw {
   from { stroke-dashoffset: 1; }
@@ -185,6 +185,18 @@
   16% { opacity: 1; transform: translateX(-50%); }
   82% { opacity: 1; transform: translateX(-50%); }
   100% { opacity: 0; transform: translateX(-50%); }
+}
+
+/*
+  Phase 10.5: reduced motion for the saved check. It had none, so it still rose
+  and drew itself on a phone set to reduced motion. Now it simply appears in its
+  final state and SuccessCheck.tsx removes it after the same 1.1 s, so the
+  person still sees "Saved". The 1.1 s lives in SuccessCheck.tsx (and in sc-life).
+*/
+:root[data-motion="reduced"] .success-check,
+:root[data-motion="reduced"] .success-check .sc-ring,
+:root[data-motion="reduced"] .success-check .sc-tick {
+  animation: none;
 }
 
 /*
