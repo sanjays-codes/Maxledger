@@ -64,6 +64,7 @@ import type {
   Transaction,
 } from "../types";
 import { isReducedMotion } from "../services/motionPref";
+import { SHEET_OUT_MS } from "../services/motionTimings";
 import EventProfit from "./EventProfit";
 import EventCompare from "./EventCompare";
 import { confirmAction } from "../services/confirm";
@@ -210,7 +211,7 @@ export default function CashDistribution({
     }
 
     setPaymentClosing(true);
-    paymentCloseTimer.current = window.setTimeout(finish, 160);
+    paymentCloseTimer.current = window.setTimeout(finish, SHEET_OUT_MS);
   }
 
   // While the sheet is open: focus moves into it (amount selected), the page
