@@ -13,6 +13,8 @@ export interface ConfirmOptions {
 }
 
 import { registerBackHandler } from "./backStack";
+import { isReducedMotion } from "./motionPref";
+import { SHEET_OUT_MS } from "./motionTimings";
 
 let dialogOpen = false;
 
@@ -66,13 +68,33 @@ export function confirmAction(
 
     let unregisterBack = () => {};
 
+    let closed = false;
+
+    /**
+     * The answer is final the moment the person taps: the promise resolves, the
+     * keys and Back button are released and focus goes back right away. Only the
+     * picture lingers, for the 160 ms exit. It cannot be tapped or focused, so
+     * nothing can answer twice. With reduced motion it is removed at once.
+     */
     function close(result: boolean) {
+      if (closed) return;
+      closed = true;
+
       unregisterBack();
       document.removeEventListener("keydown", onKeyDown, true);
-      overlay.remove();
       dialogOpen = false;
       previousFocus?.focus?.();
       resolve(result);
+
+      if (isReducedMotion()) {
+        overlay.remove();
+        return;
+      }
+
+      overlay.setAttribute("inert", "");
+      overlay.setAttribute("aria-hidden", "true");
+      overlay.dataset.closing = "true";
+      window.setTimeout(() => overlay.remove(), SHEET_OUT_MS);
     }
 
     function onKeyDown(event: KeyboardEvent) {
