@@ -1,0 +1,566 @@
+/*
+  Premium Phase 8b: Planner (Forecast and Calendar). Loaded last.
+
+  Scoped under .pl-page (the Planner root), so it wins on order and on
+  specificity without !important. Tokens only. No backdrop-filter, no looping
+  animation.
+
+  In plain words:
+  - Forecast: the projected balance card is the one bright surface. The daily
+    balance chart comes next and is the tallest thing on the screen (300 px).
+    It has one accent: the green line is the known balance; the estimate is a
+    neutral dashed line. The old second bar chart is now a ruled list with
+    thin bars, so there is one chart, not two of the same size.
+  - Numbers sit in plain ruled blocks, not boxes inside boxes.
+  - Calendar: day dots no longer depend on colour. Each kind has its own
+    shape (circle, square, diamond, ring, triangle, dash), and the legend uses
+    the same shapes. The purple dot is gone.
+  - Every chip, cell and button is at least 44 px tall.
+*/
+
+/* ---------- Shared ---------- */
+
+.pl-page .pl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pl-page .pl-chips {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pl-page .pl-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.pl-page .pl-chips .mx-chip {
+  min-height: var(--hit);
+}
+
+/* Flat cards: one step off the page, hairline border, no gradient. */
+.pl-page .pl-card {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.pl-page .pl-card h3 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.pl-page .pl-custom input,
+.pl-page .pc-select select,
+.pl-page .pc-form input,
+.pl-page .pc-form select {
+  min-height: var(--hit);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  padding: 0 var(--space-3);
+}
+
+.pl-page .pl-custom input:focus-visible,
+.pl-page .pc-select select:focus-visible,
+.pl-page .pc-form input:focus-visible,
+.pl-page .pc-form select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pl-check {
+  min-height: var(--hit);
+}
+
+.pl-page .pl-check input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--green);
+}
+
+/* ---------- Forecast hero: the one bright element ---------- */
+
+.pl-page .pl-hero {
+  --mx-pad: var(--space-5);
+  gap: var(--space-2);
+  padding: var(--mx-pad);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius-xl);
+  background: var(--surface-hero);
+  color: var(--text-on-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+}
+
+.pl-page .pl-hero > span,
+.pl-page .pl-hero dt {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+}
+
+.pl-page .pl-hero-amount {
+  display: block;
+  color: var(--text-on-hero);
+  font-size: var(--text-hero);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-hero);
+  line-height: var(--leading-hero);
+  white-space: nowrap;
+}
+
+.pl-page .pl-hero dd {
+  color: var(--text-on-hero);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.pl-page .pl-hero dl {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Neutral label, not blue: the blue chip competed with the amount. */
+.pl-page .pl-badge {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.pl-page .pl-below {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-on-hero);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.pl-page .pl-estimate {
+  color: var(--text-on-hero);
+}
+
+/* ---------- Main chart ---------- */
+
+.pl-page .pl-chart {
+  height: 300px;
+}
+
+.pl-page .pl-main-chart .mx-chart-skeleton {
+  height: 300px;
+}
+
+.pl-page .pl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-caption);
+  list-style: none;
+}
+
+.pl-page .pl-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pl-page .pl-swatch {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--green);
+}
+
+.pl-page .pl-swatch-estimate {
+  border-top: 2px dashed var(--text-2);
+}
+
+.pl-page .pl-chart-summary {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
+
+.pl-page .pl-chart-table summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.pl-page .pl-chart-table summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pl-chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-page .pl-chart-table th,
+.pl-page .pl-chart-table td {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  text-align: right;
+}
+
+.pl-page .pl-chart-table th:first-child {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.pl-page .pl-chart-table thead th {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Numbers: a ruled 2 x 2, figures only ---------- */
+
+.pl-page .pl-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.pl-page .pl-stats > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.pl-page .pl-stats > div:nth-child(even) {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.pl-page .pl-stats > div:nth-child(n + 3) {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pl-page .pl-stats dt {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.pl-page .pl-stats dd {
+  margin: 0;
+  font-size: var(--text-money);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.pl-page .pl-stats small {
+  color: var(--text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-tight);
+}
+
+/* ---------- In and out by period: ruled list with thin bars ---------- */
+
+.pl-page .pl-flow {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-page .pl-flow li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pl-page .pl-flow li:first-child {
+  border-top: 0;
+}
+
+.pl-page .pl-flow-name {
+  color: var(--text);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.pl-page .pl-flow-bars {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pl-page .pl-flow-in,
+.pl-page .pl-flow-out {
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+}
+
+.pl-page .pl-flow-in {
+  background: var(--green);
+}
+
+/* Money out is neutral. Green against red fails the colour-blind check. */
+.pl-page .pl-flow-out {
+  background: var(--muted);
+}
+
+.pl-page .pl-flow-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Warnings and lists ---------- */
+
+.pl-page .pl-warning {
+  border-radius: var(--radius-md);
+}
+
+.pl-page .pl-warning strong {
+  color: var(--text);
+}
+
+.pl-page .pl-list li {
+  min-height: var(--hit);
+}
+
+/* ---------- Calendar: shapes, not colour alone ---------- */
+
+.pl-page .pc-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hit);
+  height: var(--hit);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.pl-page .pc-nav button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pc-nav h3 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.pl-page .pc-cell {
+  min-height: var(--hit);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-page .pc-cell:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pc-today {
+  border-color: var(--border-strong);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.pl-page .pc-selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+  box-shadow: none;
+}
+
+.pl-page .pc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 0;
+  background: var(--text-2);
+}
+
+/* Income: filled circle */
+.pl-page .pc-dot.pc-green {
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* Expense: filled square */
+.pl-page .pc-dot.pc-red {
+  border-radius: 2px;
+  background: var(--red);
+}
+
+/* Pending payment: diamond */
+.pl-page .pc-dot.pc-amber {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--amber);
+  transform: rotate(45deg);
+}
+
+/* Expected receipt: ring */
+.pl-page .pc-dot.pc-blue {
+  box-sizing: border-box;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* Event or team payment: triangle (replaces the purple dot) */
+.pl-page .pc-dot.pc-purple {
+  background: var(--text-2);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* Budget deadline: dash */
+.pl-page .pc-dot.pc-grey {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-subtle);
+}
+
+.pl-page .pc-dots {
+  align-items: center;
+  min-height: 9px;
+}
+
+.pl-page .pc-legend {
+  gap: var(--space-2) var(--space-4);
+  color: var(--text-2);
+}
+
+.pl-page .pc-overdue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--amber-line);
+  border-radius: var(--radius-md);
+  background: var(--amber-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.pl-page .pc-overdue:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pc-entry {
+  --mx-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: var(--mx-radius);
+  background: var(--surface-2);
+}
+
+.pl-page .pc-entry-head {
+  min-height: var(--hit);
+  border-radius: var(--mx-radius);
+}
+
+.pl-page .pc-entry-head:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.pl-page .pc-entry-text small {
+  color: var(--text-2);
+}
+
+.pl-page .pc-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hit);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.pl-page .pc-action:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pl-page .pc-primary {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.pl-page .pc-week-day h4 {
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+}
+
+.pl-page .pc-week-day .pc-today-label {
+  color: var(--green);
+}
+
+@media (max-width: 380px) {
+  .pl-page .pl-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .pl-page .pl-stats > div:nth-child(even) {
+    border-left: 0;
+  }
+
+  .pl-page .pl-stats > div:nth-child(n + 2) {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
