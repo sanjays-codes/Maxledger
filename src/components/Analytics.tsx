@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { useCountUp } from "../hooks/useCountUp";
 import { useMotion } from "../services/motionPref";
 import {
   BarChart3,
@@ -16,6 +15,7 @@ import EmptyState from "./EmptyState";
 import ChartSkeleton from "./ChartSkeleton";
 import ChartBoundary from "./ChartBoundary";
 import MoneyText from "./MoneyText";
+import CountUp from "./CountUp";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
@@ -454,9 +454,6 @@ export default function Analytics({
 
   // Display only: the exact figures are what the screen shows when it stops.
   const { reduced } = useMotion();
-  const shownSavings = useCountUp(savings, "analytics-savings");
-  const shownIncome = useCountUp(totalIncome, "analytics-income");
-  const shownExpenses = useCountUp(totalExpenses, "analytics-expenses");
   const trendSummary = describeTrend(trendData);
 
   return (
@@ -665,7 +662,11 @@ export default function Analytics({
               className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}
               aria-label={signedCurrency(savings)}
             >
-              <span aria-hidden="true">{signedCurrency(shownSavings)}</span>
+              <span aria-hidden="true">
+                <CountUp value={savings} id="analytics-savings">
+                  {shown => signedCurrency(shown)}
+                </CountUp>
+              </span>
             </h3>
             <span className="double-rule mx-grow-x" aria-hidden="true" />
 
@@ -697,13 +698,19 @@ export default function Analytics({
               <div className="an-flow an-flow-in mx-card-inner">
                 <TrendingUp size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Income</span>
-                <strong aria-label={currency(totalIncome)}>{currency(shownIncome)}</strong>
+                <strong aria-label={currency(totalIncome)}><CountUp value={totalIncome} id="analytics-income">
+                    {shown => currency(shown)}
+                  </CountUp>
+                </strong>
               </div>
 
               <div className="an-flow an-flow-out mx-card-inner">
                 <TrendingDown size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Expenses</span>
-                <strong aria-label={currency(totalExpenses)}>{currency(shownExpenses)}</strong>
+                <strong aria-label={currency(totalExpenses)}><CountUp value={totalExpenses} id="analytics-expenses">
+                    {shown => currency(shown)}
+                  </CountUp>
+                </strong>
               </div>
             </div>
           </section>
