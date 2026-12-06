@@ -1,0 +1,337 @@
+/*
+  Premium Phase 8a: Analytics. Loaded last.
+
+  Scoped under .analytics-page (same scope as analytics-polish.css) so it
+  wins on order without !important. Tokens only. No backdrop-filter, no
+  looping animation.
+
+  In plain words:
+  - Net savings is the one bright surface. The Income vs expenses chart comes
+    straight after it and is the tallest thing on the screen.
+  - The chart has one accent: green is money in, money out is neutral grey.
+    (Green against red measured delta E 4.3 under colour-blind simulation;
+    the minimum is 6. Green against --muted measures 12.0.) Grid is a hairline, labels are monospaced. The old
+    eight-colour donut is gone; the ranked list below it says the same thing
+    in words and numbers, with neutral bars.
+  - Change cards are a ruled row instead of boxes inside a box, so corner
+    radii stay concentric. Every change has an arrow and a sign, not colour
+    alone.
+*/
+
+/* ---------- Small helpers ---------- */
+
+.analytics-page .an-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Hero: the one bright element ---------- */
+
+.analytics-page .an-hero {
+  --mx-radius: var(--radius-xl);
+  --mx-pad: var(--space-4);
+  padding: var(--mx-pad);
+  border: 1px solid var(--green-line);
+  border-radius: var(--mx-radius);
+  background: var(--surface-hero);
+  box-shadow: var(--elev-1), var(--highlight-top);
+  color: var(--text-on-hero);
+}
+
+.analytics-page .an-eyebrow {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+.analytics-page .an-hero-amount {
+  color: var(--text-on-hero);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.analytics-page .an-hero-amount.an-negative {
+  color: var(--red);
+}
+
+.analytics-page .an-rate {
+  background: var(--bg);
+}
+
+.analytics-page .an-rate-text {
+  color: var(--text-on-hero-muted);
+  font-size: var(--text-label);
+}
+
+/* Inner radius = outer 28 minus padding 16 = 12, from .mx-card-inner. */
+.analytics-page .an-flow {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--mx-radius-inner);
+  background: var(--bg);
+}
+
+.analytics-page .an-flow span {
+  color: var(--text-on-hero-muted);
+}
+
+/* Money out is neutral on this screen too, to match the chart. */
+.analytics-page .an-flow-out svg,
+.analytics-page .an-flow-out strong {
+  color: var(--text-on-hero);
+}
+
+/* ---------- Main chart: the biggest thing on the screen ---------- */
+
+.analytics-page .an-panel-main .analytics-heading h3 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-semibold);
+}
+
+.analytics-page .an-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  list-style: none;
+}
+
+.analytics-page .an-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.analytics-page .an-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px 3px 0 0;
+}
+
+.analytics-page .an-legend-income {
+  background: var(--green);
+}
+
+/* Money out is neutral. Red is kept for alerts, and green against red fails the colour-blind check. */
+.analytics-page .an-legend-expense {
+  background: var(--muted);
+}
+
+.analytics-page .an-chart-main {
+  min-height: 300px;
+}
+
+.analytics-page .an-chart-summary {
+  margin: var(--space-3) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
+
+.analytics-page .an-chart-table {
+  margin-top: var(--space-3);
+}
+
+.analytics-page .an-chart-table summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--text-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.analytics-page .an-chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-page .an-chart-table th,
+.analytics-page .an-chart-table td {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+  text-align: right;
+}
+
+.analytics-page .an-chart-table th:first-child {
+  color: var(--text-2);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.analytics-page .an-chart-table thead th {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+/* Skeleton: holds the chart's height while its code loads. Static. */
+.mx-chart-skeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  height: 300px;
+  padding: var(--space-6) var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.mx-chart-skeleton span {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--surface-3);
+}
+
+/* ---------- Change cards: one ruled row ---------- */
+
+.analytics-page .an-deltas {
+  gap: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.analytics-page .an-delta {
+  padding: var(--space-3);
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+}
+
+.analytics-page .an-delta:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.analytics-page .an-delta span {
+  font-size: var(--text-caption);
+}
+
+.analytics-page .an-delta h3 {
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+}
+
+/* Forecast sits alone, so it needs no divider. */
+.analytics-page .an-forecast {
+  padding: var(--space-3) 0 0;
+  border-left: 0;
+}
+
+@media (max-width: 360px) {
+  .analytics-page .an-delta {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--border-subtle);
+    border-left: 0;
+  }
+
+  .analytics-page .an-delta:first-child {
+    border-top: 0;
+  }
+}
+
+/* ---------- Ranked list: names and numbers do the work ---------- */
+
+.analytics-page .an-total-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-label);
+}
+
+.analytics-page .an-total-line strong {
+  color: var(--text);
+  font-size: var(--text-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.analytics-page .an-cat-line {
+  gap: var(--space-3);
+}
+
+.analytics-page .an-rank {
+  min-width: 1.25rem;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.analytics-page .an-cat-name {
+  font-weight: var(--weight-medium);
+}
+
+.analytics-page .an-cat-line strong {
+  font-weight: var(--weight-medium);
+}
+
+.analytics-page .an-cat-bar {
+  background: var(--surface-3);
+}
+
+/* Spending is not an alert, so its bars are neutral. The top one is brighter. */
+.analytics-page .an-fill-rank {
+  background: var(--muted);
+}
+
+.analytics-page .an-cat-row-top .an-fill-rank {
+  background: var(--text-2);
+}
+
+/* Income sources are money in, so green. */
+.analytics-page .an-dot-income {
+  background: var(--green);
+}
+
+.analytics-page .an-fill-income {
+  background: var(--green);
+}
+
+/* Money inside strong: undo the caption styling meant for plain spans. */
+.analytics-page strong .mx-money {
+  display: inline-block;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: 0;
+}
+
+.analytics-page strong .mx-money-sym {
+  display: inline;
+  color: var(--muted);
+  font-size: 0.7em;
+}
+
+/* ---------- Neutral controls (green is for the main action) ---------- */
+
+.analytics-page .an-month-nav button,
+.analytics-page .an-export summary {
+  color: var(--text-2);
+}
+
+.analytics-page .an-export {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.analytics-page button:focus-visible,
+.analytics-page summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
