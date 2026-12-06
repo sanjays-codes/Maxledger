@@ -154,6 +154,17 @@
 }
 
 /*
+  Phase 10.1: a spring-like ease that settles on its target without passing it.
+  --ease-spring overshoots by about 5%; use this one where overshoot would look
+  like a mistake (money, navigation). Additive: nothing uses it yet.
+*/
+:root {
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Phase 10.2: the bottom-nav pill travelling between tabs. */
+  --duration-nav: 260ms;
+}
+
+/*
   Phase 9 part 4a: mid-tone text and bright green used by several screens.
   Additive only. Values equal the colours they replace, so nothing shifts.
 */
