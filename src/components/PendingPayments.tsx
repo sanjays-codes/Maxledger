@@ -28,7 +28,7 @@ import { isReducedMotion } from "../services/motionPref";
 import SuccessCheck from "./SuccessCheck";
 import FilterChips from "./FilterChips";
 import EmptyState from "./EmptyState";
-import MoneyText from "./ui/MoneyText";
+import MoneyText from "./MoneyText";
 import { RANGE_PRESETS, rangeForPreset, toIsoDate, type RangePreset } from "../services/dateRanges";
 import {
   localToday,
