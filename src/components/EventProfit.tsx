@@ -120,7 +120,13 @@ export default function EventProfit({ event, payments, onChange, transactions, e
             <div><dt>Received (actual)</dt><dd>{money(result.revenue)}</dd></div>
             <div><dt>Team paid (actual)</dt><dd>{money(result.teamPaid)}</dd></div>
             <div><dt>Other expenses (actual)</dt><dd>{money(result.otherExpenses)}</dd></div>
-            <div className="ep-profit"><dt>Actual profit</dt><dd className={result.profit < 0 ? "ep-loss" : ""}>{signed(result.profit)}</dd></div>
+            <div className="ep-profit">
+              <dt>Actual profit</dt>
+              <dd className={result.profit < 0 ? "ep-loss" : ""}>
+                {signed(result.profit)}
+                {result.profit < 0 && <span className="ep-flag">Loss</span>}
+              </dd>
+            </div>
             <div><dt>Margin</dt><dd>{result.margin === null ? "—" : `${result.margin.toFixed(1)}%`}</dd></div>
           </dl>
 
@@ -130,6 +136,23 @@ export default function EventProfit({ event, payments, onChange, transactions, e
             <div><dt>Expected from customers</dt><dd>{money(result.expected)}</dd></div>
             <div><dt>Collected</dt><dd>{result.collectedPercent === null ? "—" : `${result.collectedPercent.toFixed(0)}%`}</dd></div>
           </dl>
+
+          {result.collectedPercent !== null && (
+            <div
+              className="ep-bar"
+              role="progressbar"
+              aria-label="Collected from customers"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(Math.min(100, Math.max(0, result.collectedPercent)))}
+            >
+              <span
+                style={{
+                  width: `${Math.min(100, Math.max(0, result.collectedPercent))}%`
+                }}
+              />
+            </div>
+          )}
 
           <p className="ep-note">
             Profit = money received minus team payments made minus other event expenses. Money still to collect and amounts still owed to the team are not included.
