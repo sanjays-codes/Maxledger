@@ -16,10 +16,10 @@ export default function Planner(props: CalendarProps) {
         <h2>Planner</h2>
       </section>
 
-      <div className="filter-tabs pl-chips" role="group" aria-label="Forecast or calendar">
+      <div className="pl-chips" role="group" aria-label="Forecast or calendar">
         <button
           type="button"
-          className={view === "forecast" ? "filter-active" : ""}
+          className="mx-chip"
           aria-pressed={view === "forecast"}
           onClick={() => setView("forecast")}
         >
@@ -28,7 +28,7 @@ export default function Planner(props: CalendarProps) {
 
         <button
           type="button"
-          className={view === "calendar" ? "filter-active" : ""}
+          className="mx-chip"
           aria-pressed={view === "calendar"}
           onClick={() => setView("calendar")}
         >
