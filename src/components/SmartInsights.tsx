@@ -20,6 +20,8 @@ const TONE_LABEL: Record<RecommendationTone, string> = {
   good: "Going well"
 };
 
+const TONE_RANK: Record<RecommendationTone, number> = { watch: 0, info: 1, good: 2 };
+
 const TONE_ICON = {
   watch: CircleAlert,
   info: Info,
@@ -37,6 +39,20 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
   const items = useMemo(
     () => buildInsights({ transactions, pendingPayments, budgets, recurringEntries }, today),
     [transactions, pendingPayments, budgets, recurringEntries, today]
+  );
+
+  // Display order only: items that need attention first. The insights themselves are unchanged.
+  const ordered = useMemo(
+    () => [...items].sort((a, b) => TONE_RANK[a.tone] - TONE_RANK[b.tone]),
+    [items]
+  );
+  const counts = useMemo(
+    () => ({
+      watch: items.filter(item => item.tone === "watch").length,
+      info: items.filter(item => item.tone === "info").length,
+      good: items.filter(item => item.tone === "good").length
+    }),
+    [items]
   );
 
   const hasRecords = transactions.length > 0 || pendingPayments.length > 0;
@@ -57,6 +73,19 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
         Based only on your own records up to {formatDate(today)}. These are observations, not financial advice or predictions.
       </p>
 
+      {items.length > 0 && (
+        <section className="si-hero mx-card mx-card--hero" aria-label="Insights summary">
+          <h3 className="si-hero-figure">
+            {counts.watch === 0
+              ? "Nothing needs attention"
+              : `${counts.watch} ${counts.watch === 1 ? "item needs" : "items need"} attention`}
+          </h3>
+          <p className="si-hero-sub">
+            {counts.info} worth knowing · {counts.good} going well
+          </p>
+        </section>
+      )}
+
       {items.length === 0 ? (
         <EmptyState
           compact
@@ -66,7 +95,7 @@ export default function SmartInsights({ transactions, pendingPayments, budgets, 
         />
       ) : (
         <ul className="si-list">
-          {items.map(item => {
+          {ordered.map(item => {
             const Icon = TONE_ICON[item.tone];
 
             return (
