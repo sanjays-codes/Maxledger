@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { isReducedMotion } from "../services/motionPref";
+import { FLIP_MS } from "../services/motionTimings";
 
 const MAX_ROWS = 20;
-const DURATION = 200;
 
 /**
  * FLIP reorder for a list. Mark each row with data-flip-id.
@@ -50,7 +50,7 @@ export function useFlip(root: RefObject<HTMLElement | null>, key: string) {
 
       moved += 1;
       el.animate([{ transform: `translateY(${delta}px)` }, { transform: "none" }], {
-        duration: DURATION,
+        duration: FLIP_MS,
         easing: "cubic-bezier(0.65, 0, 0.35, 1)"
       });
     }
