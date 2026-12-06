@@ -20,6 +20,10 @@ export interface ChartTheme {
   tooltipBorder: string;
   cursor: string;
   mono: string;
+  /** Dashed estimate line. Neutral, so it is told apart by its dashes, not by colour. */
+  estimate: string;
+  /** The zero line on a balance chart. */
+  zero: string;
 }
 
 export function readChartTheme(): ChartTheme {
@@ -35,6 +39,8 @@ export function readChartTheme(): ChartTheme {
     tooltipBg: read("--surface-3"),
     tooltipBorder: read("--border-strong"),
     cursor: read("--border-subtle"),
-    mono: read("--font-mono")
+    mono: read("--font-mono"),
+    estimate: read("--text-2"),
+    zero: read("--border-strong")
   };
 }
