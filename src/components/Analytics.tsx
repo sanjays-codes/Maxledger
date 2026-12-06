@@ -1,19 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useCountUp } from "../hooks/useCountUp";
 import { useMotion } from "../services/motionPref";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  CartesianGrid
-} from "recharts";
 import {
   BarChart3,
   CalendarDays,
@@ -26,6 +13,9 @@ import {
 } from "lucide-react";
 import type { PendingPayment, Transaction } from "../types";
 import EmptyState from "./EmptyState";
+import ChartSkeleton from "./ChartSkeleton";
+import ChartBoundary from "./ChartBoundary";
+import MoneyText from "./MoneyText";
 import { printPeriodFinancialReport } from "../services/report";
 import { exportFinancialReportExcel } from "../services/excel";
 import {
@@ -57,38 +47,9 @@ interface Props {
 
 type ReportMode = "monthly" | "yearly" | "custom";
 
-// Chart colours. SVG attributes cannot read CSS variables, so the values from
-// tokens.css are repeated here. Green and red keep one meaning: income and
-// expenses. The category colours avoid both, and every slice also has a name
-// and a percentage in the list, so colour is never the only signal.
-const CHART = {
-  income: "#42df98",
-  expense: "#ff8982",
-  grid: "rgba(237, 242, 239, 0.08)",
-  axis: "#8a9690",
-  tooltipBg: "#171b19",
-  tooltipBorder: "rgba(237, 242, 239, 0.2)",
-  text: "#edf2ef",
-  surface: "#111413"
-};
-
-const COLORS = [
-  "#60a5fa",
-  "#a78bfa",
-  "#fbbf24",
-  "#fb923c",
-  "#f472b6",
-  "#38bdf8",
-  "#c084fc",
-  "#a3aea8"
-];
-
-const TOOLTIP_STYLE = {
-  background: CHART.tooltipBg,
-  border: `1px solid ${CHART.tooltipBorder}`,
-  borderRadius: 10,
-  color: CHART.text
-};
+// The chart library is large and only this one chart needs it, so it loads on
+// demand. A skeleton of the same height holds its place meanwhile.
+const AnalyticsTrendChart = lazy(() => import("./AnalyticsTrendChart"));
 
 const currency = (amount: number) =>
   `₹${amount.toLocaleString("en-IN", {
@@ -145,6 +106,37 @@ const compactCurrency = (amount: number) => {
   return `₹${amount}`;
 };
 
+
+/**
+ * One or two plain sentences that say what the main chart shows, for people
+ * who cannot see it. Counts and a maximum only; it adds no new figures.
+ */
+function describeTrend(
+  data: { month: string; income: number; expenses: number }[]
+): string {
+  const active = data.filter(point => point.income > 0 || point.expenses > 0);
+
+  if (active.length === 0) return "";
+
+  const covered = active.filter(point => point.income >= point.expenses).length;
+  const highest = active.reduce((best, point) =>
+    point.expenses > best.expenses ? point : best
+  );
+
+  const sentences = [
+    `Income covered spending in ${covered} of ${active.length} ${
+      active.length === 1 ? "month" : "months"
+    }.`
+  ];
+
+  if (highest.expenses > 0) {
+    sentences.push(
+      `Spending was highest in ${highest.month} at ${currency(highest.expenses)}.`
+    );
+  }
+
+  return sentences.join(" ");
+}
 
 const monthKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -465,11 +457,7 @@ export default function Analytics({
   const shownSavings = useCountUp(savings, "analytics-savings");
   const shownIncome = useCountUp(totalIncome, "analytics-income");
   const shownExpenses = useCountUp(totalExpenses, "analytics-expenses");
-  const chartMotion = {
-    isAnimationActive: !reduced,
-    animationDuration: 600,
-    animationEasing: "ease-out" as const
-  };
+  const trendSummary = describeTrend(trendData);
 
   return (
     <section className="analytics-page">
@@ -671,7 +659,7 @@ export default function Analytics({
         />
       ) : (
         <>
-          <section className="an-hero" aria-label="Financial summary">
+          <section className="an-hero mx-card mx-card--hero" aria-label="Financial summary">
             <span className="an-eyebrow">{periodLabel} · Net savings</span>
             <h3
               className={savings < 0 ? "an-hero-amount an-negative" : "an-hero-amount"}
@@ -706,18 +694,96 @@ export default function Analytics({
             </p>
 
             <div className="an-flows">
-              <div className="an-flow an-flow-in">
+              <div className="an-flow an-flow-in mx-card-inner">
                 <TrendingUp size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Income</span>
                 <strong aria-label={currency(totalIncome)}>{currency(shownIncome)}</strong>
               </div>
 
-              <div className="an-flow an-flow-out">
+              <div className="an-flow an-flow-out mx-card-inner">
                 <TrendingDown size={18} strokeWidth={1.5} aria-hidden="true" />
                 <span>Expenses</span>
                 <strong aria-label={currency(totalExpenses)}>{currency(shownExpenses)}</strong>
               </div>
             </div>
+          </section>
+
+          <section
+            className="analytics-panel an-panel-main"
+            aria-label="Income versus expenses chart"
+          >
+            <div className="analytics-heading">
+              <h3>Income vs expenses</h3>
+              <p>
+                {mode === "yearly"
+                  ? `Monthly trend · ${selectedYear}`
+                  : mode === "custom"
+                    ? "Months in your range"
+                    : `6 months to ${monthName(selectedMonth)}`}
+              </p>
+            </div>
+
+            {trendData.every(
+              item => item.income === 0 && item.expenses === 0
+            ) ? (
+              <EmptyState
+                compact
+                icon={<BarChart3 size={18} strokeWidth={1.5} />}
+                title="No trends yet"
+                hint="Add transactions to see your monthly trends."
+              />
+            ) : (
+              <>
+                <ul className="an-legend" aria-label="Chart key">
+                  <li>
+                    <span className="an-legend-swatch an-legend-income" aria-hidden="true" />
+                    Income
+                  </li>
+                  <li>
+                    <span className="an-legend-swatch an-legend-expense" aria-hidden="true" />
+                    Expenses
+                  </li>
+                </ul>
+
+                <div className="analytics-chart an-chart-main" role="img" aria-label={trendSummary}>
+                  <ChartBoundary>
+                    <Suspense fallback={<ChartSkeleton />}>
+                      <AnalyticsTrendChart
+                        data={trendData}
+                        animate={!reduced}
+                        formatMoney={currency}
+                        formatCompact={compactCurrency}
+                      />
+                    </Suspense>
+                  </ChartBoundary>
+                </div>
+
+                <p className="an-chart-summary">{trendSummary}</p>
+
+                <details className="an-chart-table">
+                  <summary>View as table</summary>
+                  <table>
+                    <caption className="an-sr-only">Income and expenses by month</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Month</th>
+                        <th scope="col">Income</th>
+                        <th scope="col">Expenses</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {trendData.map(point => (
+                        <tr key={point.month}>
+                          <th scope="row">{point.month}</th>
+                          <td>{currency(point.income)}</td>
+                          <td>{currency(point.expenses)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+              </>
+            )}
           </section>
 
           {insights && (
@@ -852,10 +918,7 @@ export default function Analytics({
                     {incomeSourceRows.map(item => (
                       <div className="an-cat-row" key={item.category}>
                         <div className="an-cat-line">
-                          <span
-                            className="an-dot"
-                            style={{ background: CHART.income }}
-                          />
+                          <span className="an-dot an-dot-income" aria-hidden="true" />
                           <span className="an-cat-name">{item.category}</span>
                           <span className="an-cat-share">
                             {item.share.toFixed(0)}%
@@ -865,11 +928,8 @@ export default function Analytics({
 
                         <div className="an-cat-bar">
                           <span
-                            className="mx-grow-x"
-                            style={{
-                              width: `${item.share}%`,
-                              background: CHART.income
-                            }}
+                            className="mx-grow-x an-fill-income"
+                            style={{ width: `${item.share}%` }}
                           />
                         </div>
                       </div>
@@ -931,66 +991,6 @@ export default function Analytics({
 
           <section className="analytics-panel">
             <div className="analytics-heading">
-              <h3>Income vs expenses</h3>
-              <p>
-                {mode === "yearly"
-                  ? `Monthly trend · ${selectedYear}`
-                  : mode === "custom"
-                    ? "Months in your range"
-                    : `6 months to ${monthName(selectedMonth)}`}
-              </p>
-            </div>
-
-            {trendData.every(
-              item => item.income === 0 && item.expenses === 0
-            ) ? (
-              <EmptyState
-                compact
-                icon={<BarChart3 size={18} strokeWidth={1.5} />}
-                title="No trends yet"
-                hint="Add transactions to see your monthly trends."
-              />
-            ) : (
-              <div className="analytics-chart">
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={trendData} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-                    <XAxis dataKey="month" stroke={CHART.axis} tick={{ fontSize: 12 }} />
-                    <YAxis
-                      stroke={CHART.axis}
-                      tick={{ fontSize: 12 }}
-                      width={56}
-                      tickFormatter={(value: number) => compactCurrency(value)}
-                    />
-                    <Tooltip
-                      formatter={value => currency(Number(value))}
-                      contentStyle={TOOLTIP_STYLE}
-                      itemStyle={{ color: CHART.text }}
-                      labelStyle={{ color: CHART.text }}
-                    />
-                    <Legend />
-                    <Bar
-                      dataKey="income"
-                      name="Income"
-                      fill={CHART.income}
-                      radius={[5, 5, 0, 0]}
-                      {...chartMotion}
-                    />
-                    <Bar
-                      dataKey="expenses"
-                      name="Expenses"
-                      fill={CHART.expense}
-                      radius={[5, 5, 0, 0]}
-                      {...chartMotion}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
-
-          <section className="analytics-panel">
-            <div className="analytics-heading">
               <h3>Spending breakdown</h3>
               <p>By category · {periodLabel}</p>
             </div>
@@ -1004,62 +1004,32 @@ export default function Analytics({
               />
             ) : (
               <>
-                <div className="analytics-chart an-donut">
-                  <ResponsiveContainer width="100%" height={260}>
-                    <PieChart>
-                      <Pie
-                        data={categoryData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={90}
-                        innerRadius={52}
-                        paddingAngle={categoryData.length > 1 ? 3 : 0}
-                        stroke={CHART.surface}
-                        {...chartMotion}
-                      >
-                        {categoryData.map((item, index) => (
-                          <Cell
-                            key={item.name}
-                            fill={COLORS[index % COLORS.length]}
-                          />
-                        ))}
-                      </Pie>
-
-                      <Tooltip
-                        formatter={value => currency(Number(value))}
-                        contentStyle={TOOLTIP_STYLE}
-                        itemStyle={{ color: CHART.text, fontWeight: 500 }}
-                        labelStyle={{ color: CHART.text }}
-                      />
-
-                    </PieChart>
-                  </ResponsiveContainer>
-
-                  <div className="an-donut-center">
-                    <span>Total spent</span>
-                    <strong>{currency(totalExpenses)}</strong>
-                  </div>
-                </div>
+                <p className="an-total-line">
+                  <span>Total spent</span>
+                  <strong aria-label={currency(totalExpenses)}>
+                    <MoneyText text={currency(totalExpenses)} />
+                  </strong>
+                </p>
 
                 <div className="an-cat-list">
                   {categoryData.map((item, index) => {
                     const share =
                       totalExpenses > 0 ? (item.value / totalExpenses) * 100 : 0;
-                    const color = COLORS[index % COLORS.length];
 
                     return (
-                      <div className="an-cat-row" key={item.name}>
+                      <div
+                        className={`an-cat-row${index === 0 ? " an-cat-row-top" : ""}`}
+                        key={item.name}
+                      >
                         <div className="an-cat-line">
-                          <span className="an-dot" style={{ background: color }} />
+                          <span className="an-rank" aria-hidden="true">{index + 1}</span>
                           <span className="an-cat-name">{item.name}</span>
                           <span className="an-cat-share">{share.toFixed(0)}%</span>
                           <strong>{currency(item.value)}</strong>
                         </div>
 
                         <div className="an-cat-bar">
-                          <span className="mx-grow-x" style={{ width: `${share}%`, background: color }} />
+                          <span className="mx-grow-x an-fill-rank" style={{ width: `${share}%` }} />
                         </div>
                       </div>
                     );
