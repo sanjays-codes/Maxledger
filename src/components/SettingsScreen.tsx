@@ -46,7 +46,8 @@ export default function SettingsScreen({
   const sections = SECTIONS.filter(item => item.id !== "reminders" || paymentRemindersAvailable());
 
   return (
-    <div className="settings-screen">
+    <div className="settings-screen st9">
+      <div className="st9-general" role="group" aria-label="General">
       {onOpenHelp && (
         <button type="button" className="help-settings-card" onClick={onOpenHelp}>
           <HelpCircle size={20} />
@@ -82,6 +83,7 @@ export default function SettingsScreen({
             </button>
           ))}
         </div>
+      </div>
       </div>
 
       <div
