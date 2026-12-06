@@ -67,7 +67,17 @@
 .app-shell .premium-transaction-details span {
   font-size: var(--text-caption); /* was 11px; 12px is the floor */
 }
-.app-shell .premium-transaction-amount { font-size: var(--text-body); }
+.app-shell .premium-transaction-amount {
+  font-size: var(--text-body);
+  min-width: 0;
+  text-align: right; /* amounts share one right edge */
+  white-space: nowrap;
+}
+.app-shell .premium-pending-row strong {
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
+}
 .app-shell .premium-transaction-amount strong { font-weight: var(--weight-medium); }
 
 .app-shell .premium-pending-row { font-size: var(--text-label); }
