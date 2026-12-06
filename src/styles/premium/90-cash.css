@@ -53,6 +53,7 @@
 .app-shell .cash-page-midnight.cash7 .cash-header .cash-actions .cash-button-primary {
   border-color: transparent;
   background: var(--green);
+  box-shadow: none;
   color: var(--on-green);
 }
 
@@ -140,6 +141,26 @@
   margin-top: var(--space-4);
 }
 
+/*
+  Narrow phones: one stat per row, name left and amount right, so a long amount
+  is never cut off (two across clipped 13,57,567.89 at 360 px).
+*/
+@media (max-width: 480px) {
+  .app-shell .cash-page-midnight.cash7 .cx-hero-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-stat {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-3);
+  }
+
+  .app-shell .cash-page-midnight.cash7 .cx-stat strong {
+    text-align: right;
+  }
+}
+
 /* Inner radius = outer 28 minus padding 16 = 12, from .mx-card-inner. */
 .app-shell .cash-page-midnight.cash7 .cx-stat {
   display: grid;
@@ -151,7 +172,7 @@
   background: var(--bg);
 }
 
-.app-shell .cash-page-midnight.cash7 .cx-stat span {
+.app-shell .cash-page-midnight.cash7 .cx-stat > span {
   color: var(--text-on-hero-muted);
   font-size: var(--text-caption);
 }
@@ -206,7 +227,7 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-.app-shell .cash-page-midnight.cash7 .cx-event-sum span {
+.app-shell .cash-page-midnight.cash7 .cx-event-sum > div > span {
   color: var(--muted);
   font-size: var(--text-caption);
 }
@@ -233,6 +254,12 @@
 
 .app-shell .cash-page-midnight.cash7 .cx-event-sum .cx-owed .mx-money-sym {
   color: inherit;
+}
+
+/* Buttons inside the card (View Details, Pay, Pay All Pending, More) were 37-40 px tall. */
+.app-shell .cash-page-midnight.cash7 .cx-event .cash-btn,
+.app-shell .cash-page-midnight.cash7 .cx-event .cash-button-small {
+  min-height: var(--hit);
 }
 
 /* Four across does not fit a narrow phone: two by two. */
