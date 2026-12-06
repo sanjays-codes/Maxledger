@@ -293,7 +293,7 @@
   border: 1.5px solid currentColor;
   border-radius: var(--radius-pill);
   font-size: 0.8em;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   line-height: 1;
 }
 
